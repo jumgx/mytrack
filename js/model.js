@@ -1,6 +1,6 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, TILES, DEFAULTS } from "./config.js";
+import { PALETTES, TILES, DEFAULTS, paletteFor } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
 
 // Langues de l'affiche
@@ -73,7 +73,7 @@ function nearestIndex(track, lat, lon, from = 0) {
 export function buildModel(state) {
   T = LANGS[state.lang] || LANGS.fr;
   const warnings = [];
-  const pal = PALETTES[state.palette] || PALETTES.noir;
+  const pal = state.mono ? PALETTES.noir : paletteFor(state.palette);
   const raw = state.route?.points || [];
   if (raw.length < 2) return { empty: true, warnings: ["Choisissez d'abord un itinéraire ou importez un GPX."] };
 
@@ -153,8 +153,13 @@ export function buildModel(state) {
 
   const startName = state.start?.name || "";
   const endName = stops.at(-1)?.name || "";
-  const subtitle = (state.subtitle || T.subtitle)
-    .replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
+  // champs facultatifs : affichés seulement s'ils ont été personnalisés (demande de Julie, 21/12).
+  // `suggested` sert de proposition dans le formulaire.
+  const fill = t => t.replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
+  const subtitle = state.subtitle ? fill(state.subtitle) : "";
+  const subtitleSuggested = fill(T.subtitle);
+  const defaultLabels = Object.values(LANGS).map(l => l.startLabel);
+  const startLabel = state.start?.label && !defaultLabels.includes(state.start.label) ? state.start.label : "";
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
   const startEle = track[0][2];
   const coords = state.start?.showCoords === false ? "" :
@@ -164,11 +169,11 @@ export function buildModel(state) {
   return {
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops,
-    start: { name: startName, label: state.start?.label ?? T.startLabel, coords },
+    start: { name: startName, label: startLabel, coords },
     regions: (state.regions || []).map(r => r.names?.[state.lang || "fr"] ? { ...r, t: r.names[state.lang || "fr"] } : r),
     quote: state.quote || {},
     title: state.title ?? DEFAULTS.title,
-    subtitle,
+    subtitle, subtitleSuggested, mono: !!state.mono,
     participants: state.participants || "",
     datesText: state.datesText || datesText(start, lastDate),
     stats: [

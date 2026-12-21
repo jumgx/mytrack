@@ -14,7 +14,23 @@ export const PALETTES = {
   bleu:   { label: "Bleu",   accent: "#1F5D8C", accentDark: "#174669" },
   vert:   { label: "Vert",   accent: "#2E6B3A", accentDark: "#22502B" },
   bordeaux: { label: "Bordeaux", accent: "#7E2433", accentDark: "#5E1A26" },
+  rouge:  { label: "Rouge",  accent: "#C0392B", accentDark: "#922B21" },
+  ocre:   { label: "Ocre",   accent: "#B7862C", accentDark: "#8A6420" },
+  sapin:  { label: "Vert sapin", accent: "#1F4D3A", accentDark: "#163829" },
+  ciel:   { label: "Bleu ciel", accent: "#3F88C5", accentDark: "#2F6A9A" },
+  violet: { label: "Violet", accent: "#5B3E8E", accentDark: "#442E6B" },
+  rose:   { label: "Rose",   accent: "#C24D7C", accentDark: "#973A60" },
+  gris:   { label: "Gris ardoise", accent: "#5F6670", accentDark: "#474D55" },
 };
+// Couleur libre (nuancier) : « #rrggbb » dans state.palette ; la teinte foncée est calculée
+export function paletteFor(key) {
+  if (PALETTES[key]) return PALETTES[key];
+  if (/^#[0-9a-f]{6}$/i.test(key || "")) {
+    const v = parseInt(key.slice(1), 16), d = c => Math.round(c * 0.75).toString(16).padStart(2, "0");
+    return { label: "Personnalisée", accent: key, accentDark: "#" + d(v >> 16) + d((v >> 8) & 255) + d(v & 255) };
+  }
+  return PALETTES.noir;
+}
 
 export const COLORS = {
   ink: "#141714",
@@ -22,7 +38,9 @@ export const COLORS = {
   paper: "#ffffff",
   mapBackground: "#dbe8cc",
   mapTint: "#c6e3ae",
-  water: "#a8cbe0",      // mer, lacs, fleuves
+  water: "#b6d0d3",      // mer, lacs, fleuves (bleu-vert doux, proche de la teinte des terres : 21/12, contraste atténué)
+  // variante noir et blanc
+  monoBackground: "#e6e6e6", monoTint: "#e9e9e9", monoWater: "#cfd2d4",
   regionLabel: "rgba(47,74,44,0.42)",
   attribution: "#9aa198",
 };

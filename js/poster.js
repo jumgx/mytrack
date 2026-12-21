@@ -59,6 +59,18 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
+// ------------------------------------------------------------------ logo MY TRACK Editions (en haut à gauche de chaque affiche)
+let logoReady = null;
+export function loadLogo() {
+  if (!logoReady) logoReady = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img); img.onerror = () => resolve(null);
+    img.src = new URL("../assets/logo-horizontal.svg", import.meta.url).href;
+  });
+  return logoReady;
+}
+const LOGO = { x: 18, y: 18, w: 176, pad: 9 };   // px de maquette, relatifs à la carte
+
 // ------------------------------------------------------------------ tuiles
 const tileCache = new Map();
 function loadTile(url) {
@@ -132,7 +144,7 @@ function tileJobs(frame, k, mapOut, layer) {
 // ------------------------------------------------------------------ rendu
 // page : { wPx, hPx, poster: {x, y, k} }  (k = px de sortie par px de maquette)
 export async function renderPoster(canvas, model, page, { onProgress } = {}) {
-  await loadFonts();
+  const [, logo] = await Promise.all([loadFonts(), loadLogo()]);
   canvas.width = page.wPx; canvas.height = page.hPx;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");
@@ -156,25 +168,26 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   device();
   ctx.save();
   ctx.beginPath(); ctx.rect(mapOut.x, mapOut.y, mapOut.w, mapOut.h); ctx.clip();
-  ctx.fillStyle = COLORS.mapBackground; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
+  const mono = !!model.mono, gray = mono ? " grayscale(1)" : "";
+  ctx.fillStyle = mono ? COLORS.monoBackground : COLORS.mapBackground; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
   const hasFilter = "filter" in ctx;
-  if (hasFilter) ctx.filter = TILES.base.filter;
+  if (hasFilter) ctx.filter = TILES.base.filter + gray;
   base.jobs.forEach((j, i) => baseImgs[i] && ctx.drawImage(baseImgs[i], j.x, j.y, j.w, j.h));
   if (hasFilter) ctx.filter = "none";
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
+  ctx.fillStyle = mono ? COLORS.monoTint : COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
   // relief : dessiné à part pour que l'opacité s'applique à la couche entière
   const rl = document.createElement("canvas");
   rl.width = Math.ceil(mapOut.w) + 2; rl.height = Math.ceil(mapOut.h) + 2;
   const rctx = rl.getContext("2d");
   rctx.fillStyle = "#fff"; rctx.fillRect(0, 0, rl.width, rl.height);
-  if (hasFilter) rctx.filter = TILES.relief.filter;
+  if (hasFilter) rctx.filter = TILES.relief.filter + gray;
   relief.jobs.forEach((j, i) => reliefImgs[i] && rctx.drawImage(reliefImgs[i], j.x - Math.round(mapOut.x), j.y - Math.round(mapOut.y), j.w, j.h));
   ctx.globalAlpha = TILES.relief.opacity;
   ctx.drawImage(rl, Math.round(mapOut.x), Math.round(mapOut.y));
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   // mer, lacs et fleuves en bleu : sur le fond Esri « Light Gray », l'eau est le seul gris bleuté (208,207,212)
-  const water = waterLayer(base.jobs, baseImgs, mapOut);
+  const water = waterLayer(base.jobs, baseImgs, mapOut, mono ? COLORS.monoWater : COLORS.water);
   if (water) {
     // léger flou : côtes sans marches d'escalier quand les tuiles sont agrandies
     if (hasFilter) ctx.filter = `blur(${Math.max(0.6, k * 0.9).toFixed(2)}px)`;
@@ -204,7 +217,12 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     return { ...s, x, y };
   });
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
-  const free = placeLabels(ctx, stops, P, model);
+  const logoH = logo ? LOGO.w * logo.height / logo.width : 0;
+  const reserved = [];
+  if (logo) reserved.push([LOGO.x - 4, LOGO.y - 4, LOGO.x + LOGO.w + 2 * LOGO.pad + 4, LOGO.y + logoH + 2 * LOGO.pad + 4]);
+  const comp = compassGeometry(frame);
+  reserved.push(comp.box);
+  const free = placeLabels(ctx, stops, P, model, reserved);
 
   // régions : celles trouvées automatiquement s'écartent du tracé et des noms d'étapes ;
   // celles placées à la main restent où on les a mises
@@ -273,7 +291,18 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   }
   // photo facultative (Polaroid ou médaillon rond), dans un coin libre de la carte
   let photoInfo = null;
-  if (model.photo?.img) photoInfo = drawPhoto(ctx, model.photo, P, stops, free, k);
+  if (model.photo?.img) { if (mono && hasFilter) ctx.filter = "grayscale(1)"; photoInfo = drawPhoto(ctx, model.photo, P, stops, free, k); ctx.filter = "none"; }
+
+  // nord et échelle (en haut à droite), logo (en haut à gauche)
+  drawCompass(ctx, comp);
+  if (logo) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.beginPath(); ctx.roundRect(LOGO.x, LOGO.y, LOGO.w + 2 * LOGO.pad, logoH + 2 * LOGO.pad, 10); ctx.fill();
+    if (mono && hasFilter) ctx.filter = "grayscale(1)";
+    ctx.drawImage(logo, LOGO.x + LOGO.pad, LOGO.y + LOGO.pad, LOGO.w, logoH);
+    ctx.restore();
+  }
 
   // fondu bas de carte
   const g = ctx.createLinearGradient(0, L.map.h - L.map.fade, 0, L.map.h);
@@ -303,9 +332,9 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
 
   // ---------------- titre
   ctx.textBaseline = "middle"; ctx.fillStyle = COLORS.ink;
-  drawTitle(ctx, model.title, DESIGN.width / 2, L.title.top + L.title.size / 2);
+  drawTitle(ctx, model.title, DESIGN.width / 2, L.title.top + L.title.size / 2, model.quote?.icon, accent);
   ctx.font = font(400, L.subtitle.size, FONTS.body); ctx.fillStyle = COLORS.muted;
-  drawSpaced(ctx, (model.subtitle || "").toUpperCase(), DESIGN.width / 2, L.subtitle.top + 10, L.subtitle.size * L.subtitle.spacing, "center");
+  if (model.subtitle) drawSpaced(ctx, model.subtitle.toUpperCase(), DESIGN.width / 2, L.subtitle.top + 10, L.subtitle.size * L.subtitle.spacing, "center");
 
   // ---------------- profil
   drawProfile(ctx, model, accent);
@@ -323,14 +352,14 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
 // Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
 // Pour chaque étape, on essaie gauche/droite, plusieurs écarts et décalages verticaux, et on garde
 // la position libre la plus proche ; le côté et le décalage choisis à la main sont respectés.
-function waterLayer(jobs, imgs, out) {
+function waterLayer(jobs, imgs, out, color) {
   try {
     const c = document.createElement("canvas");
     c.width = Math.ceil(out.w) + 2; c.height = Math.ceil(out.h) + 2;
     const g = c.getContext("2d", { willReadFrequently: true });
     jobs.forEach((j, i) => imgs[i] && g.drawImage(imgs[i], j.x - Math.round(out.x), j.y - Math.round(out.y), j.w, j.h));
     const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
-    const [wr, wg, wb] = hexRgb(COLORS.water);
+    const [wr, wg, wb] = hexRgb(color);
     let n = 0;
     for (let i = 0; i < d.length; i += 4) {
       // bleuté = bleu au-dessus du rouge et du vert ; le gris neutre des terres donne 0
@@ -345,7 +374,7 @@ function waterLayer(jobs, imgs, out) {
 }
 function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
 
-function placeLabels(ctx, stops, P, model) {
+function placeLabels(ctx, stops, P, model, reserved = []) {
   const segs = [];
   for (let i = 1; i < P.length; i++) {
     const [x1, y1] = P[i - 1], [x2, y2] = P[i];
@@ -368,7 +397,7 @@ function placeLabels(ctx, stops, P, model) {
     return t > 0 && t < 1 && u >= 0 && u <= 1;
   };
   const leaderCuts = (x0, y0, x1, y1) => segs.some(g => !(g[6] < Math.min(x0, x1) || g[4] > Math.max(x0, x1) || g[7] < Math.min(y0, y1) || g[5] > Math.max(y0, y1)) && cross(x0, y0, x1, y1, g[0], g[1], g[2], g[3]));
-  const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]);
+  const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]).concat(reserved);
   const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60;
   // départ : épingle, puis le bloc « kilomètre zéro / nom / coordonnées », posé là où il ne touche pas le tracé
   let start = null;
@@ -499,8 +528,9 @@ function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
     || cross(x1, y1, x2, y2, rx0, ry1, rx1, ry1) || cross(x1, y1, x2, y2, rx0, ry0, rx0, ry1);
 }
 
-function drawTitle(ctx, title, cx, cy) {
+function drawTitle(ctx, title, cx, cy, icon, color) {
   const size = L.title.size;
+  const hasIcon = PICTO_IDS.includes(icon), iconS = size * 0.86, iconW = hasIcon ? iconS + size * 0.26 : 0;
   const parts = String(title || "").split("®");
   const big = font(500, size, FONTS.title), small = font(400, size * 0.38, FONTS.title);
   let total = 0;
@@ -512,11 +542,14 @@ function drawTitle(ctx, title, cx, cy) {
       pieces.push({ t: "®", f: small, w, dy: -size * 0.13, pad: 1 }); total += w;
     }
   });
+  // pictogramme du chemin devant le titre
+  total += iconW;
   // réduit le titre s'il dépasse la largeur
   const maxW = DESIGN.width - 80, s = Math.min(1, maxW / total);
   if (s < 0.75) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
   let x = -total / 2;
+  if (hasIcon) { drawPicto(ctx, icon, x, -iconS / 2 - size * 0.04, iconS, color); x += iconW; }
   ctx.textAlign = "left";
   for (const p of pieces) { ctx.font = p.f; ctx.fillText(p.t, x + (p.pad || 0), p.dy); x += p.w; }
   ctx.restore();
@@ -529,10 +562,7 @@ function drawByline(ctx, quote, y, palette) {
   const segs = raw.split("_").map((t, i) => ({ t, it: i % 2 === 1 }));
   let w = 0;
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w + (s.t ? 0 : 0); }
-  const icon = PICTO_IDS.includes(quote.icon);
-  const iconW = icon ? 42 + 12 : 0;
-  let x = DESIGN.width / 2 - (w + iconW) / 2;
-  if (icon) { drawPicto(ctx, quote.icon, x, y - 21, 42, palette.accent); x += iconW; }
+  let x = DESIGN.width / 2 - w / 2;   // le pictogramme est devant le titre
   ctx.fillStyle = COLORS.muted; ctx.textBaseline = "middle";
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
 }
@@ -617,5 +647,40 @@ function drawStages(ctx, model, accent) {
     ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
     if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", model.lang === "en" ? "." : ",") + " km", x, y + 7.5 * f);
   });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- nord et échelle
+// Échelle juste au centre de la carte (la projection Mercator l'étire vers les pôles : quelques % d'écart
+// d'un bord à l'autre sur un GR, sans conséquence pour une affiche).
+function compassGeometry(frame) {
+  const W = L.map.w, right = W - 22, top = 18;
+  const [, my] = frame.fromPx(W / 2, L.map.h / 2);
+  const lat = (2 * Math.atan(Math.exp(my / R)) - Math.PI / 2);
+  const mPerPx = frame.mpp * Math.cos(lat);      // mètres réels par px de maquette
+  const target = 120 * mPerPx;                   // une barre d'environ 120 px
+  const p = 10 ** Math.floor(Math.log10(target)), m = [1, 2, 5, 10].map(f => f * p).filter(v => v <= target * 1.25).at(-1) || p;
+  const len = m / mPerPx;
+  const label = m >= 1000 ? `${(m / 1000).toLocaleString("fr-FR")} km` : `${m} m`;
+  return { right, top, len, label, box: [right - Math.max(len, 60) - 34, top - 4, right + 6, top + 104] };
+}
+function drawCompass(ctx, c) {
+  ctx.save();
+  // flèche du nord
+  const ax = c.right - 16, ay = c.top + 22;
+  ctx.font = font(600, 15, FONTS.title); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  haloText(ctx, "N", ax, ay - 4, { halo: 4, align: "center" });
+  ctx.lineJoin = "round";
+  const arrow = new Path2D(`M${ax} ${ay} L${ax + 10} ${ay + 30} L${ax} ${ay + 23} L${ax - 10} ${ay + 30} Z`);
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 4; ctx.stroke(arrow);
+  ctx.fillStyle = "#1a1c19"; ctx.fill(arrow);
+  // barre d'échelle, deux moitiés noir / blanc
+  const y = c.top + 76, x1 = c.right, x0 = x1 - c.len, h = 6;
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(x0 - 3, y - 3, c.len + 6, h + 6);
+  ctx.fillStyle = "#1a1c19"; ctx.fillRect(x0, y, c.len / 2, h);
+  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y, c.len, h);
+  ctx.font = font(500, 11.5, FONTS.body);
+  haloText(ctx, "0", x0, y + h + 15, { halo: 3.5, color: "#333", align: "center" });
+  haloText(ctx, c.label, x1, y + h + 15, { halo: 3.5, color: "#333", align: "right" });
   ctx.restore();
 }

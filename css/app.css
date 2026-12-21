@@ -79,7 +79,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .field textarea,#paste-text{height:auto;padding:10px 12px;resize:vertical}
 #form-infos .field{margin:0}#form-infos .field input{height:50px;font-size:17px}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(42,157,85,.25)}
-.group{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.group{border:1px solid var(--line);border-radius:14px}
+.group .row-field:first-child{border-radius:13px 13px 0 0}.group .row-field:last-of-type{border-radius:0 0 13px 13px}
 .row-field{display:flex;align-items:center;gap:10px;padding:0 14px;height:58px;font-size:14px;font-weight:500;color:var(--ink2)}
 .row-field+.row-field{border-top:1px solid var(--line2)}
 .row-field span{width:58px;flex:none}
@@ -98,6 +99,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .badge svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 #found-choice{margin-top:12px;width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:14px;background:#fff}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line2);margin-top:16px;padding-top:16px}
+#form-infos .found{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:-8px}
+#form-infos .found .label{margin-bottom:10px}
+.found .three{margin-top:12px;padding-top:12px}
+.group{position:relative}
+.sugg{position:absolute;left:0;right:0;z-index:20;margin:0;padding:6px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.14);max-height:320px;overflow:auto}
+.sugg li{padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;line-height:1.25}
+.sugg li b{font-weight:600;font-size:16px}.sugg li span{font-size:13px;color:var(--muted)}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--trail-soft)}
 .three div{display:flex;flex-direction:column}.three b{font-size:24px;font-weight:600}.three span{font-size:13px;color:var(--muted)}
 
 /* éditeur */
@@ -120,7 +129,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 #warnings{width:min(100%,700px)}
 #warnings div{background:#fff8e6;color:#5c3d00;border-radius:12px;padding:8px 14px;margin:0 0 6px;font-size:13px}
 .ed-side{background:#fff;border-top:1px solid var(--line2);padding:12px 16px calc(32px + env(safe-area-inset-bottom))}
-#tabs{position:sticky;top:var(--edbar,96px);z-index:4;box-shadow:0 0 0 6px #fff}
+#tabs{position:sticky;top:var(--edbar,96px);z-index:4;box-shadow:0 0 0 6px #fff;background:var(--trail-btn)}
+#tabs button{color:#fff;font-weight:600}#tabs button:hover{background:rgba(255,255,255,.14)}
+#tabs button[aria-selected=true]{background:#fff;color:var(--trail-btn);box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .seg{display:grid;grid-template-columns:repeat(5,1fr);background:#ececf0;border-radius:10px;padding:3px;margin-bottom:18px}
 #photo-style{grid-template-columns:repeat(2,1fr)}#wall-frame{grid-template-columns:repeat(4,auto)}
 .seg button{height:40px;padding:0 6px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:500;cursor:pointer}
@@ -151,7 +162,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .link-danger{border:0;background:none;color:var(--danger);font-size:13px;cursor:pointer;padding:0}
 
 /* style */
-.swatches{display:flex;gap:14px;margin-bottom:18px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.swatches.off{opacity:.35;pointer-events:none}
+.swatch.custom{position:relative;overflow:hidden;background:conic-gradient(#e0622a,#e3b02a,#2a9d55,#1f8c9e,#1f5d8c,#6b3fa0,#b8325a,#e0622a)}
+.swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 .swatch{width:36px;height:36px;border-radius:18px;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .swatch[aria-checked=true]{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
 .region{display:flex;gap:6px;margin:0 0 6px}

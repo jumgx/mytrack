@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt, searchRoutes } from "./sources.js";
+import { geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
@@ -16,7 +16,9 @@ function nearest(track, lat, lon) {
   return { i: best, km: Math.sqrt(bd) * 111.2 };
 }
 
-export async function findPlace(name) {
+// `picked` : lieu choisi dans les suggestions pendant la saisie (coordonnées déjà connues, aucun appel)
+export async function findPlace(name, picked) {
+  if (picked && picked.name && bare(picked.name) === bare(name)) return { name: picked.name, display: picked.where, lat: picked.lat, lon: picked.lon, type: picked.type };
   const res = await geocode(name, null);
   if (!res.length) throw new Error(`Lieu introuvable : « ${name} ». Essayez le nom de la commune.`);
   // on préfère une commune à un lieu-dit ou une rue
@@ -56,8 +58,10 @@ export async function grRefFor(route, nearby = []) {
 export async function commonRoutes(a, b) {
   const [ra, rb] = await Promise.all([routesNear(a.lat, a.lon, 2500), routesNear(b.lat, b.lon, 2500)]);
   const ids = new Set(rb.map(r => r.id));
+  // les GR d'abord (demande de Julie, 21/12), puis le plus grand réseau, l'itinéraire complet avant ses tronçons
+  const notGR = r => /^GR/i.test(r.ref) ? 0 : 1, minor = r => /part|tron|liaison|variante/i.test(r.name) ? 1 : 0;
   return ra.filter(r => ids.has(r.id))
-    .sort((x, y) => (GROUP_RANK[x.group] ?? 9) - (GROUP_RANK[y.group] ?? 9) || (/part|tron|liaison|variante/i.test(x.name) ? 1 : 0) - (/part|tron|liaison|variante/i.test(y.name) ? 1 : 0));
+    .sort((x, y) => notGR(x) - notGR(y) || (GROUP_RANK[x.group] ?? 9) - (GROUP_RANK[y.group] ?? 9) || minor(x) - minor(y));
 }
 
 // Tracé orienté du départ vers l'arrivée, avec altitudes
@@ -65,11 +69,12 @@ export async function commonRoutes(a, b) {
 export const isLoop = (a, b) => !!a && !!b && distKm([a.lat, a.lon], [b.lat, b.lon]) < 1;
 
 export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
-  onStatus("Téléchargement du tracé…");
+  onStatus("Téléchargement du tracé et des altitudes…");
+  // tracé et altitudes demandés en même temps
+  const ele = fetchElevationRaw(id); ele.catch(() => {});
   const r = await fetchRoute(id);
-  onStatus("Altitudes…");
   let cover = 0;
-  try { cover = await fetchRouteElevation(id, r); } catch { cover = 0; }
+  try { cover = await fetchRouteElevation(id, r, ele); } catch { cover = 0; }
   // Waymarked couvre presque tout : on comble les trous par interpolation, sans autre appel
   if (cover >= 0.6) interpolateElevation(r.points);
   else {

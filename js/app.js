@@ -1,11 +1,11 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM, paletteFor } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
-import { geocode, fillElevationOpenMeteo } from "./sources.js";
+import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS } from "./model.js";
-import { renderPoster, designToLatLon, loadFonts, drawIcon, photoBox } from "./poster.js";
+import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -20,12 +20,12 @@ const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
   route: null, places: null,
-  start: { name: "", lat: null, lon: null, label: DEFAULTS.startLabel, showCoords: true },
+  start: { name: "", lat: null, lon: null, label: "", showCoords: true },
   startDate: "", stages: [],
   title: "", subtitle: "", participants: "", datesText: "",
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
-  palette: "noir", map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
+  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
   format: "A3", output: "jpg", dpi: 300, bleed: false, lang: "fr",
 });
@@ -79,7 +79,7 @@ function fillInfos(keep) {
   $("in-end").value = keep ? state.input.endDate || "" : "";
   $("in-from").value = keep ? state.input.from || state.start.name || "" : "";
   $("in-to").value = keep ? state.input.to || state.stages.at(-1)?.name || "" : "";
-  if (!keep) { detect = { a: null, b: null, routes: [], key: "" }; $("found-name").textContent = "—"; $("found-sub").textContent = ""; $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; }
+  if (!keep) { detect = { a: null, b: null, routes: [], key: "" }; detecting = null; $("in-from")._pick = $("in-to")._pick = null; $("found-name").textContent = "—"; $("found-sub").textContent = ""; $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; }
   updateDays();
 }
 function updateDays() {
@@ -90,41 +90,77 @@ function updateDays() {
   $("found-perday").textContent = n > 0 && km ? "≈ " + Math.round(km / n) : "—";
   return n;
 }
-let detect = { a: null, b: null, routes: [], key: "" };
-async function detectRoute() {
+let detect = { a: null, b: null, routes: [], key: "" }, detecting = null;
+// Recherche du chemin dès que départ et arrivée sont saisis ; la même recherche en cours est réutilisée
+function detectRoute() {
   const from = $("in-from").value.trim(), to = $("in-to").value.trim();
-  if (!from || !to) return;
-  const key = from + "|" + to;
-  if (detect.key === key) return;
-  detect.key = key;
+  if (!from || !to) return Promise.resolve();
+  const pk = el => el._pick ? `@${el._pick.lat.toFixed(4)},${el._pick.lon.toFixed(4)}` : "";
+  const key = from + pk($("in-from")) + "|" + to + pk($("in-to"));
+  if (detect.key === key && detecting) return detecting;
+  detect = { a: null, b: null, routes: [], key };
   $("found-name").textContent = "Recherche…"; $("found-sub").textContent = `${from} → ${to}`;
-  $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = "";
-  try {
-    const [a, b] = [await findPlace(from), await findPlace(to)];
-    const routes = await commonRoutes(a, b);
-    if (detect.key !== key) return;
-    detect = { a, b, routes, key };
-    if (!routes.length) {
-      $("found-name").textContent = "Aucun chemin balisé commun";
-      $("found-sub").textContent = "Vérifiez les noms, ou importez vos GPX";
-      return;
+  $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays();
+  detecting = (async () => {
+    try {
+      const a = await findPlace(from, $("in-from")._pick), b = await findPlace(to, $("in-to")._pick);
+      const routes = await commonRoutes(a, b);
+      if (detect.key !== key) return;
+      Object.assign(detect, { a, b, routes });
+      if (!routes.length) {
+        $("found-name").textContent = "Aucun chemin balisé commun";
+        $("found-sub").textContent = "Vérifiez les noms, ou importez vos GPX";
+        return;
+      }
+      showFound(routes[0]);
+      if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
+      if (routes.length > 1) {
+        $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
+        $("found-choice").hidden = false;
+      }
+      prepare(routes[0].id);   // on prépare la suite pendant que la personne relit
+    } catch (e) {
+      if (detect.key !== key) return;
+      detect.key = ""; detecting = null;
+      $("found-name").textContent = "—"; $("found-sub").textContent = e.message;
     }
-    showFound(routes[0]);
-    if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
-    if (routes.length > 1) {
-      $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
-      $("found-choice").hidden = false;
-    }
-  } catch (e) {
-    if (detect.key !== key) return;
-    detect.key = "";
-    $("found-name").textContent = "—"; $("found-sub").textContent = e.message;
-  }
+  })();
+  return detecting;
 }
 function showFound(r) {
   $("found-name").textContent = [r.ref, r.name].filter(Boolean).join(" · ");
   $("found-sub").textContent = r.itinerary || "Tracé OpenStreetMap";
 }
+
+// Préparation d'un chemin : tracé et altitudes, puis villages et régions en même temps.
+// Lancée dès qu'un chemin est trouvé : au clic sur « Générer », le travail est souvent déjà fait.
+const prepCache = new Map();
+let prepStatus = () => {};
+function prepare(id) {
+  const dk = detect.key, key = id + "#" + dk, { a, b, routes } = detect;
+  if (!prepCache.has(key)) {
+    const job = (async () => {
+      const r = await loadOrientedRoute(id, a, b, t => prepStatus(t));
+      if (!r.ref) {   // numéro de GR trouvé sur une autre relation du même chemin
+        const ref = await grRefFor(r, routes);
+        if (ref) { r.ref = ref; r.name = [ref, r.rawName].filter(Boolean).join(" · "); }
+      }
+      const [pl, regions] = await Promise.all([
+        placesForTrack(r.points, a, b, t => prepStatus(t)),
+        autoRegions(r.points, a, b).catch(() => []),   // facultatif
+      ]);
+      return { r, ...pl, regions };
+    })();
+    job.catch(() => prepCache.delete(key));
+    prepCache.set(key, job);
+    job.then(x => {   // distance affichée avant même la génération
+      if (detect.key !== dk || chosenId() !== id) return;
+      $("found-km").textContent = Math.round(x.totalKm); $("found-km").dataset.km = x.totalKm; updateDays();
+    }, () => {});
+  }
+  return prepCache.get(key);
+}
+const chosenId = () => $("found-choice").hidden ? detect.routes[0]?.id : +$("found-choice").value;
 
 async function generate(ev) {
   ev.preventDefault();
@@ -133,21 +169,18 @@ async function generate(ev) {
   const st = (t, err = false) => { $("gen-status").textContent = t; $("gen-status").classList.toggle("err", err); };
   if (!days || days < 1) return st("Le dernier jour doit être après le premier.", true);
   const btn = $("btn-generate"); btn.disabled = true;
+  prepStatus = st;
   try {
-    detect.key = ""; await detectRoute();
+    st("Recherche du chemin…");
+    await detectRoute();
     if (!detect.routes.length) throw new Error("Aucun GR ou chemin balisé ne relie ces deux lieux dans OpenStreetMap. Vérifiez les noms, ou importez vos GPX.");
-    const id = $("found-choice").hidden ? detect.routes[0].id : +$("found-choice").value;
+    const id = chosenId();
     const chosen = detect.routes.find(r => r.id === id) || detect.routes[0];
-    const r = await loadOrientedRoute(chosen.id, detect.a, detect.b, st);
-    if (!r.ref) {   // numéro de GR trouvé sur une autre relation du même chemin
-      const ref = await grRefFor(r, detect.routes);
-      if (ref) { r.ref = ref; r.name = [ref, r.rawName].filter(Boolean).join(" · "); }
-    }
-    const { places, totalKm, warning } = await placesForTrack(r.points, detect.a, detect.b, st);
+    const { r, places, totalKm, warning, regions } = await prepare(chosen.id);
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank();
-    Object.assign(state, { palette: keep.palette, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
+    Object.assign(state, { palette: keep.palette, mono: keep.mono, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points };
     state.places = places;
@@ -157,13 +190,52 @@ async function generate(ev) {
     state.stages = splitStages(places, totalKm, days, { ...detect.b, name: properName(input.to, detect.b) }).map(s => ({ ...newStage(), ...s }));
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
-    st("Régions traversées…");
-    try { state.regions = await autoRegions(r.points, detect.a, detect.b); } catch { state.regions = []; }   // facultatif
+    state.regions = structuredClone(regions);
     st("Première version prête.");
     save();
     go("editeur");
   } catch (e) { st(e.message, true); }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = false; prepStatus = () => {}; }
+}
+
+// ---------------------------------------------------------------- suggestions de lieux pendant la saisie
+function setupSuggest(input) {
+  const list = document.createElement("ul");
+  list.className = "sugg"; list.id = "sugg-" + input.id; list.setAttribute("role", "listbox"); list.hidden = true;
+  input.closest(".group").appendChild(list);
+  input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list.id); input.setAttribute("aria-expanded", "false");
+  let items = [], sel = -1, timer, ctl;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); sel = -1; };
+  const place = () => { list.style.top = (input.closest(".row-field").offsetTop + input.closest(".row-field").offsetHeight + 4) + "px"; };
+  const mark = () => [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === sel));
+  const pick = it => {
+    input.value = it.name; input._pick = it; close();
+    detectRoute();
+    if (input.id === "in-from" && !$("in-to").value) $("in-to").focus();
+  };
+  input.addEventListener("input", () => {
+    input._pick = null;
+    clearTimeout(timer); ctl?.abort();
+    const q = input.value.trim();
+    if (q.length < 2) return close();
+    timer = setTimeout(async () => {
+      ctl = new AbortController();
+      try { items = await suggestPlaces(q, ctl.signal); } catch { return; }
+      if (input.value.trim() !== q) return;
+      if (!items.length) return close();
+      list.innerHTML = items.map((it, i) => `<li role="option" id="${list.id}-${i}"><b>${esc(it.name)}</b><span>${esc(it.where)}</span></li>`).join("");
+      [...list.children].forEach((li, i) => li.addEventListener("mousedown", e => { e.preventDefault(); pick(items[i]); }));
+      sel = -1; place(); list.hidden = false; input.setAttribute("aria-expanded", "true");
+    }, 220);
+  });
+  input.addEventListener("keydown", e => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length; mark(); }
+    else if (e.key === "Enter" && sel >= 0) { e.preventDefault(); pick(items[sel]); }
+    else if (e.key === "Escape") close();
+  });
+  input.addEventListener("blur", () => setTimeout(close, 120));
 }
 function suggestTitle(r) {
   const ref = (r.ref || "").replace(/^GR\s*/i, "GR®");
@@ -282,11 +354,23 @@ function renderSwatches() {
   $("swatches").innerHTML = "";
   for (const [k, p] of Object.entries(PALETTES)) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "swatch"; b.style.background = p.accent;
+    b.type = "button"; b.className = "swatch"; b.style.background = p.accent; b.title = p.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-checked", state.palette === k); b.setAttribute("aria-label", p.label);
     b.addEventListener("click", () => { state.palette = k; renderSwatches(); changed(); });
     $("swatches").appendChild(b);
   }
+  // nuancier libre
+  const custom = !PALETTES[state.palette];
+  const c = document.createElement("label");
+  c.className = "swatch custom"; c.title = "Autre couleur…";
+  c.setAttribute("role", "radio"); c.setAttribute("aria-checked", custom);
+  if (custom) c.style.background = paletteFor(state.palette).accent;
+  c.innerHTML = `<input type="color" aria-label="Autre couleur" value="${custom ? paletteFor(state.palette).accent : "#2a9d55"}">`;
+  const inp = c.querySelector("input");
+  inp.addEventListener("input", () => { state.palette = inp.value; c.style.background = inp.value; [...$("swatches").children].forEach(x => x.setAttribute("aria-checked", x === c)); changed(); });
+  $("swatches").appendChild(c);
+  $("mono").checked = !!state.mono;
+  $("swatches").classList.toggle("off", !!state.mono);
 }
 function renderPrintTips() {
   $("bleed-f").hidden = state.output !== "pdf";
@@ -543,17 +627,28 @@ async function shareLink() {
   }
   return location.origin + location.pathname + "#p=" + await pack(c);
 }
+// Partager : l'aperçu basse définition (avec le filigrane) et une invitation à créer sa propre affiche
+const SITE = () => location.origin + location.pathname;
 async function onShare() {
   const box = $("share-box"), msg = $("share-msg");
+  box.hidden = false; msg.textContent = "Préparation de l'aperçu…";
   try {
-    const url = await shareLink();
-    box.hidden = false; $("share-link").value = url; $("share-link").select();
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: state.title || "MY TRACK Editions", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
+    const c = $("preview");
+    if (!c.width) throw new Error("l'aperçu n'est pas encore prêt");
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    const name = (slug((state.title || "").split(":")[0]) || "affiche") + "-apercu.jpg";
+    const file = new File([blob], name, { type: "image/jpeg" });
+    const text = `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
+    $("share-link").value = await shareLink().catch(() => "");
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: state.title || "MY TRACK Editions", text }); msg.textContent = "Aperçu partagé."; return; }
+      catch (e) { if (e.name === "AbortError") { msg.textContent = ""; return; } }
     }
-    try { await navigator.clipboard.writeText(url); msg.textContent = "Lien copié. Celui qui l'ouvre retrouve l'affiche et peut la télécharger dans le format de son choix."; }
-    catch { msg.textContent = "Copiez le lien ci-dessus."; }
-  } catch (e) { box.hidden = false; msg.textContent = "Partage impossible dans ce navigateur : " + e.message; }
+    // ordinateur : on télécharge l'aperçu et on copie le message avec le lien du site
+    download(blob, name);
+    try { await navigator.clipboard.writeText(text); msg.textContent = `Aperçu téléchargé (${name}) et message copié avec le lien du site : collez-le dans votre e-mail ou votre message, avec l'image.`; }
+    catch { msg.textContent = `Aperçu téléchargé (${name}). Ajoutez ce message : « ${text} »`; }
+  } catch (e) { msg.textContent = "Partage impossible : " + e.message; }
 }
 async function openShared(t) {
   try {
@@ -740,11 +835,24 @@ async function renderPreview() {
     const info = await renderPoster(off, model, page, { onProgress: (a, b) => { $("preview-busy").textContent = `Chargement de la carte… ${a}/${b}`; } });
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
+    await watermark(c);
     lastPage = page;
     renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) $("preview-busy").hidden = true; }
+}
+// Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
+// Le fichier haute définition téléchargé n'en a pas.
+async function watermark(c) {
+  const logo = await loadLogo(); if (!logo) return;
+  const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
+  ctx.save();
+  ctx.globalAlpha = 0.13;
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(-28 * Math.PI / 180);
+  const R = Math.hypot(c.width, c.height) / 2;
+  for (let y = -R, row = 0; y < R; y += h * 2.6, row++) for (let x = -R + (row % 2) * w * 0.65; x < R; x += w * 1.3) ctx.drawImage(logo, x, y, w, h);
+  ctx.restore();
 }
 // Contrôle qualité avant export (sur la base du dernier aperçu)
 let lastInfo = null;
@@ -774,7 +882,7 @@ function updatePlaceholders(model) {
   const tmp = buildModel({ ...state, overrides: {} });
   ["ov-distance", "ov-dplus", "ov-days", "ov-top"].forEach((id, i) => { $(id).placeholder = tmp.stats[i].v; });
   $("dates-text").placeholder = buildModel({ ...state, datesText: "" }).datesText;
-  $("subtitle").placeholder = buildModel({ ...state, subtitle: "" }).subtitle;
+  $("subtitle").placeholder = model.subtitleSuggested;
 }
 
 // ================================================================== export HD
@@ -852,6 +960,8 @@ async function applyProject(p) {
   state = Object.assign(blank(), p);
   for (const k of ["start", "quote", "overrides", "map", "input", "photo"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
+  // « Kilomètre zéro » d'origine : n'était pas un choix, il n'est plus affiché que s'il est saisi
+  if (Object.values(LANGS).some(l => l.startLabel === state.start.label)) state.start.label = "";
   // projets d'avant le passage au noir : l'orange était la couleur par défaut, pas un choix
   if (!(p.version >= 2)) { if (!p.palette || p.palette === "orange") state.palette = "noir"; state.version = 2; }
   if (state.route && !state.route.points?.length && state.route.id) {
@@ -872,7 +982,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=13")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=14")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -912,7 +1022,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=13")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=14")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -959,12 +1069,9 @@ function setup() {
   $("form-infos").addEventListener("submit", generate);
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("change", detectRoute);
-  $("found-choice").addEventListener("change", e => showFound(detect.routes.find(r => r.id === +e.target.value)));
+  $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => r.id === +e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays(); prepare(+e.target.value); });
+  setupSuggest($("in-from")); setupSuggest($("in-to"));
   $("file-gpx").addEventListener("change", e => importGpx([...e.target.files]));
-  $("file-project").addEventListener("change", async e => {
-    const f = e.target.files[0]; if (!f) return;
-    try { await applyProject(JSON.parse(await f.text())); go("editeur"); } catch (err) { $("gen-status").textContent = "Projet illisible : " + err.message; }
-  });
   // éditeur
   for (const [id, , set] of bindings) {
     const el = $(id);
@@ -975,11 +1082,12 @@ function setup() {
     // la mention du départ suit la langue tant qu'elle n'a pas été personnalisée
     const defaults = Object.values(LANGS).map(l => l.startLabel);
     state.lang = e.target.value;
-    if (!state.start.label || defaults.includes(state.start.label)) state.start.label = LANGS[state.lang].startLabel;
+    if (defaults.includes(state.start.label)) state.start.label = "";   // mention par défaut : pas affichée
     $("start-label").value = state.start.label;
     changed();
   });
   $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
+  $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); changed(); });
   $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   $("btn-goto-format").addEventListener("click", () => selectTab("format"));
