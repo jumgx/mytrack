@@ -3,131 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MyTrack · affiche de randonnée</title>
+<title>MyTrack · votre itinérance en une affiche</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="top">
-  <h1>MyTrack</h1>
-  <p>Votre itinérance en affiche, prête à imprimer.</p>
-  <div class="project">
-    <button type="button" id="btn-new">Nouvelle affiche</button>
-    <button type="button" id="btn-save">Enregistrer le projet</button>
-    <label class="btn">Ouvrir un projet<input type="file" id="file-project" accept=".json,application/json" hidden></label>
+
+<!-- =============================================================== 1. ACCUEIL -->
+<section class="screen" id="accueil">
+  <nav class="bar">
+    <a class="brand" href="#accueil">MyTrack</a>
+    <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#" id="link-example">Exemple</a></div>
+  </nav>
+  <header class="hero">
+    <p class="eyebrow">Pour les marcheurs au long cours</p>
+    <h1>Votre itinérance,<br>en une affiche.</h1>
+    <p class="lead">Donnez vos dates et vos points de départ et d'arrivée. MyTrack retrouve le chemin, découpe les étapes et compose l'affiche. Vous n'avez plus qu'à l'ajuster.</p>
+    <div class="cta">
+      <a class="pill primary" href="#infos">Créer mon affiche</a>
+      <a class="pill ghost" href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a>
+      <a class="pill ghost" href="#" id="link-example2">Voir un exemple ›</a>
+    </div>
+  </header>
+  <div class="posters" aria-hidden="true">
+    <div class="poster small left"><div class="map m1"><svg viewBox="0 0 100 140"><path d="M70 12 C60 30 52 34 55 52 S40 70 48 86 S62 108 58 128"/></svg></div><b>GR®20</b></div>
+    <div class="poster big"><div class="map m2"><svg viewBox="0 0 100 140"><path d="M66 10 C58 24 50 30 54 44 S44 58 50 70 S40 86 46 96 S60 110 58 126"/><g><circle cx="54" cy="44" r="3"/><circle cx="50" cy="70" r="3"/><circle cx="46" cy="96" r="3"/><circle cx="58" cy="126" r="3"/></g></svg></div><b>GR®70 : Chemin de Stevenson</b><svg class="prof" viewBox="0 0 100 18"><path d="M0 18 L0 12 L10 9 L18 11 L28 6 L36 8 L46 3 L54 7 L62 9 L72 6 L82 11 L92 9 L100 14 L100 18 Z"/></svg></div>
+    <div class="poster small right"><div class="map m3"><svg viewBox="0 0 100 140"><path d="M15 30 C30 36 40 28 52 40 S72 44 86 62"/></svg></div><b>GR®65</b></div>
   </div>
-</header>
+  <div class="steps" id="comment">
+    <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
+    <div class="card"><span class="num">2</span><h2>Une première version</h2><p>Le chemin, les étapes jour par jour, les villages d'arrivée, le dénivelé : tout est proposé.</p></div>
+    <div class="card"><span class="num">3</span><h2>Vos retouches</h2><p>Changez une étape, un nom, une couleur. Téléchargez en JPG ou PDF, de la carte postale au 50 × 70.</p></div>
+  </div>
+  <p class="foot">Gratuit, sans inscription. Connexion Google facultative pour retrouver votre historique.</p>
+</section>
 
-<main>
-  <form id="form" class="panel" autocomplete="off" onsubmit="return false">
-
-    <details open>
-      <summary>1. Itinéraire</summary>
-      <label>Chercher un GR ou un chemin
-        <span class="row"><input id="route-q" placeholder="ex. GR 70, GR 65, GR 20…"><button type="button" id="btn-route-search">Chercher</button></span>
-      </label>
-      <select id="route-results" size="5" hidden></select>
-      <button type="button" id="btn-route-load" hidden>Utiliser cet itinéraire</button>
-      <p class="or">ou</p>
-      <label class="btn">Importer un ou plusieurs GPX (un par jour possible)<input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></label>
-      <p class="status" id="route-status"></p>
-    </details>
-
-    <details open>
-      <summary>2. Départ</summary>
-      <label>Ville ou lieu de départ
-        <span class="row"><input id="start-name" placeholder="ex. Le Monastier-sur-Gazeille"><button type="button" id="btn-start-geo">Localiser</button></span>
-      </label>
-      <p class="status" id="start-status"></p>
-      <div class="cols">
-        <label>Premier jour<input type="date" id="start-date"></label>
-        <label>Mention au départ<input id="start-label" placeholder="Kilomètre zéro"></label>
+<!-- =============================================================== 2. LES QUATRE INFOS -->
+<section class="screen grey" id="infos" hidden>
+  <nav class="bar">
+    <a class="brand" href="#accueil">MyTrack</a>
+    <span class="muted">Étape 1 sur 2</span>
+  </nav>
+  <header class="hero compact">
+    <h1>Racontez-nous votre marche.</h1>
+    <p class="lead">Quatre infos suffisent. On s'occupe du reste.</p>
+  </header>
+  <div class="infos">
+    <form class="sheet" id="form-infos" autocomplete="off">
+      <div class="two">
+        <label class="field">Premier jour<input type="date" id="in-start" required></label>
+        <label class="field">Dernier jour<input type="date" id="in-end" required></label>
       </div>
-      <label class="check"><input type="checkbox" id="start-coords" checked> Afficher les coordonnées GPS du départ</label>
-    </details>
-
-    <details open>
-      <summary>3. Étapes (ville d'arrivée de chaque jour)</summary>
-      <table class="stages">
-        <thead><tr><th>#</th><th>Ville</th><th title="Laisser vide pour le calcul automatique">km</th><th title="Laisser vide : un jour après l'étape précédente">Date</th><th title="Côté de l'étiquette sur la carte">Côté</th><th title="Décalage vertical de l'étiquette">↕</th><th></th></tr></thead>
-        <tbody id="stages-body"></tbody>
-      </table>
-      <div class="row wrap">
-        <button type="button" id="btn-stage-add">+ Ajouter une étape</button>
-        <button type="button" id="btn-stage-geo">Localiser toutes les étapes</button>
-        <button type="button" id="btn-stage-paste">Coller depuis Excel</button>
+      <div class="group">
+        <label class="row-field"><svg viewBox="0 0 24 24" class="ic blue" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span>Départ</span><input id="in-from" placeholder="Ville, village, gîte…" required></label>
+        <label class="row-field"><svg viewBox="0 0 24 24" class="ic dark" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span>Arrivée</span><input id="in-to" placeholder="Ville, village, gîte…" required></label>
       </div>
-      <div id="paste-box" hidden>
-        <p class="hint">Une étape par ligne : <b>ville</b>, puis éventuellement les <b>km</b> du jour et la <b>date</b> (colonnes copiées depuis Excel, ou séparées par « ; »).</p>
-        <textarea id="paste-text" rows="6" placeholder="Arquejols	27,8&#10;L'Herm	24&#10;Laveyrune	22"></textarea>
-        <button type="button" id="btn-paste-ok">Remplacer les étapes</button>
+      <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
+      <p class="status center" id="gen-status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
+    </form>
+    <aside class="side">
+      <div class="sheet found">
+        <p class="label">On a trouvé</p>
+        <div class="found-route">
+          <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg></div>
+          <div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
+        </div>
+        <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
+        <div class="three">
+          <div><b id="found-days">—</b><span>jours</span></div>
+          <div><b id="found-km">—</b><span>km</span></div>
+          <div><b id="found-perday">—</b><span>km / jour</span></div>
+        </div>
       </div>
-      <p class="status" id="stages-status"></p>
-    </details>
-
-    <details open>
-      <summary>4. Textes</summary>
-      <label>Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
-      <label>Sous-titre <small>({km}, {depart}, {arrivee} sont remplacés)</small><input id="subtitle"></label>
-      <label>Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
-      <label>Dates <small>(vide = calcul automatique)</small><input id="dates-text"></label>
-      <label>Citation<textarea id="quote-text" rows="3"></textarea></label>
-      <label>Auteur de la citation <small>(_texte_ en italique)</small><input id="quote-author"></label>
-      <label>Pictogramme<select id="quote-icon"><option value="">Aucun</option><option value="ane">Âne (Modestine)</option></select></label>
-    </details>
-
-    <details>
-      <summary>5. Chiffres (corriger si besoin)</summary>
-      <p class="hint">Laisser vide pour garder la valeur calculée, indiquée en gris.</p>
-      <div class="cols">
-        <label>Distance<input id="ov-distance"></label>
-        <label>Dénivelé +<input id="ov-dplus"></label>
-        <label>Étapes<input id="ov-days"></label>
-        <label>Point culminant<input id="ov-top"></label>
+      <div class="sheet">
+        <p class="strong">Pas de GR entre vos deux points ?</p>
+        <p class="muted small">Importez vos traces GPX (montre, Strava, Garmin… un fichier par jour, c'est possible), ou rouvrez un projet enregistré.</p>
+        <div class="buttons">
+          <label class="pill ghost-b">Importer des GPX<input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></label>
+          <label class="pill ghost-b">Ouvrir un projet<input type="file" id="file-project" accept=".json,application/json" hidden></label>
+        </div>
       </div>
-    </details>
+    </aside>
+  </div>
+</section>
 
-    <details>
-      <summary>6. Carte</summary>
-      <label>Couleur<select id="palette"></select></label>
-      <label>Zoom <output id="zoom-out">100 %</output><input type="range" id="map-zoom" min="50" max="200" value="100"></label>
-      <div class="cols">
-        <label>Décalage horizontal<input type="range" id="map-dx" min="-300" max="300" value="0"></label>
-        <label>Décalage vertical<input type="range" id="map-dy" min="-300" max="300" value="0"></label>
+<!-- =============================================================== 3. ÉDITEUR -->
+<section class="screen grey editor" id="editeur" hidden>
+  <header class="ed-bar">
+    <div class="ed-left">
+      <a href="#infos">‹ Modifier les quatre infos</a>
+      <span class="muted" id="ed-summary"></span>
+    </div>
+    <div class="ed-right">
+      <span class="saved" id="ed-saved">● Enregistré</span>
+      <button type="button" class="pill ghost-b small" id="btn-history">Historique</button>
+      <button type="button" class="pill primary small" id="btn-goto-format">Télécharger</button>
+    </div>
+  </header>
+  <div class="ed-body">
+    <main class="ed-main">
+      <div id="warnings"></div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden>Chargement de la carte…</div></div>
+      <p class="muted small center" id="preview-info"></p>
+    </main>
+    <aside class="ed-side">
+      <div class="seg" role="tablist" id="tabs">
+        <button type="button" role="tab" data-tab="etapes" aria-selected="true">Étapes</button>
+        <button type="button" role="tab" data-tab="textes">Textes</button>
+        <button type="button" role="tab" data-tab="style">Style</button>
+        <button type="button" role="tab" data-tab="format">Format</button>
       </div>
-      <p class="hint">Noms de régions (ex. CÉVENNES) : tapez le nom, cliquez « Placer », puis cliquez sur l'aperçu.</p>
-      <div id="regions"></div>
-      <button type="button" id="btn-region-add">+ Ajouter un nom de région</button>
-      <label>Crédits <small>(vide = automatique)</small><input id="attribution"></label>
-    </details>
 
-    <details open class="export">
-      <summary>7. Télécharger</summary>
-      <div class="cols">
-        <label>Format<select id="format"></select></label>
-        <label>Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
-        <label>Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
+      <div class="pane" data-pane="etapes">
+        <p class="strong">Étapes</p>
+        <p class="muted small" id="stages-intro">Touchez une étape pour la modifier.</p>
+        <div id="stage-list"></div>
+        <div class="buttons">
+          <button type="button" class="pill ghost-b small" id="btn-stage-add">+ Ajouter une étape</button>
+          <button type="button" class="pill ghost-b small" id="btn-resplit">Redécouper automatiquement</button>
+          <button type="button" class="pill ghost-b small" id="btn-stage-paste">Coller depuis Excel</button>
+        </div>
+        <div id="paste-box" hidden>
+          <p class="muted small">Une étape par ligne : <b>village</b>, puis éventuellement les <b>km</b> du jour et la <b>date</b> (colonnes copiées depuis Excel, ou séparées par « ; »).</p>
+          <textarea id="paste-text" rows="6" aria-label="Étapes à coller"></textarea>
+          <button type="button" class="pill primary small" id="btn-paste-ok">Remplacer les étapes</button>
+        </div>
+        <p class="status" id="stages-status"></p>
       </div>
-      <button type="button" id="btn-export" class="primary">Créer le fichier haute définition</button>
-      <p class="status" id="export-status"></p>
-    </details>
 
-    <details open>
-      <summary>8. Historique</summary>
-      <p class="hint">Les réglages de chaque affiche téléchargée (pas les images) : rouvrez-en une pour la modifier ou la recréer.</p>
-      <div id="account"></div>
-      <div id="history"></div>
-    </details>
-  </form>
+      <div class="pane" data-pane="textes" hidden>
+        <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
+        <label class="field">Sous-titre <small>({km}, {depart}, {arrivee} sont remplacés)</small><input id="subtitle"></label>
+        <label class="field">Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
+        <label class="field">Dates <small>(vide = automatique)</small><input id="dates-text"></label>
+        <div class="two">
+          <label class="field">Nom du départ<input id="start-name"></label>
+          <label class="field">Mention au départ<input id="start-label" placeholder="Kilomètre zéro"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="start-coords" checked> Coordonnées GPS du départ</label>
+        <label class="field">Citations proposées <small id="quote-voie"></small><select id="quote-pick"></select></label>
+        <label class="field">Citation<textarea id="quote-text" rows="3"></textarea></label>
+        <label class="field">Auteur de la citation <small>(_texte_ en italique)</small><input id="quote-author"></label>
+        <label class="field">Pictogramme<select id="quote-icon"></select></label>
+      </div>
 
-  <section class="preview">
-    <div id="warnings"></div>
-    <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden>Chargement de la carte…</div></div>
-    <p class="hint center" id="preview-info"></p>
-  </section>
-</main>
+      <div class="pane" data-pane="style" hidden>
+        <p class="label-s">Couleur du tracé</p>
+        <div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
+        <label class="field">Zoom de la carte <output id="zoom-out">100 %</output><input type="range" id="map-zoom" min="50" max="200" value="100"></label>
+        <div class="two">
+          <label class="field">Décalage horizontal<input type="range" id="map-dx" min="-300" max="300" value="0"></label>
+          <label class="field">Décalage vertical<input type="range" id="map-dy" min="-300" max="300" value="0"></label>
+        </div>
+        <p class="label-s">Noms de régions</p>
+        <p class="muted small">Tapez le nom, touchez « Placer », puis cliquez sur l'aperçu.</p>
+        <div id="regions"></div>
+        <button type="button" class="pill ghost-b small" id="btn-region-add">+ Ajouter un nom</button>
+        <p class="label-s">Chiffres <small>(vide = calculé)</small></p>
+        <div class="two">
+          <label class="field">Distance<input id="ov-distance"></label>
+          <label class="field">Dénivelé +<input id="ov-dplus"></label>
+          <label class="field">Étapes<input id="ov-days"></label>
+          <label class="field">Point culminant<input id="ov-top"></label>
+        </div>
+        <label class="field">Crédits <small>(vide = automatique)</small><input id="attribution"></label>
+      </div>
+
+      <div class="pane" data-pane="format" hidden>
+        <div id="formats" role="radiogroup" aria-label="Format"></div>
+        <div class="two">
+          <label class="field">Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
+          <label class="field">Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
+        </div>
+        <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
+        <p class="status" id="export-status"></p>
+        <button type="button" class="pill ghost-b small" id="btn-save">Enregistrer le projet (.json)</button>
+      </div>
+
+      <div class="pane" data-pane="historique" hidden>
+        <p class="strong">Historique</p>
+        <p class="muted small">Les réglages de chaque affiche téléchargée (pas les images) : rouvrez-en une pour la modifier ou la recréer.</p>
+        <div id="account"></div>
+        <div id="history"></div>
+      </div>
+    </aside>
+  </div>
+</section>
 
 <script src="lib/jspdf.umd.min.js"></script>
 <script type="module" src="js/app.js"></script>

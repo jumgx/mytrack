@@ -6,11 +6,11 @@
 
 export const DESIGN = { width: 1123, height: 1587, mmWidth: 297, mmHeight: 420 };
 
-// Palettes proposées dans le formulaire. « accent » colore le tracé,
+// Couleurs de tracé proposées (la première est celle par défaut). « accent » colore le tracé,
 // le profil et les numéros d'étape.
 export const PALETTES = {
-  orange: { label: "Orange", accent: "#E0622A", accentDark: "#B8481A" },
   noir:   { label: "Noir",   accent: "#141714", accentDark: "#141714" },
+  orange: { label: "Orange", accent: "#E0622A", accentDark: "#B8481A" },
   bleu:   { label: "Bleu",   accent: "#1F5D8C", accentDark: "#174669" },
   vert:   { label: "Vert",   accent: "#2E6B3A", accentDark: "#22502B" },
 };

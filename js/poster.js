@@ -329,12 +329,49 @@ function drawByline(ctx, quote, y, palette) {
   const segs = raw.split("_").map((t, i) => ({ t, it: i % 2 === 1 }));
   let w = 0;
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w + (s.t ? 0 : 0); }
-  const icon = quote.icon === "ane";
+  const icon = ICON_DRAW[quote.icon];
   const iconW = icon ? 46 + 10 : 0;
   let x = DESIGN.width / 2 - (w + iconW) / 2;
-  if (icon) { drawDonkey(ctx, x, y - 18, palette.accent); x += iconW; }
+  if (icon) { icon(ctx, x, y - 18, palette.accent); x += iconW; }
   ctx.fillStyle = COLORS.muted; ctx.textBaseline = "middle";
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
+}
+
+// Pictogrammes des grandes voies, dessinés dans une boîte 120 × 96 ramenée à 46 × 36
+const ICON_DRAW = { ane: drawDonkey, coquille: drawShell, croix: drawCross };
+
+function drawShell(ctx, x, y, accent) {
+  // coquille Saint-Jacques : éventail côtelé, charnière en bas
+  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s);
+  const ink = "#1d211c", cx = 60, cy = 52, R = 44, hinge = [60, 88], n = 9;
+  const a0 = Math.PI * 1.08, a1 = Math.PI * 1.92;
+  const pt = (a, r = R) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const path = new Path2D();
+  path.moveTo(...hinge); path.lineTo(...pt(a0));
+  for (let i = 0; i < n; i++) {   // bord festonné
+    const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n;
+    path.quadraticCurveTo(...pt((a + b) / 2, R + 9), ...pt(b));
+  }
+  path.closePath();
+  ctx.fillStyle = ink; ctx.fill(path);
+  ctx.fill(new Path2D("M42 76 L60 88 L78 76 L82 90 L38 90 Z"));   // oreillettes
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  for (let i = 1; i < n; i++) {
+    const a = a0 + (a1 - a0) * i / n; const [ex, ey] = pt(a, R - 4);
+    ctx.beginPath(); ctx.moveTo(hinge[0] + (ex - hinge[0]) * 0.2, hinge[1] + (ey - hinge[1]) * 0.2); ctx.lineTo(ex, ey); ctx.stroke();
+  }
+  ctx.fillStyle = accent; ctx.fillRect(52, 84, 16, 5);
+  ctx.restore();
+}
+
+function drawCross(ctx, x, y, accent) {
+  // croix pattée des Templiers : quatre bras évasés
+  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s); ctx.translate(60, 48);
+  const arm = new Path2D("M-5 -6 L-17 -44 Q0 -38 17 -44 L5 -6 Z");
+  ctx.fillStyle = accent;   // couleur du tracé
+  for (let i = 0; i < 4; i++) { ctx.fill(arm); ctx.rotate(Math.PI / 2); }
+  ctx.fillRect(-7, -7, 14, 14);
+  ctx.restore();
 }
 
 function drawDonkey(ctx, x, y, accent) {

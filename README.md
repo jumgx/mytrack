@@ -6,11 +6,14 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 
 ## Utilisation
 
-1. **Itinéraire** : tapez « GR 70 » (ou le nom du chemin), cliquez « Chercher », choisissez l'itinéraire complet, puis « Utiliser cet itinéraire ». Vous pouvez aussi importer votre propre GPX (un fichier par jour, c'est possible).
-2. **Départ** : la ville de départ et le premier jour de marche.
-3. **Étapes** : la ville d'arrivée de chaque jour. Chaque ville est retrouvée sur la carte, puis calée sur le tracé. Les km de chaque jour sont calculés ; vous pouvez les remplacer par les vôtres. Le bouton « Coller depuis Excel » accepte des colonnes ville / km / date.
-4. **Textes**, **Chiffres**, **Carte** : titre, marcheurs, citation, couleur, cadrage, noms de régions.
-5. **Télécharger** : choisissez le format (carte postale, A4, A3, 30 × 40, 50 × 70), JPG ou PDF, et la résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
+1. **Accueil** : la page explique l'outil. « Commencer » ouvre la saisie.
+2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX.
+3. **Première version** : « Générer » télécharge le tracé, ses altitudes, puis les villages le long du chemin, et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
+4. **Affiner** dans l'éditeur :
+   - **Étapes** : renommer un village, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette, ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
+   - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
+   - **Style** : couleur du tracé (noir par défaut), cadrage, noms de régions, chiffres affichés.
+   - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Historique** : les réglages de chaque affiche téléchargée (pas les images) sont gardés, pour la rouvrir, la modifier ou la recréer. Connecté avec un compte Google, l'historique est personnel et suit la personne sur tous ses appareils (Firebase). Sans connexion, il reste dans le navigateur.
 
@@ -23,6 +26,8 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Tracés des GR | [Waymarked Trails](https://hiking.waymarkedtrails.org) (OpenStreetMap) | ODbL, © contributeurs OpenStreetMap |
 | Altitudes du tracé | Waymarked Trails, sinon [Open-Meteo](https://open-meteo.com) | Open-Meteo : CC BY 4.0, usage non commercial gratuit |
 | Position des villes | [Nominatim](https://nominatim.org) (OpenStreetMap) | 1 requête par seconde au plus |
+| Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
+| Villages et hébergements le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
 
 Les crédits sont imprimés en bas de chaque affiche.
@@ -34,6 +39,8 @@ Les crédits sont imprimés en bas de chaque affiche.
 - `js/config.js` : couleurs, polices, formats de sortie, fonds de carte, positions de chaque bloc de l'affiche.
 - `js/poster.js` : le dessin de l'affiche (le même code sert à l'aperçu et au fichier HD).
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
+- `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
+- `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
 - `exemples/` : projets d'exemple, chargés à la première visite.
 
 ## Héberger sur GitHub Pages

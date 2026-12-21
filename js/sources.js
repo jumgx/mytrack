@@ -131,3 +131,62 @@ export async function geocode(name, bbox) {
   geoCache.set(k, res);
   return res;
 }
+
+// --------------------------------------------------------------- itinéraires passant par un point
+const merc3857 = (lat, lon) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+export async function routesNear(lat, lon, radiusM = 2000) {
+  const [x, y] = merc3857(lat, lon);
+  const k = 1 / Math.cos(lat * Math.PI / 180);   // mètres Mercator par mètre réel
+  const r = radiusM * k;
+  const s = await getJson(`${WMT}/list/by_area?limit=50&bbox=${[x - r, y - r, x + r, y + r].map(v => v.toFixed(0)).join(",")}`);
+  return (s.results || []).map(r => ({ id: r.id, ref: r.ref || "", name: r.name || "", group: r.group || "", itinerary: (r.itinerary || []).join(" → ") }));
+}
+
+// --------------------------------------------------------------- villages et hébergements le long du tracé
+// points : [[lat, lon], ...] (tracé raréfié, ~1 point tous les 1-2 km)
+// Serveurs Overpass publics, essayés dans l'ordre : le serveur d'OSM France répond vite (testé le 21/12/2026,
+// couvre aussi l'Espagne) ; overpass-api.de est souvent saturé (502) ; une réponse non JSON compte comme un échec.
+const OVERPASS = [
+  "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
+async function overpass(q) {
+  let last = "";
+  for (const url of OVERPASS) {
+    try {
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 60000);
+      const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), signal: ctl.signal });
+      clearTimeout(timer);
+      if (r.ok) return await r.json();
+      last = `${r.status} ${new URL(url).host}`;
+    } catch (e) { last = `${e.name === "AbortError" ? "délai dépassé" : e.message} ${new URL(url).host}`; }
+  }
+  throw new Error(`Service de cartes OpenStreetMap indisponible (${last})`);
+}
+
+export async function placesAlong(points) {
+  // Requête par petites boîtes le long du tracé : bien plus rapide qu'un « around » sur une longue polyligne.
+  // Le tri fin (distance au tracé) est fait ensuite dans le navigateur.
+  const pad = 0.02, boxes = [];
+  for (let i = 0; i < points.length; i += 12) {
+    const chunk = points.slice(i, i + 13);
+    const la = chunk.map(p => p[0]), lo = chunk.map(p => p[1]);
+    boxes.push([Math.min(...la) - pad, Math.min(...lo) - pad, Math.max(...la) + pad, Math.max(...lo) + pad].map(v => v.toFixed(3)).join(","));
+  }
+  const q = `[out:json][timeout:60];
+(${boxes.map(b => `node["place"~"^(city|town|village|hamlet)$"]["name"](${b});`).join("")})->.p;
+.p out;
+(${boxes.map(b => `nwr["tourism"~"^(hotel|guest_house|hostel|alpine_hut|chalet|camp_site|wilderness_hut)$"](${b});`).join("")});
+out center;`;
+  const j = await overpass(q);
+  const places = [], lodging = [];
+  for (const e of j.elements || []) {
+    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
+    if (lat == null) continue;
+    if (e.tags?.place) places.push({ name: e.tags.name, type: e.tags.place, lat, lon });
+    else lodging.push([lat, lon]);
+  }
+  return { places, lodging };
+}
