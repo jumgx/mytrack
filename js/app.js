@@ -3,7 +3,7 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo } from "./sources.js";
-import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions } from "./generate.js";
+import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
@@ -139,6 +139,10 @@ async function generate(ev) {
     const id = $("found-choice").hidden ? detect.routes[0].id : +$("found-choice").value;
     const chosen = detect.routes.find(r => r.id === id) || detect.routes[0];
     const r = await loadOrientedRoute(chosen.id, detect.a, detect.b, st);
+    if (!r.ref) {   // numéro de GR trouvé sur une autre relation du même chemin
+      const ref = await grRefFor(r, detect.routes);
+      if (ref) { r.ref = ref; r.name = [ref, r.rawName].filter(Boolean).join(" · "); }
+    }
     const { places, totalKm, warning } = await placesForTrack(r.points, detect.a, detect.b, st);
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
@@ -148,9 +152,9 @@ async function generate(ev) {
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points };
     state.places = places;
     state.notice = warning || "";
-    state.start = { ...state.start, name: input.from, lat: detect.a.lat, lon: detect.a.lon };
+    state.start = { ...state.start, name: properName(input.from, detect.a), lat: detect.a.lat, lon: detect.a.lon };
     state.startDate = input.startDate;
-    state.stages = splitStages(places, totalKm, days, { ...detect.b, name: input.to }).map(s => ({ ...newStage(), ...s }));
+    state.stages = splitStages(places, totalKm, days, { ...detect.b, name: properName(input.to, detect.b) }).map(s => ({ ...newStage(), ...s }));
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
     st("Régions traversées…");
@@ -254,8 +258,20 @@ function fillEditor() {
   $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
   renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
-  const days = state.stages.length + state.stages.filter(s => s.restAfter).length;
-  $("ed-summary").textContent = [state.route?.name, state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
+  updateSummary();
+}
+// En-tête de l'éditeur : chemin (avec son numéro de GR), date, nombre de jours, comme sur l'affiche
+function routeLabel() {
+  const name = state.route?.name || "";
+  if (/\bGR/i.test(name)) return name;
+  const ref = (state.title || "").match(/\bGR\s*®?\s*(\d+[A-Z]?)/i);
+  return ref ? `GR ${ref[1]} · ${name}` : name;
+}
+function updateSummary(model) {
+  const located = model?.stops;
+  const days = located ? located.length + located.filter(s => s.restAfter).length
+    : state.stages.length + state.stages.filter(s => s.restAfter).length;
+  $("ed-summary").textContent = [routeLabel(), state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
 }
 function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
@@ -711,6 +727,7 @@ async function renderPreview() {
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model);
+  if (!model.empty) updateSummary(model);
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
   const f = FORMATS[state.format] || FORMATS.A3;
@@ -855,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=7")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=8")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -885,7 +902,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=7")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=8")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

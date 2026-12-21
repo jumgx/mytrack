@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt } from "./sources.js";
+import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
@@ -22,6 +22,34 @@ export async function findPlace(name) {
   // on préfère une commune à un lieu-dit ou une rue
   const rank = r => ["city", "town", "village", "municipality", "administrative"].includes(r.type) ? 0 : r.type === "hamlet" ? 1 : 2;
   return res.slice().sort((a, b) => rank(a) - rank(b))[0];
+}
+
+// Nom propre d'un lieu : « saint guilhem le désert » → « Saint-Guilhem-le-Désert » (nom OSM) quand c'est le même lieu
+const bare = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+export function properName(typed, found) {
+  typed = (typed || "").trim();
+  if (found?.name && bare(found.name) === bare(typed)) return found.name;
+  if (typed && typed === typed.toLowerCase()) {
+    // tout en minuscules et pas reconnu tel quel : majuscule aux mots, sauf les petits mots
+    const small = /^(de|du|des|la|le|les|en|sur|sous|et|aux?|d'|l')$/;
+    return typed.split(/(\s+|-)/).map((w, i) => i && small.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join("");
+  }
+  return typed;
+}
+
+// Numéro de GR d'un chemin qui n'en porte pas dans OSM (ex. la relation internationale « Voie d'Arles »,
+// doublée par la relation nationale « GR 653 · La voie d'Arles ») : on cherche un itinéraire balisé GR au même nom
+const sameName = (x, y) => { x = bare(x).replace(/^(la|le|les)/, ""); y = bare(y).replace(/^(la|le|les)/, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+export async function grRefFor(route, nearby = []) {
+  if (/^GR/i.test(route.ref || "")) return route.ref;
+  const name = route.rawName || route.name;
+  if (!name) return "";
+  const hit = nearby.find(r => /^GR/i.test(r.ref) && sameName(r.name, name));
+  if (hit) return hit.ref;
+  try {
+    const found = await searchRoutes(name);
+    return found.find(r => /^GR/i.test(r.ref) && sameName(r.name, name))?.ref || "";
+  } catch { return ""; }
 }
 
 // Itinéraires (GR…) qui passent près des deux points

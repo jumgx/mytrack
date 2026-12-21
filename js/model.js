@@ -133,6 +133,9 @@ export function buildModel(state) {
     prevKm = km;
   });
 
+  if (stops[0] && stops[0].km < 1 && stops.length > 1)
+    warnings.push(`L'étape 1 « ${stops[0].name} » est au point de départ (0 km). Une étape, c'est le lieu où l'on arrive le soir : supprimez-la si c'est le départ.`);
+
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
   if (!prof.length) warnings.push("Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.");

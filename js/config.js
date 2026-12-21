@@ -21,6 +21,7 @@ export const COLORS = {
   paper: "#ffffff",
   mapBackground: "#dbe8cc",
   mapTint: "#c6e3ae",
+  water: "#a8cbe0",      // mer, lacs, fleuves
   regionLabel: "rgba(47,74,44,0.42)",
   attribution: "#9aa198",
 };
