@@ -79,7 +79,7 @@ function fillInfos(keep) {
   $("in-end").value = keep ? state.input.endDate || "" : "";
   $("in-from").value = keep ? state.input.from || state.start.name || "" : "";
   $("in-to").value = keep ? state.input.to || state.stages.at(-1)?.name || "" : "";
-  if (!keep) { detect = { a: null, b: null, routes: [], key: "" }; detecting = null; $("in-from")._pick = $("in-to")._pick = null; $("found-name").textContent = "—"; $("found-sub").textContent = ""; $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; }
+  if (!keep) { detect = { a: null, b: null, routes: [], key: "" }; detecting = null; $("in-from")._pick = $("in-to")._pick = null; $("found-name").textContent = "—"; $("found-sub").textContent = ""; $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; foundState("idle"); }
   updateDays();
 }
 function updateDays() {
@@ -88,7 +88,45 @@ function updateDays() {
   $("found-days").textContent = n && n > 0 ? n : "—";
   const km = +$("found-km").dataset.km;
   $("found-perday").textContent = n > 0 && km ? "≈ " + Math.round(km / n) : "—";
+  // on n'affiche que les chiffres connus
+  const cells = ["found-days", "found-km", "found-perday"].map(id => $(id));
+  cells.forEach(b => { b.parentElement.hidden = b.textContent === "—"; });
+  cells[0].closest(".three").hidden = cells.every(b => b.textContent === "—") || document.querySelector("#form-infos .found").classList.contains("none");
   return n;
+}
+// État de l'encadré « On a trouvé » : idle, busy, ok, none (rien trouvé : solution GPX, bouton Générer bloqué)
+function foundState(st) {
+  const box = document.querySelector("#form-infos .found");
+  box.classList.toggle("none", st === "none");
+  box.querySelector(".found-fix").hidden = st !== "none";
+  $("btn-generate").disabled = st === "none";
+  $("btn-generate").title = st === "none" ? "Il faut d'abord un chemin : changez le départ ou l'arrivée, ou importez vos GPX" : "";
+  if (st !== "ok") drawMinimap(null);
+  updateDays();
+}
+// Mini-carte du tracé, dans la colonne de droite, dès que le chemin est prêt
+function drawMinimap(points) {
+  const cv = $("minimap-canvas"), box = $("minimap"), ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  box.classList.toggle("empty", !points);
+  $("minimap-msg").textContent = points ? "" : "Le tracé apparaîtra ici dès qu'on a trouvé votre chemin.";
+  $("minimap-msg").hidden = !!points;
+  if (!points?.length) return;
+  const k = Math.cos(points.reduce((s, p) => s + p[0], 0) / points.length * Math.PI / 180);
+  const xs = points.map(p => p[1] * k), ys = points.map(p => -p[0]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = 56, W = cv.width - 2 * pad, sc = W / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const ox = pad + (W - (x1 - x0) * sc) / 2, oy = pad + (W - (y1 - y0) * sc) / 2;
+  const P = i => [ox + (xs[i] - x0) * sc, oy + (ys[i] - y0) * sc];
+  const step = Math.max(1, Math.floor(points.length / 3000));
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < points.length; i += step) { const [x, y] = P(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  const [ex, ey] = P(points.length - 1); ctx.lineTo(ex, ey);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 12; ctx.stroke();
+  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = 5; ctx.stroke();
+  const dot = (i, fill) => { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke(); };
+  dot(points.length - 1, "#1a1c19"); dot(0, "#2a9d55");
 }
 let detect = { a: null, b: null, routes: [], key: "" }, detecting = null;
 // Recherche du chemin dès que départ et arrivée sont saisis ; la même recherche en cours est réutilisée
@@ -101,7 +139,7 @@ function detectRoute() {
   detect = { a: null, b: null, routes: [], key };
   $("found-name").textContent = "On cherche votre chemin…"; $("found-sub").textContent = `${from} → ${to}`;
   $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays();
-  const foundBox = document.querySelector("#form-infos .found"); foundBox.classList.add("busy");
+  const foundBox = document.querySelector("#form-infos .found"); foundState("busy"); foundBox.classList.add("busy");
   detecting = (async () => {
     try {
       const a = await findPlace(from, $("in-from")._pick), b = await findPlace(to, $("in-to")._pick);
@@ -113,10 +151,11 @@ function detectRoute() {
       if (!routes.length) {
         const abroad = !inFrance(a) || !inFrance(b);
         $("found-name").textContent = abroad ? NOT_YET.title : "Aucun chemin balisé commun";
-        $("found-sub").textContent = abroad ? NOT_YET.sub : "Vérifiez les noms, ou importez vos GPX";
+        $("found-sub").textContent = abroad ? NOT_YET.sub : "Vérifiez l'orthographe des deux lieux, choisissez-les dans la liste, ou importez vos traces GPX.";
+        foundState("none");
         return;
       }
-      showFound(routes[0]);
+      showFound(routes[0]); foundState("ok");
       if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
       if (routes.length > 1) {
         $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
@@ -126,7 +165,8 @@ function detectRoute() {
     } catch (e) {
       if (detect.key !== key) return;
       detect.key = ""; detecting = null;
-      $("found-name").textContent = "—"; $("found-sub").textContent = e.message;
+      $("found-name").textContent = "Impossible de trouver le chemin pour l'instant"; $("found-sub").textContent = e.message + " Réessayez dans un instant, ou importez vos GPX.";
+      foundState("none");
     } finally { if (detect.key === key || !detect.key) foundBox.classList.remove("busy"); }
   })();
   return detecting;
@@ -164,9 +204,12 @@ function prepare(id) {
     })();
     job.catch(() => prepCache.delete(key));
     prepCache.set(key, job);
-    job.then(x => {   // distance affichée avant même la génération
+  }
+  {
+    prepCache.get(key).then(x => {   // distance affichée avant même la génération
       if (detect.key !== dk || String(chosenId()) !== String(id)) return;
       $("found-km").textContent = Math.round(x.totalKm); $("found-km").dataset.km = x.totalKm; updateDays();
+      drawMinimap(x.r.points);
     }, () => {});
   }
   return prepCache.get(key);
@@ -224,7 +267,7 @@ async function generate(ev) {
     save();
     go("editeur");
   } catch (e) { st(e.message, true); }
-  finally { btn.disabled = false; btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
+  finally { btn.disabled = document.querySelector("#form-infos .found").classList.contains("none"); btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
 }
 
 // ---------------------------------------------------------------- suggestions de lieux pendant la saisie
@@ -1109,7 +1152,12 @@ function setup() {
   $("form-infos").addEventListener("submit", generate);
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("change", detectRoute);
-  $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => String(r.id) === e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays(); prepare(e.target.value); });
+  $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => String(r.id) === e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; drawMinimap(null); updateDays(); prepare(e.target.value); });
+  // on retape un lieu : le bouton Générer redevient disponible
+  for (const id of ["in-from", "in-to"]) $(id).addEventListener("input", () => { if (document.querySelector("#form-infos .found").classList.contains("none")) foundState("idle"); });
+  // en-tête plus petit dès qu'on fait défiler la page
+  const onScroll = () => document.documentElement.classList.toggle("scrolled", scrollY > 24);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
   setupSuggest($("in-from")); setupSuggest($("in-to"));
   $("file-gpx").addEventListener("change", e => importGpx([...e.target.files]));
   // éditeur

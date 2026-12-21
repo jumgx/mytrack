@@ -268,3 +268,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 
 /* charte : ajustements mobile */
 @media (max-width:560px){.bar{height:72px}.brand img{height:56px}.bar-links a[href="#comment"]{display:none}.eyebrow{letter-spacing:.18em;font-size:12px}}
+
+/* en-tête qui rétrécit au défilement */
+.bar,.brand img{transition:height .25s ease}
+html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
+@media (max-width:560px){html.scrolled .bar{height:52px}html.scrolled .bar .brand img{height:38px}}
+@media (prefers-reduced-motion:reduce){.bar,.brand img{transition:none}}
+/* chemin introuvable : la solution dans le message */
+.found-fix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}.found-fix[hidden]{display:none}
+.found.none{border-color:var(--trail-text)}.found.none #found-label{display:none}
+.found.none .found-route b{font-size:17px}
+.three[hidden]{display:none}.three>div[hidden]{display:none}
+.three:has(>div[hidden]){grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+#btn-generate:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+/* mini-carte du tracé */
+.minimap{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.minimap canvas{width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:var(--paper,#f6f5f1)}
+.minimap p{margin:0}
+.gpx-alt{margin:0}.gpx-alt .link{color:var(--trail-text);cursor:pointer;text-decoration:underline}
+@media (max-width:759px){.minimap.empty{display:none}}

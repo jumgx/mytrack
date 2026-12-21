@@ -101,7 +101,9 @@ export async function chainedRoutes(a, b) {
     if (r1 && rm && r2 && new Set([r1.id, rm.id, r2.id]).size === 3)
       out.push(make([{ r: r1, from: a, to: J1 }, { r: rm, from: J1, to: J2 }, { r: r2, from: J2, to: b }]));
   }));
-  return out;
+  // le plus direct d'abord (Irun → Saint-Jacques : le Norte par Arzúa plutôt que le GR 10 puis le Francés)
+  const len = c => c.legs.reduce((s, l) => s + distKm([l.from.lat, l.from.lon], [l.to.lat, l.to.lon]), 0);
+  return out.sort((x, y) => len(x) - len(y));
 }
 // Tracé d'un chemin enchaîné : chaque tronçon coupé entre ses deux bouts, mis bout à bout
 export async function loadChain(chain, onStatus = () => {}) {
@@ -109,7 +111,12 @@ export async function loadChain(chain, onStatus = () => {}) {
   let pts = [];
   legs.forEach((r, k) => {
     const l = chain.legs[k];
-    const i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
+    let i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
+    // aux deux bouts du voyage, on garde le chemin jusqu'à son terme s'il finit tout près
+    // (Saint-Jacques : la ville est repérée à 3 km au nord, le Francés finit à la cathédrale)
+    const n = r.points.length - 1;
+    if (k === 0 && distKm(r.points[0], [l.from.lat, l.from.lon]) < 6) i0 = 0;
+    if (k === chain.legs.length - 1 && distKm(r.points[n], [l.to.lat, l.to.lon]) < 6) i1 = n;
     let seg = r.points.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
     if (i0 > i1) seg = seg.reverse();
     pts = pts.concat(k ? seg.slice(1) : seg);
