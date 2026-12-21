@@ -1,0 +1,430 @@
+// Dessin de l'affiche sur un <canvas>.
+// Le même code sert à l'aperçu (basse définition) et à l'export (haute définition) :
+// seule l'échelle change, et les tuiles de carte sont prises au zoom adapté.
+
+import { DESIGN, COLORS, FONTS, TILES, LAYOUT as L } from "./config.js";
+
+const R = 6378137, HALF = Math.PI * R;
+const merc = (lat, lon) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+
+// ------------------------------------------------------------------ polices
+let fontsReady = null;
+export function loadFonts() {
+  if (!fontsReady) fontsReady = Promise.all(FONTS.toLoad.map(f => document.fonts.load(f).catch(() => null)));
+  return fontsReady;
+}
+const font = (weight, size, family, italic = false) =>
+  `${italic ? "italic " : ""}${weight} ${size}px "${family}"`;
+
+// Texte avec espacement des lettres (dessiné lettre par lettre, partout compatible)
+function spacedWidth(ctx, text, spacing) {
+  if (!spacing) return ctx.measureText(text).width;
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width + spacing;
+  return w - spacing;
+}
+function drawSpaced(ctx, text, x, y, spacing, align = "left", mode = "fill") {
+  const w = spacedWidth(ctx, text, spacing);
+  let cx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+  const saved = ctx.textAlign; ctx.textAlign = "left";
+  if (!spacing) { mode === "stroke" ? ctx.strokeText(text, cx, y) : ctx.fillText(text, cx, y); }
+  else for (const ch of text) {
+    mode === "stroke" ? ctx.strokeText(ch, cx, y) : ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + spacing;
+  }
+  ctx.textAlign = saved;
+  return w;
+}
+// Texte blanc détouré puis texte plein (lisible sur la carte)
+function haloText(ctx, text, x, y, { halo = 4, color = "#111", spacing = 0, align = "left" } = {}) {
+  ctx.lineJoin = "round"; ctx.strokeStyle = "#fff"; ctx.lineWidth = halo;
+  drawSpaced(ctx, text, x, y, spacing, align, "stroke");
+  ctx.fillStyle = color;
+  drawSpaced(ctx, text, x, y, spacing, align, "fill");
+}
+function wrap(ctx, text, maxW) {
+  // coupe aux espaces et après les traits d'union, comme un navigateur
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    const tokens = para.split(/(?<=-)|(?= )/).filter(Boolean);
+    let line = "";
+    for (const tok of tokens) {
+      const t = line + tok;
+      if (line && ctx.measureText(t.trim()).width > maxW) { out.push(line.trim()); line = tok.trimStart(); } else line = t;
+    }
+    out.push(line.trim());
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ tuiles
+const tileCache = new Map();
+function loadTile(url) {
+  if (!tileCache.has(url)) {
+    tileCache.set(url, new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => { tileCache.delete(url); resolve(null); };
+      img.src = url;
+    }));
+  }
+  return tileCache.get(url);
+}
+async function loadAll(urls, onProgress) {
+  const res = new Array(urls.length);
+  let next = 0, done = 0;
+  const worker = async () => {
+    while (next < urls.length) {
+      const i = next++;
+      res[i] = await loadTile(urls[i]);
+      done++; onProgress && onProgress(done, urls.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  return res;
+}
+
+// ------------------------------------------------------------------ géométrie de la carte
+export function mapFrame(model) {
+  const M = L.map;
+  const pts = model.track.map(p => merc(p[0], p[1]));
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (const [x, y] of pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+  const availH = M.h - M.padTop - M.padBottom, availW = M.w - 2 * M.padSide;
+  const zoom = model.map?.zoom || 1;
+  const mpp = Math.max((maxy - miny) / availH, (maxx - minx) / availW, 1) / zoom;
+  const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+  const ox = M.w / 2 + (model.map?.dx || 0), oy = M.padTop + availH / 2 + (model.map?.dy || 0);
+  const toPx = (x, y) => [(x - cx) / mpp + ox, (cy - y) / mpp + oy];
+  const fromPx = (px, py) => [(px - ox) * mpp + cx, cy - (py - oy) * mpp];
+  return { pts, mpp, toPx, fromPx, merc };
+}
+// Conversion d'un point de la carte (px de maquette) en lat/lon : pour placer les libellés au clic
+export function designToLatLon(model, px, py) {
+  const f = mapFrame(model);
+  const [x, y] = f.fromPx(px - L.map.x, py - L.map.y);
+  return [(2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, x / R * 180 / Math.PI];
+}
+
+function tileJobs(frame, k, mapOut, layer) {
+  // mapOut : rectangle de la carte en pixels de sortie ; k : px de sortie par px de maquette
+  const mppOut = frame.mpp / k;
+  const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut))));
+  const ts = 2 * HALF / 2 ** z;
+  const [wx0, wy0] = frame.fromPx(0, 0), [wx1, wy1] = frame.fromPx(L.map.w, L.map.h);
+  const x0 = Math.floor((wx0 + HALF) / ts), x1 = Math.floor((wx1 + HALF) / ts);
+  const y0 = Math.floor((HALF - wy0) / ts), y1 = Math.floor((HALF - wy1) / ts);
+  const n = 2 ** z, jobs = [];
+  const dev = (wx, wy) => { const [px, py] = frame.toPx(wx, wy); return [mapOut.x + px * k, mapOut.y + py * k]; };
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
+    if (ty < 0 || ty >= n) continue;
+    const [ax, ay] = dev(tx * ts - HALF, HALF - ty * ts), [bx, by] = dev((tx + 1) * ts - HALF, HALF - (ty + 1) * ts);
+    const l = Math.round(ax), t = Math.round(ay);
+    jobs.push({ url: layer.url.replace("{z}", z).replace("{x}", ((tx % n) + n) % n).replace("{y}", ty),
+      x: l, y: t, w: Math.round(bx) - l, h: Math.round(by) - t });
+  }
+  return { z, jobs };
+}
+
+// ------------------------------------------------------------------ rendu
+// page : { wPx, hPx, poster: {x, y, k} }  (k = px de sortie par px de maquette)
+export async function renderPoster(canvas, model, page, { onProgress } = {}) {
+  await loadFonts();
+  canvas.width = page.wPx; canvas.height = page.hPx;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Image trop grande pour ce navigateur");
+  const { x: OX, y: OY, k } = page.poster;
+  const accent = model.palette.accent, accentDark = model.palette.accentDark;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.hPx);
+  const design = () => ctx.setTransform(k, 0, 0, k, OX, OY);
+  const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // ---------------- carte
+  const frame = mapFrame(model);
+  const mapOut = { x: OX + L.map.x * k, y: OY + L.map.y * k, w: L.map.w * k, h: L.map.h * k };
+  const base = tileJobs(frame, k, mapOut, TILES.base), relief = tileJobs(frame, k, mapOut, TILES.relief);
+  const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
+  const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
+  const missing = imgs.filter(i => !i).length;
+
+  device();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(mapOut.x, mapOut.y, mapOut.w, mapOut.h); ctx.clip();
+  ctx.fillStyle = COLORS.mapBackground; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
+  const hasFilter = "filter" in ctx;
+  if (hasFilter) ctx.filter = TILES.base.filter;
+  base.jobs.forEach((j, i) => baseImgs[i] && ctx.drawImage(baseImgs[i], j.x, j.y, j.w, j.h));
+  if (hasFilter) ctx.filter = "none";
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
+  // relief : dessiné à part pour que l'opacité s'applique à la couche entière
+  const rl = document.createElement("canvas");
+  rl.width = Math.ceil(mapOut.w) + 2; rl.height = Math.ceil(mapOut.h) + 2;
+  const rctx = rl.getContext("2d");
+  rctx.fillStyle = "#fff"; rctx.fillRect(0, 0, rl.width, rl.height);
+  if (hasFilter) rctx.filter = TILES.relief.filter;
+  relief.jobs.forEach((j, i) => reliefImgs[i] && rctx.drawImage(reliefImgs[i], j.x - Math.round(mapOut.x), j.y - Math.round(mapOut.y), j.w, j.h));
+  ctx.globalAlpha = TILES.relief.opacity;
+  ctx.drawImage(rl, Math.round(mapOut.x), Math.round(mapOut.y));
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.restore();
+
+  // ---------------- surimpressions de la carte (en px de maquette)
+  design();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L.map.x, L.map.y, L.map.w, L.map.h); ctx.clip();
+  ctx.translate(L.map.x, L.map.y);
+  const P = frame.pts.map(p => frame.toPx(p[0], p[1]));
+
+  // régions
+  ctx.font = font(500, 19, FONTS.title); ctx.fillStyle = COLORS.regionLabel; ctx.textBaseline = "alphabetic";
+  for (const r of model.regions || []) {
+    if (!r.t || r.lat == null) continue;
+    const [x, y] = frame.toPx(...merc(r.lat, r.lon));
+    drawSpaced(ctx, r.t.toUpperCase(), x, y, 19 * 0.45, "center");
+  }
+
+  // tracé
+  const path = new Path2D();
+  P.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y));
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(path);
+  ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(path);
+
+  // étapes
+  const stops = model.stops.map(s => {
+    const [x, y] = frame.toPx(...merc(s.lat, s.lon));
+    return { ...s, x, y };
+  });
+  ctx.font = font(600, L.marker.labelSize, FONTS.title);
+  for (const s of stops) {
+    let dir = s.side === "L" ? -1 : s.side === "R" ? 1 : autoSide(ctx, s, P);
+    const lx = s.x + dir * L.marker.labelDx, ly = s.y + (s.dy || 0);
+    ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(s.x + dir * L.marker.r, s.y); ctx.lineTo(lx - dir * 20, ly); ctx.lineTo(lx - dir * 6, ly); ctx.stroke();
+    s._label = { lx, ly, dir };
+  }
+  stops.forEach((s, i) => {
+    ctx.beginPath(); ctx.arc(s.x, s.y, L.marker.r, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.font = font(600, 13, FONTS.title); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(String(i + 1), s.x, s.y + 4.6);
+    ctx.font = font(600, L.marker.labelSize, FONTS.title);
+    haloText(ctx, s.name, s._label.lx, s._label.ly + 5.5, { align: s._label.dir < 0 ? "right" : "left" });
+  });
+  ctx.textAlign = "left";
+
+  // départ : épingle + libellés
+  {
+    const [x, y] = P[0];
+    const pin = new Path2D(`M${x} ${y} C${x - 3} ${y - 7} ${x - 11} ${y - 14} ${x - 11} ${y - 22} A11 11 0 1 1 ${x + 11} ${y - 22} C${x + 11} ${y - 14} ${x + 3} ${y - 7} ${x} ${y} Z`);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.stroke(pin);
+    ctx.fillStyle = accent; ctx.fill(pin);
+    ctx.beginPath(); ctx.arc(x, y - 22, 4.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.font = font(600, 19, FONTS.title);
+    const nameW = ctx.measureText(model.start.name).width;
+    const right = x + 19 + Math.max(nameW, 220) < L.map.w - 10;
+    const lx = right ? x + 19 : x - 19, align = right ? "left" : "right";
+    if (model.start.label) {
+      ctx.font = font(600, 11.5, FONTS.body);
+      haloText(ctx, model.start.label.toUpperCase(), lx, y - 30, { halo: 3.5, color: accentDark, spacing: 11.5 * 0.08, align });
+    }
+    ctx.font = font(600, 19, FONTS.title);
+    haloText(ctx, model.start.name, lx, y - 10, { halo: 4, align });
+    if (model.start.coords) {
+      ctx.font = font(500, 11.5, FONTS.body);
+      haloText(ctx, model.start.coords.toUpperCase(), lx, y + 6, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align });
+    }
+  }
+  // fondu bas de carte
+  const g = ctx.createLinearGradient(0, L.map.h - L.map.fade, 0, L.map.h);
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.55, "rgba(255,255,255,0.75)"); g.addColorStop(1, "#fff");
+  ctx.fillStyle = g; ctx.fillRect(0, L.map.h - L.map.fade, L.map.w, L.map.fade);
+  ctx.restore();
+
+  // ---------------- citation
+  ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  if (model.quote?.text) {
+    const Q = L.quote, maxW = DESIGN.width - 2 * Q.side;
+    ctx.font = font(500, Q.size, FONTS.quote, true);
+    const lines = wrap(ctx, "\u201C" + model.quote.text.trim() + "\u201D", maxW);
+    ctx.fillStyle = "#1d211c";
+    // la citation est ancrée par le bas : plus elle est longue, plus elle remonte
+    const top = Q.top - (lines.length - 2) * Q.lineHeight;
+    lines.forEach((ln, i) => { ctx.textAlign = "center"; ctx.fillText(ln, DESIGN.width / 2, top + Q.lineHeight * (i + 0.5)); });
+    const byY = top + lines.length * Q.lineHeight + 8 + 18;
+    drawByline(ctx, model.quote, byY, model.palette);
+  }
+
+  // ---------------- crédits
+  ctx.font = font(400, L.attribution.size, FONTS.body); ctx.fillStyle = COLORS.attribution;
+  ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+  ctx.fillText(model.attribution || "", DESIGN.width - L.attribution.right, DESIGN.height - L.attribution.bottom);
+
+  // ---------------- titre
+  ctx.textBaseline = "middle"; ctx.fillStyle = COLORS.ink;
+  drawTitle(ctx, model.title, DESIGN.width / 2, L.title.top + L.title.size / 2);
+  ctx.font = font(400, L.subtitle.size, FONTS.body); ctx.fillStyle = COLORS.muted;
+  drawSpaced(ctx, (model.subtitle || "").toUpperCase(), DESIGN.width / 2, L.subtitle.top + 10, L.subtitle.size * L.subtitle.spacing, "center");
+
+  // ---------------- profil
+  drawProfile(ctx, model, accent);
+
+  // ---------------- chiffres clés
+  drawStats(ctx, model);
+
+  // ---------------- bandeau des étapes
+  drawStages(ctx, model, accent);
+
+  device();
+  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z };
+}
+
+function autoSide(ctx, s, P) {
+  const w = ctx.measureText(s.name).width + L.marker.labelDx + 10;
+  const score = dir => {
+    let n = 0;
+    for (const [x, y] of P) {
+      const dx = (x - s.x) * dir;
+      if (dx > 12 && dx < w && Math.abs(y - s.y) < 14) n++;
+    }
+    const edge = dir < 0 ? s.x - w : s.x + w;
+    if (edge < 8 || edge > L.map.w - 8) n += 1000;
+    return n;
+  };
+  const l = score(-1), r = score(1);
+  if (l === r) return s.x > L.map.w / 2 ? 1 : -1;
+  return l < r ? -1 : 1;
+}
+
+function drawTitle(ctx, title, cx, cy) {
+  const size = L.title.size;
+  const parts = String(title || "").split("®");
+  const big = font(500, size, FONTS.title), small = font(400, size * 0.38, FONTS.title);
+  let total = 0;
+  const pieces = [];
+  parts.forEach((p, i) => {
+    ctx.font = big; pieces.push({ t: p, f: big, w: ctx.measureText(p).width, dy: 0 }); total += pieces.at(-1).w;
+    if (i < parts.length - 1) {
+      ctx.font = small; const w = ctx.measureText("®").width + 1;
+      pieces.push({ t: "®", f: small, w, dy: -size * 0.13, pad: 1 }); total += w;
+    }
+  });
+  // réduit le titre s'il dépasse la largeur
+  const maxW = DESIGN.width - 80, s = Math.min(1, maxW / total);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  let x = -total / 2;
+  ctx.textAlign = "left";
+  for (const p of pieces) { ctx.font = p.f; ctx.fillText(p.t, x + (p.pad || 0), p.dy); x += p.w; }
+  ctx.restore();
+}
+
+function drawByline(ctx, quote, y, palette) {
+  const size = L.quote.bySize, spacing = size * 0.2;
+  const raw = (quote.author || "").toUpperCase();
+  // _texte_ = italique
+  const segs = raw.split("_").map((t, i) => ({ t, it: i % 2 === 1 }));
+  let w = 0;
+  for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w + (s.t ? 0 : 0); }
+  const icon = quote.icon === "ane";
+  const iconW = icon ? 46 + 10 : 0;
+  let x = DESIGN.width / 2 - (w + iconW) / 2;
+  if (icon) { drawDonkey(ctx, x, y - 18, palette.accent); x += iconW; }
+  ctx.fillStyle = COLORS.muted; ctx.textBaseline = "middle";
+  for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
+}
+
+function drawDonkey(ctx, x, y, accent) {
+  // Modestine, l'ânesse de Stevenson (viewBox 0 -8 120 96 → 46 × 36)
+  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s); ctx.translate(0, 8);
+  const ink = "#1d211c";
+  ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+  ctx.stroke(new Path2D("M23 33 Q12 40 13 60"));
+  ctx.fillStyle = ink;
+  ["M22 36 Q21 26 32 25 L76 25 Q86 26 87 36 L87 49 Q85 57 75 57 L32 57 Q22 56 22 47 Z",
+   "M74 32 L85 13 Q89 7 95 10 L111 26 Q115 32 108 35 L101 35 Q96 32 93 28 L88 42 Z",
+   "M86 12 L81 -6 L91 9 Z M92 9 L96 -7 L97 11 Z"].forEach(d => ctx.fill(new Path2D(d)));
+  [[27, 33], [38, 31], [68, 31], [79, 33]].forEach(([lx, h]) => ctx.fillRect(lx, 52, 6.5, h));
+  ctx.fillStyle = accent; ctx.fillRect(39, 12, 30, 17); ctx.fillRect(46, 27, 4, 22);
+  ctx.restore();
+}
+
+function drawProfile(ctx, model, accent) {
+  const Pf = L.profile, prof = model.profile || [];
+  ctx.save(); ctx.translate(Pf.x, Pf.y);
+  const PW = Pf.w, base = Pf.h - 6, ptop = Pf.top;
+  const total = model.totalKm || (prof.length ? prof.at(-1)[0] : 1);
+  const px = k => k / total * PW;
+  if (prof.length > 1) {
+    const emax = Math.max(...prof.map(p => p[1])), emin = 0;
+    const py = e => base - (e - emin) / (emax - emin || 1) * (base - ptop);
+    ctx.beginPath(); ctx.moveTo(0, base);
+    prof.forEach(p => ctx.lineTo(px(p[0]), py(p[1])));
+    ctx.lineTo(PW, base); ctx.closePath(); ctx.fillStyle = accent; ctx.fill();
+    model.stops.forEach((s, i) => {
+      const x = px(Math.min(s.km, total));
+      const near = prof.reduce((a, b) => Math.abs(b[0] - s.km) < Math.abs(a[0] - s.km) ? b : a);
+      marker(ctx, x, py(near[1]) - 4, i, accent);
+    });
+  } else {
+    ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(PW, base); ctx.stroke();
+    model.stops.forEach((s, i) => marker(ctx, px(Math.min(s.km, total)), base - 2, i, accent));
+  }
+  ctx.restore();
+}
+function marker(ctx, x, yLine, i, accent) {
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 0.8; ctx.setLineDash([2, 2]);
+  ctx.beginPath(); ctx.moveTo(x, yLine); ctx.lineTo(x, 10); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(x, 10, 8.5, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+  ctx.strokeStyle = accent; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.font = font(600, 10.5, FONTS.title); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillText(String(i + 1), x, 13.7);
+}
+
+function drawStats(ctx, model) {
+  const S = L.stats;
+  ctx.save(); ctx.translate(S.x, S.y); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  let size = 26;
+  ctx.font = font(500, size, FONTS.title);
+  const w = ctx.measureText(model.participants || "").width;
+  if (w > S.w) size = Math.max(14, size * S.w / w);
+  ctx.font = font(500, size, FONTS.title); ctx.fillStyle = COLORS.ink;
+  ctx.fillText(model.participants || "", 0, 14.3);
+  ctx.font = font(400, 14, FONTS.body); ctx.fillStyle = COLORS.muted;
+  drawSpaced(ctx, model.datesText || "", 0, 28.6 + 4 + 9.1, 14 * 0.02);
+  const gy = 28.6 + 4 + 18.2 + 14, colW = (S.w - 18) / 2;
+  (model.stats || []).slice(0, 4).forEach((st, i) => {
+    const x = (i % 2) * (colW + 18), y = gy + Math.floor(i / 2) * (40.75 + 12);
+    ctx.font = font(400, 11, FONTS.body); ctx.fillStyle = COLORS.muted;
+    drawSpaced(ctx, st.k.toUpperCase(), x, y + 7.15, 11 * 0.06);
+    ctx.font = font(500, 23, FONTS.title); ctx.fillStyle = COLORS.ink;
+    ctx.fillText(st.v, x, y + 14.3 + 13.2);
+  });
+  ctx.restore();
+}
+
+function drawStages(ctx, model, accent) {
+  const S = L.stages, n = model.stops.length;
+  if (!n) return;
+  ctx.save(); ctx.translate(S.x, S.y);
+  ctx.fillStyle = COLORS.ink; ctx.fillRect(0, -0.75, S.w, 1.5);
+  const colW = S.w / n, f = Math.min(1, 11 / n);   // au-delà de 11 étapes, le texte rétrécit
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  model.stops.forEach((s, i) => {
+    const x = i * colW; let y = 9;
+    ctx.font = font(600, 19 * Math.max(f, 0.7), FONTS.title); ctx.fillStyle = accent;
+    ctx.fillText(String(i + 1).padStart(2, "0"), x, y + 9.5); y += 19 + 3;
+    ctx.font = font(400, 10.5 * f, FONTS.body); ctx.fillStyle = COLORS.muted;
+    drawSpaced(ctx, (s.dayLabel || "").toUpperCase(), x, y + 6.8 * f, 10.5 * 0.04 * f); y += 13.65 * f + 5;
+    ctx.font = font(500, 13.5 * f, FONTS.title); ctx.fillStyle = COLORS.ink;
+    const lines = wrap(ctx, s.name, colW - 6);
+    lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
+    y += Math.max(31 * f, 15.12 * f * Math.min(lines.length, 3)) + 2;
+    ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
+    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", ",") + " km", x, y + 7.5 * f);
+  });
+  ctx.restore();
+}

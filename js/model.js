@@ -1,0 +1,139 @@
+// Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
+
+import { PALETTES, TILES, DEFAULTS } from "./config.js";
+import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
+
+const nf = n => Math.round(n).toLocaleString("fr-FR").replace(/\u202f/g, " ");
+const DAYS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+export function parseDate(s) {
+  if (!s) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  return y ? new Date(y, m - 1, d, 12) : null;
+}
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+const pad = n => String(n).padStart(2, "0");
+const dayLabel = d => `${DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const longDate = (d, withYear) => `${d.getDate() === 1 ? "1er" : d.getDate()} ${MONTHS[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;
+export function datesText(a, b) {
+  if (!a) return "";
+  if (!b || a.getTime() === b.getTime()) return "Le " + longDate(a, true);
+  return `Du ${longDate(a, a.getFullYear() !== b.getFullYear())} au ${longDate(b, true)}`;
+}
+function dms(v, pos, neg) {
+  const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60);
+  return `${d}°${pad(m === 60 ? 0 : m)}′${pad(s === 60 ? 0 : s)}″ ${v >= 0 ? pos : neg}`;
+}
+
+// Point du tracé le plus proche, en ne cherchant qu'à partir de `from`
+function nearestIndex(track, lat, lon, from = 0) {
+  let best = from, bd = Infinity;
+  const c = Math.cos(lat * Math.PI / 180);
+  for (let i = from; i < track.length; i++) {
+    const d = (track[i][0] - lat) ** 2 + ((track[i][1] - lon) * c) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
+export function buildModel(state) {
+  const warnings = [];
+  const pal = PALETTES[state.palette] || PALETTES.orange;
+  const raw = state.route?.points || [];
+  if (raw.length < 2) return { empty: true, warnings: ["Choisissez d'abord un itinéraire ou importez un GPX."] };
+
+  let full = withKm(raw);
+  // ---- départ et étapes calés sur le tracé
+  let i0 = 0;
+  if (state.start?.lat != null) i0 = nearestIndex(full, state.start.lat, state.start.lon);
+  const idx = [];
+  let from = i0;
+  for (const s of state.stages || []) {
+    if (s.lat == null) { idx.push(null); continue; }
+    let i = nearestIndex(full, s.lat, s.lon, from);
+    // si la ville est plus proche d'un passage antérieur, on garde quand même l'ordre des étapes
+    idx.push(i); from = i;
+  }
+  const iEnd = idx.filter(v => v != null).at(-1) ?? full.length - 1;
+  let track = full.slice(i0, iEnd + 1).map(p => [p[0], p[1], p[2]]);
+  // départ hors du GR (ex. depuis la maison) : on relie en ligne droite au point le plus proche
+  let approach = 0;
+  if (state.start?.lat != null) {
+    approach = distKm([state.start.lat, state.start.lon], track[0]);
+    if (approach > 0.3) {
+      track.unshift([state.start.lat, state.start.lon, null]);
+      warnings.push(`Le départ est à ${approach.toFixed(1).replace(".", ",")} km du tracé : il est relié en ligne droite. Importez un GPX pour un tracé exact.`);
+    }
+  }
+  track = withKm(track);
+  if (track[0][2] == null && track[1]) track[0][2] = track[1][2];
+  const offsetKm = full[i0][3] - (approach > 0.3 ? approach : 0);
+
+  // ---- étapes
+  const start = parseDate(state.startDate);
+  const stops = [];
+  let prevKm = 0, dayIdx = 0;
+  (state.stages || []).forEach((s, k) => {
+    const date = s.date ? parseDate(s.date) : start ? addDays(start, dayIdx) : null;
+    if (start && !s.date) dayIdx++;
+    else if (s.date && start) dayIdx = Math.round((parseDate(s.date) - start) / 864e5) + 1;
+    let lat = s.lat, lon = s.lon, km;
+    if (idx[k] != null) {
+      km = full[idx[k]][3] - offsetKm;
+      lat = full[idx[k]][0]; lon = full[idx[k]][1];
+      const off = distKm([s.lat, s.lon], full[idx[k]]);
+      if (off > 2) warnings.push(`« ${s.name} » est à ${off.toFixed(1).replace(".", ",")} km du tracé : vérifiez la ville choisie.`);
+    } else {
+      warnings.push(`« ${s.name || "étape " + (k + 1)} » n'est pas encore localisée.`);
+      return;
+    }
+    const computed = Math.max(0, km - prevKm);
+    const dist = s.km !== "" && s.km != null && Number.isFinite(+String(s.km).replace(",", ".")) ? +String(s.km).replace(",", ".") : computed;
+    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0 });
+    prevKm = km;
+  });
+
+  // ---- chiffres
+  const prof = hasElevation(track) ? profile(track, 0.25) : [];
+  if (!prof.length) warnings.push("Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.");
+  const trackKm = track.at(-1)[3];
+  const sumKm = stops.reduce((a, s) => a + s.dist, 0);
+  const totalKm = stops.length ? sumKm : trackKm;
+  const ov = state.overrides || {};
+  const distanceTxt = ov.distance || `${nf(totalKm)} km`;
+  const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : "—");
+  const topEle = maxElevation(track);
+  const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
+  const nDays = stops.length;
+  const stagesTxt = (ov.days || DEFAULTS.stagesLabel).replace("{n}", nDays);
+
+  const startName = state.start?.name || "";
+  const endName = stops.at(-1)?.name || "";
+  const subtitle = (state.subtitle ?? DEFAULTS.subtitle)
+    .replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
+  const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
+  const startEle = track[0][2];
+  const coords = state.start?.showCoords === false ? "" :
+    `${dms(sp.lat, "N", "S")} · ${dms(sp.lon, "E", "O")}${startEle != null ? " · alt. " + nf(startEle) + " m" : ""}`;
+
+  const lastDate = stops.at(-1)?.date || start;
+  return {
+    warnings,
+    track, profile: prof, totalKm: trackKm, stops,
+    start: { name: startName, label: state.start?.label ?? DEFAULTS.startLabel, coords },
+    regions: state.regions || [],
+    quote: state.quote || {},
+    title: state.title ?? DEFAULTS.title,
+    subtitle,
+    participants: state.participants || "",
+    datesText: state.datesText || datesText(start, lastDate),
+    stats: [
+      { k: "Distance", v: distanceTxt }, { k: "Dénivelé +", v: dplusTxt },
+      { k: "Étapes", v: stagesTxt }, { k: "Point culminant", v: topTxt },
+    ],
+    palette: pal,
+    map: state.map || {},
+    attribution: state.attribution || `${TILES.credit} — tracé : ${state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
+  };
+}
