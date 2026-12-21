@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 
@@ -15,7 +15,7 @@
 <section class="screen" id="accueil">
   <nav class="bar">
     <a class="brand" href="#accueil">MyTrack</a>
-    <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#" id="link-example">Exemple</a></div>
+    <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a></div>
   </nav>
   <header class="hero">
     <p class="eyebrow">Pour les marcheurs au long cours</p>
@@ -24,7 +24,7 @@
     <div class="cta">
       <a class="pill primary" href="#infos">Créer mon affiche</a>
       <a class="pill ghost" href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a>
-      <a class="pill ghost" href="#" id="link-example2">Voir un exemple ›</a>
+      <a class="pill ghost" href="#exemples">Voir des exemples ›</a>
     </div>
   </header>
   <div class="posters" aria-hidden="true">
@@ -38,6 +38,20 @@
     <div class="card"><span class="num">3</span><h2>Vos retouches</h2><p>Changez une étape, un nom, une couleur. Téléchargez en JPG ou PDF, de la carte postale au 50 × 70.</p></div>
   </div>
   <p class="foot">Gratuit, sans inscription. Connexion Google facultative pour retrouver votre historique.</p>
+</section>
+
+<!-- =============================================================== EXEMPLES -->
+<section class="screen grey" id="exemples" hidden>
+  <nav class="bar">
+    <a class="brand" href="#accueil">MyTrack</a>
+    <a class="muted" href="#infos">Créer mon affiche ›</a>
+  </nav>
+  <header class="hero compact">
+    <h1>Quatre chemins, quatre affiches.</h1>
+    <p class="lead">Ouvrez un exemple pour voir ce que MyTrack propose, puis modifiez-le à votre guise.</p>
+  </header>
+  <div class="examples" id="examples-list"></div>
+  <p class="foot">Marcheurs et dates fictifs. Tracés, villages et départements réels, issus d'OpenStreetMap.</p>
 </section>
 
 <!-- =============================================================== 2. LES QUATRE INFOS -->
@@ -197,18 +211,18 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=4",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=4",
-  "./js/generate.js": "./js/generate.js?v=4",
-  "./js/gpx.js": "./js/gpx.js?v=4",
-  "./js/history.js": "./js/history.js?v=4",
-  "./js/model.js": "./js/model.js?v=4",
-  "./js/poster.js": "./js/poster.js?v=4",
-  "./js/sources.js": "./js/sources.js?v=4",
-  "./js/voies.js": "./js/voies.js?v=4"
+  "./js/config.js": "./js/config.js?v=5",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=5",
+  "./js/generate.js": "./js/generate.js?v=5",
+  "./js/gpx.js": "./js/gpx.js?v=5",
+  "./js/history.js": "./js/history.js?v=5",
+  "./js/model.js": "./js/model.js?v=5",
+  "./js/poster.js": "./js/poster.js?v=5",
+  "./js/sources.js": "./js/sources.js?v=5",
+  "./js/voies.js": "./js/voies.js?v=5"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

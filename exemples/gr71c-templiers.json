@@ -1,0 +1,134 @@
+{
+ "version": 2,
+ "input": {
+  "from": "La Couvertoirade",
+  "to": "La Couvertoirade",
+  "startDate": "2025-05-03",
+  "endDate": "2025-05-09"
+ },
+ "route": {
+  "source": "wmt",
+  "id": 10997965,
+  "name": "GR 71C · Larzac Templier et Hospitalier"
+ },
+ "start": {
+  "name": "La Couvertoirade",
+  "lat": 43.9135,
+  "lon": 3.31646,
+  "label": "Kilomètre zéro",
+  "showCoords": true
+ },
+ "startDate": "2025-05-03",
+ "stages": [
+  {
+   "name": "Le Mas Raynal",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.87241,
+   "lon": 3.21716,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Cornus",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.9015,
+   "lon": 3.17866,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Paul-des-Fonts",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.93131,
+   "lon": 3.06943,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Sainte-Eulalie-de-Cernon",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.98206,
+   "lon": 3.13522,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "L'Hospitalet-du-Larzac",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.97388,
+   "lon": 3.19211,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "La Blaquererie",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.94895,
+   "lon": 3.2678,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "La Couvertoirade",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 43.9135,
+   "lon": 3.31646,
+   "found": "",
+   "restAfter": false
+  }
+ ],
+ "title": "GR®71C : Larzac Templier et Hospitalier",
+ "subtitle": "",
+ "participants": "Camille, Hugo & Lina",
+ "datesText": "",
+ "quote": {
+  "text": "Certains hommes espéraient entrer dans l'Histoire.\nNous étions quelques-uns à préférer disparaître dans la géographie.",
+  "author": "Sylvain Tesson · _Sur les chemins noirs_ · 2016",
+  "icon": "croix"
+ },
+ "overrides": {
+  "distance": "",
+  "dplus": "",
+  "days": "",
+  "top": ""
+ },
+ "palette": "noir",
+ "map": {
+  "zoom": 1,
+  "dx": 0,
+  "dy": 0
+ },
+ "regions": [
+  {
+   "t": "Aveyron",
+   "lat": 43.95309,
+   "lon": 3.10335,
+   "auto": true
+  }
+ ],
+ "attribution": "",
+ "format": "A3",
+ "output": "jpg",
+ "dpi": 300
+}

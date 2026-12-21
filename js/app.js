@@ -5,7 +5,7 @@ import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions } from "./generate.js";
 import { buildModel, parseDate } from "./model.js";
-import { renderPoster, designToLatLon, loadFonts } from "./poster.js";
+import { renderPoster, designToLatLon, loadFonts, drawIcon } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -46,7 +46,7 @@ function changed({ preview = true } = {}) {
 }
 
 // ================================================================== navigation
-const SCREENS = ["accueil", "infos", "editeur"];
+const SCREENS = ["accueil", "exemples", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (s === "comment") { show("accueil"); return; }
@@ -60,6 +60,7 @@ function show(s, { keep = false } = {}) {
   if (s === "editeur") { fillEditor(); renderPreview(); }
   if (s === "infos") fillInfos(keep);
   if (s === "accueil") $("link-resume").hidden = !state.route;
+  if (s === "exemples") renderExamples();
   if (s !== "accueil" || location.hash !== "#comment") window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -103,7 +104,7 @@ async function detectRoute() {
       return;
     }
     showFound(routes[0]);
-    if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ de ${from}`;
+    if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
     if (routes.length > 1) {
       $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
       $("found-choice").hidden = false;
@@ -602,10 +603,50 @@ async function applyProject(p) {
   }
   save();
 }
-async function loadExample() {
-  const p = await (await fetch("exemples/gr70-stevenson.json")).json();
-  await applyProject(p);
-  go("editeur");
+// « de Conques », « du Puy », « des Houches »
+const deFr = n => /^les\s/i.test(n) ? "des " + n.slice(4) : /^le\s/i.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôû]/i.test(n) ? "d'" + n : "de " + n;
+// ---------------------------------------------------------------- exemples
+let examples = null;
+async function renderExamples() {
+  const box = $("examples-list");
+  if (!examples) {
+    box.innerHTML = `<p class="muted">Chargement…</p>`;
+    try { examples = await (await fetch("exemples/index.json?v=5")).json(); }
+    catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
+  }
+  box.innerHTML = "";
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  for (const ex of examples) {
+    const card = document.createElement("article"); card.className = "example";
+    const d = ex.shape.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+    card.innerHTML = `<div class="shape"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path></path><circle r="2.6"></circle></svg></div>
+      <div class="head"><canvas width="68" height="68" aria-hidden="true"></canvas><h2></h2></div>
+      <p class="where"></p><p class="who"></p>
+      <button type="button" class="pill primary small">Ouvrir cet exemple</button>`;
+    card.querySelector("path").setAttribute("d", d);
+    const xs = ex.shape.map(p => p[0]), ys = ex.shape.map(p => p[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, m = Math.max(w, h);
+    card.querySelector("svg").setAttribute("viewBox", `${x0 - (m - w) / 2 - 4} ${y0 - (m - h) / 2 - 4} ${m + 8} ${m + 8}`);
+    const c0 = card.querySelector("circle"); c0.setAttribute("cx", ex.shape[0][0]); c0.setAttribute("cy", ex.shape[0][1]);
+    card.querySelector("h2").textContent = ex.title;
+    card.querySelector(".where").textContent = (ex.loop ? `Boucle au départ ${deFr(ex.from)}` : `${ex.from} → ${ex.to}`) + ` · ${ex.km} km · ${ex.days} jours`;
+    card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
+    const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
+    cx.scale(1.4, 1.4);
+    if (!drawIcon(cx, ex.icon, 1, 6)) cv.hidden = true;
+    card.querySelector("button").addEventListener("click", e => openExample(ex, e.currentTarget));
+    box.appendChild(card);
+  }
+}
+async function openExample(ex, btn) {
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
+  try {
+    const p = await (await fetch("exemples/" + ex.file + "?v=5")).json();
+    await applyProject(p);
+    go("editeur");
+  } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
+  finally { btn.disabled = false; }
+  btn.textContent = txt;
 }
 function renderAccount() {
   const box = $("account");
@@ -641,7 +682,6 @@ async function renderHistory() {
 // ================================================================== branchements
 function setup() {
   // accueil
-  for (const id of ["link-example", "link-example2"]) $(id).addEventListener("click", e => { e.preventDefault(); loadExample(); });
   // quatre infos
   $("form-infos").addEventListener("submit", generate);
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);

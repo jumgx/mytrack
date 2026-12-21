@@ -1,36 +1,207 @@
 {
-  "version": 1,
-  "route": { "source": "wmt", "id": 223039, "name": "GR 70 · Chemin de Stevenson" },
-  "start": { "name": "Le Monastier-sur-Gazeille", "lat": null, "lon": null, "label": "Kilomètre zéro", "showCoords": true },
-  "startDate": "2022-07-28",
-  "stages": [
-    { "name": "Arquejols", "lat": 44.80723, "lon": 3.8238, "side": "L" },
-    { "name": "L'Herm", "lat": 44.68485, "lon": 3.82609, "side": "L" },
-    { "name": "Laveyrune", "lat": 44.632, "lon": 3.89502, "side": "R" },
-    { "name": "Chasseradès", "lat": 44.55111, "lon": 3.81416, "side": "L" },
-    { "name": "Station du Mont-Lozère", "lat": 44.45179, "lon": 3.74789, "side": "L" },
-    { "name": "Le Pont-de-Montvert", "lat": 44.37112, "lon": 3.77825, "side": "R" },
-    { "name": "Bédouès", "lat": 44.34801, "lon": 3.65701, "side": "L", "dy": -26 },
-    { "name": "Saint-Julien-d'Arpaon", "lat": 44.29962, "lon": 3.66647, "side": "L", "dy": 10 },
-    { "name": "Saint-Germain-de-Calberte", "lat": 44.21884, "lon": 3.80928, "side": "R" },
-    { "name": "Saint-Jean-du-Gard", "lat": 44.10531, "lon": 3.88468, "side": "R" }
-  ],
-  "title": "GR®70 : Chemin de Stevenson",
-  "subtitle": "{km} km à pied · {depart} → {arrivee}",
-  "participants": "Prénom & Prénom",
-  "quote": {
-    "text": "For my part, I travel not to go anywhere, but to go.\nI travel for travel’s sake. The great affair is to move.",
-    "author": "Robert Louis Stevenson · _Travels with a Donkey in the Cévennes_ · 1879",
-    "icon": "ane"
+ "version": 2,
+ "input": {
+  "from": "Le Monastier-sur-Gazeille",
+  "to": "Saint-Jean-du-Gard",
+  "startDate": "2023-06-10",
+  "endDate": "2023-06-21"
+ },
+ "route": {
+  "source": "wmt",
+  "id": 223039,
+  "name": "GR 70 · Chemin de Stevenson"
+ },
+ "start": {
+  "name": "Le Monastier-sur-Gazeille",
+  "lat": 44.93985,
+  "lon": 3.99461,
+  "label": "Kilomètre zéro",
+  "showCoords": true
+ },
+ "startDate": "2023-06-10",
+ "stages": [
+  {
+   "name": "Le Bouchet-Saint-Nicolas",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.89014,
+   "lon": 3.78957,
+   "found": "",
+   "restAfter": false
   },
-  "regions": [
-    { "t": "VELAY", "lat": 44.85, "lon": 4.135 },
-    { "t": "GÉVAUDAN", "lat": 44.64, "lon": 3.56 },
-    { "t": "MONT LOZÈRE", "lat": 44.42, "lon": 3.925 },
-    { "t": "CÉVENNES", "lat": 44.18, "lon": 3.6 }
-  ],
-  "palette": "noir",
-  "format": "A3",
-  "output": "jpg",
-  "dpi": 300
+  {
+   "name": "Pradelles",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.77035,
+   "lon": 3.8837,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Cheylard-l'Évêque",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.64763,
+   "lon": 3.80345,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Laveyrune",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.632,
+   "lon": 3.89502,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "La Bastide",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.5901,
+   "lon": 3.90317,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Chasseradès",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.55144,
+   "lon": 3.82528,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Le Bleymard",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.48666,
+   "lon": 3.73604,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Le Pont-de-Montvert",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.3631,
+   "lon": 3.74409,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Cocurès",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.34812,
+   "lon": 3.61998,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Julien-d'Arpaon",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.29962,
+   "lon": 3.66647,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Germain-de-Calberte",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.21884,
+   "lon": 3.80928,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Jean-du-Gard",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.10531,
+   "lon": 3.88468,
+   "found": "",
+   "restAfter": false
+  }
+ ],
+ "title": "GR®70 : Chemin de Stevenson",
+ "subtitle": "",
+ "participants": "Élise, Tom & Modestine",
+ "datesText": "",
+ "quote": {
+  "text": "For my part, I travel not to go anywhere, but to go.\nI travel for travel’s sake. The great affair is to move.",
+  "author": "Robert Louis Stevenson · _Travels with a Donkey in the Cévennes_ · 1879",
+  "icon": "ane"
+ },
+ "overrides": {
+  "distance": "",
+  "dplus": "",
+  "days": "",
+  "top": ""
+ },
+ "palette": "noir",
+ "map": {
+  "zoom": 1,
+  "dx": 0,
+  "dy": 0
+ },
+ "regions": [
+  {
+   "t": "Haute-Loire",
+   "lat": 44.87813,
+   "lon": 3.70945,
+   "auto": true
+  },
+  {
+   "t": "Ardèche",
+   "lat": 44.55217,
+   "lon": 3.91185,
+   "auto": true
+  },
+  {
+   "t": "Lozère",
+   "lat": 44.37779,
+   "lon": 3.73037,
+   "auto": true
+  },
+  {
+   "t": "Gard",
+   "lat": 44.1522,
+   "lon": 3.93429,
+   "auto": true
+  }
+ ],
+ "attribution": "",
+ "format": "A3",
+ "output": "jpg",
+ "dpi": 300
 }

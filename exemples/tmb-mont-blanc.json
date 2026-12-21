@@ -1,0 +1,185 @@
+{
+ "version": 2,
+ "input": {
+  "from": "Les Houches",
+  "to": "Les Houches",
+  "startDate": "2025-07-12",
+  "endDate": "2025-07-21"
+ },
+ "route": {
+  "source": "wmt",
+  "id": 124456,
+  "name": "TMB · Tour du Mont Blanc"
+ },
+ "start": {
+  "name": "Les Houches",
+  "lat": 45.89151,
+  "lon": 6.79914,
+  "label": "Kilomètre zéro",
+  "showCoords": true
+ },
+ "startDate": "2025-07-12",
+ "stages": [
+  {
+   "name": "Les Contamines-Montjoie",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.82109,
+   "lon": 6.72751,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Les Chapieux",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.69668,
+   "lon": 6.73358,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Lex Blanche",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.76633,
+   "lon": 6.83859,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Courmayeur",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.78742,
+   "lon": 6.97306,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Lavachey",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.84989,
+   "lon": 7.02164,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "La Fouly",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.93312,
+   "lon": 7.09897,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Champex-Lac",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 46.03058,
+   "lon": 7.11682,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Trient",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 46.05595,
+   "lon": 6.99537,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Tré-le-Champ",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.99683,
+   "lon": 6.92782,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Les Houches",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 45.89151,
+   "lon": 6.79914,
+   "found": "",
+   "restAfter": false
+  }
+ ],
+ "title": "Tour du Mont-Blanc",
+ "subtitle": "",
+ "participants": "Sofia & Mathis",
+ "datesText": "",
+ "quote": {
+  "text": "Certains hommes espéraient entrer dans l'Histoire.\nNous étions quelques-uns à préférer disparaître dans la géographie.",
+  "author": "Sylvain Tesson · _Sur les chemins noirs_ · 2016",
+  "icon": ""
+ },
+ "overrides": {
+  "distance": "",
+  "dplus": "",
+  "days": "",
+  "top": ""
+ },
+ "palette": "noir",
+ "map": {
+  "zoom": 1,
+  "dx": 0,
+  "dy": 0
+ },
+ "regions": [
+  {
+   "t": "Haute-Savoie",
+   "lat": 45.8159,
+   "lon": 6.68978,
+   "auto": true
+  },
+  {
+   "t": "Savoie",
+   "lat": 45.75106,
+   "lon": 6.75078,
+   "auto": true
+  },
+  {
+   "t": "Vallée d'Aoste",
+   "lat": 45.77069,
+   "lon": 6.98474,
+   "auto": true
+  },
+  {
+   "t": "Valais",
+   "lat": 46.00793,
+   "lon": 7.09843,
+   "auto": true
+  }
+ ],
+ "attribution": "",
+ "format": "A3",
+ "output": "jpg",
+ "dpi": 300
+}

@@ -1,0 +1,179 @@
+{
+ "version": 2,
+ "input": {
+  "from": "Le Puy-en-Velay",
+  "to": "Conques",
+  "startDate": "2024-09-07",
+  "endDate": "2024-09-16"
+ },
+ "route": {
+  "source": "wmt",
+  "id": 11959152,
+  "name": "GR 65 · Chemin de Saint-Jacques via Le Puy"
+ },
+ "start": {
+  "name": "Le Puy-en-Velay",
+  "lat": 45.04597,
+  "lon": 3.88555,
+  "label": "Kilomètre zéro",
+  "showCoords": true
+ },
+ "startDate": "2024-09-07",
+ "stages": [
+  {
+   "name": "Saint-Privat-d'Allier",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.99007,
+   "lon": 3.67845,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saugues",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.95924,
+   "lon": 3.54461,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Chanaleilles",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.86096,
+   "lon": 3.48748,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Alban-sur-Limagnole",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.78141,
+   "lon": 3.38664,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "La Chaze-de-Peyre",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.704,
+   "lon": 3.25306,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Nasbinals",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.66254,
+   "lon": 3.04658,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Saint-Chély-d'Aubrac",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.59044,
+   "lon": 2.92138,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Espalion",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.52074,
+   "lon": 2.76151,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Golinhac",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.605,
+   "lon": 2.58199,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Conques",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 44.59955,
+   "lon": 2.39817,
+   "found": "",
+   "restAfter": false
+  }
+ ],
+ "title": "GR®65 : Chemin de Saint-Jacques via Le Puy",
+ "subtitle": "",
+ "participants": "Marie & Antoine",
+ "datesText": "",
+ "quote": {
+  "text": "Je ne cherchais rien et je l'ai trouvé.",
+  "author": "Jean-Christophe Rufin · _Immortelle randonnée_ · 2013",
+  "icon": "coquille"
+ },
+ "overrides": {
+  "distance": "",
+  "dplus": "",
+  "days": "",
+  "top": ""
+ },
+ "palette": "noir",
+ "map": {
+  "zoom": 1,
+  "dx": 0,
+  "dy": 0
+ },
+ "regions": [
+  {
+   "t": "Haute-Loire",
+   "lat": 45.02403,
+   "lon": 3.71553,
+   "auto": true
+  },
+  {
+   "t": "Lozère",
+   "lat": 44.65944,
+   "lon": 3.16959,
+   "auto": true
+  },
+  {
+   "t": "Aveyron",
+   "lat": 44.62256,
+   "lon": 2.67861,
+   "auto": true
+  }
+ ],
+ "attribution": "",
+ "format": "A3",
+ "output": "jpg",
+ "dpi": 300
+}

@@ -397,6 +397,11 @@ function drawByline(ctx, quote, y, palette) {
 
 // Pictogrammes des grandes voies : dessin au trait, arrondi, dans une boîte 120 × 96 ramenée à 46 × 36
 const ICON_DRAW = { ane: drawDonkey, coquille: drawShell, croix: drawCross };
+// Picto seul, pour l'interface (boîte de 46 × 46 px environ)
+export function drawIcon(ctx, name, x, y, color = "#111") {
+  const f = ICON_DRAW[name]; if (!f) return false;
+  ctx.save(); f(ctx, x, y, color); ctx.restore(); return true;
+}
 
 function iconPen(ctx, x, y, color) {
   ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s);
@@ -458,7 +463,9 @@ function drawProfile(ctx, model, accent) {
   const total = model.totalKm || (prof.length ? prof.at(-1)[0] : 1);
   const px = k => k / total * PW;
   if (prof.length > 1) {
-    const emax = Math.max(...prof.map(p => p[1])), emin = 0;
+    const emax = Math.max(...prof.map(p => p[1])), elo = Math.min(...prof.map(p => p[1]));
+    // base à 0 m, sauf sur les plateaux (Larzac, Aubrac…) où le relief serait écrasé
+    const emin = Math.max(0, elo - (emax - elo) * 0.8);
     const py = e => base - (e - emin) / (emax - emin || 1) * (base - ptop);
     ctx.beginPath(); ctx.moveTo(0, base);
     prof.forEach(p => ctx.lineTo(px(p[0]), py(p[1])));
