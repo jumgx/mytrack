@@ -5,6 +5,7 @@ import { parseGpx, mergeTracks } from "./gpx.js";
 import { searchRoutes, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, geocode } from "./sources.js";
 import { buildModel } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts } from "./poster.js";
+import * as history from "./history.js";
 
 const $ = id => document.getElementById(id);
 const STORE = "mytrack:projet";
@@ -24,10 +25,13 @@ const blank = () => ({
 });
 let state = blank();
 
-function save() {
+function projectCopy() {
   const copy = structuredClone(state);
   if (copy.route?.source === "wmt") delete copy.route.points;   // retéléchargé à l'ouverture
-  try { localStorage.setItem(STORE, JSON.stringify(copy)); } catch { /* quota : on ignore */ }
+  return copy;
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(projectCopy())); } catch { /* quota : on ignore */ }
 }
 
 // ------------------------------------------------------------------ formulaire ↔ état
@@ -370,14 +374,22 @@ async function exportHD() {
     if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
     const jpg = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
     const name = fileName(dpi);
+    let file;
     if (state.output === "pdf") {
       status("export-status", "Création du PDF…");
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w, f.h], compress: true });
       pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MyTrack" });
       pdf.addImage(jpg, "JPEG", 0, 0, f.w, f.h, undefined, "NONE");
-      download(pdf.output("blob"), name + ".pdf");
-    } else download(new Blob([jpg], { type: "image/jpeg" }), name + ".jpg");
+      file = { blob: pdf.output("blob"), name: name + ".pdf" };
+    } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
+    download(file.blob, file.name);
+    try {
+      await history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText,
+        format: f.label, output: state.output, dpi, size: `${page.wPx} × ${page.hPx} px`,
+        fileName: file.name, file: file.blob, thumb: history.thumbnail(canvas), project: projectCopy() });
+      renderHistory();
+    } catch (e) { console.warn("Historique non enregistré", e); }
     status("export-status", `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
   } catch (e) { status("export-status", e.message, true); }
   finally { btn.disabled = false; }
@@ -418,12 +430,39 @@ async function applyProject(p) {
   if (state.route && !state.route.points?.length && state.route.id) await loadRoute(state.route.id);
 }
 
+// ------------------------------------------------------------------ historique
+async function renderHistory() {
+  const box = $("history");
+  let items = [];
+  try { items = await history.list(); } catch { box.innerHTML = `<p class="hint">Historique indisponible dans ce navigateur.</p>`; return; }
+  if (!items.length) { box.innerHTML = `<p class="hint">Aucune affiche téléchargée pour l'instant.</p>`; return; }
+  box.innerHTML = "";
+  for (const e of items) {
+    const d = document.createElement("div"); d.className = "item";
+    const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+    d.innerHTML = `<img alt="">
+      <div class="meta"><b></b><br><span></span></div>
+      <div class="actions"><button type="button" class="open">Rouvrir</button>${e.file ? `<button type="button" class="dl">Télécharger</button>` : ""}<button type="button" class="del">Supprimer</button></div>`;
+    d.querySelector("img").src = e.thumb;
+    d.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ");
+    d.querySelector("span").textContent = `${when} · ${e.format} · ${String(e.output).toUpperCase()} ${e.dpi} dpi`;
+    d.querySelector(".open").addEventListener("click", async () => {
+      const full = await history.get(e.id);
+      if (confirm("Remplacer l'affiche en cours par celle-ci ?")) await applyProject(full.project);
+    });
+    d.querySelector(".dl")?.addEventListener("click", async () => { const full = await history.get(e.id); download(full.file, full.fileName); });
+    d.querySelector(".del").addEventListener("click", async () => { if (confirm("Supprimer cette affiche de l'historique ?")) { await history.remove(e.id); renderHistory(); } });
+    box.appendChild(d);
+  }
+}
+
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ------------------------------------------------------------------ démarrage
 setup();
 (async () => {
   loadFonts();
+  renderHistory();
   const saved = localStorage.getItem(STORE);
   let p = null;
   try { p = saved ? JSON.parse(saved) : null; } catch { p = null; }

@@ -12,6 +12,8 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 4. **Textes**, **Chiffres**, **Carte** : titre, marcheurs, citation, couleur, cadrage, noms de régions.
 5. **Télécharger** : choisissez le format (carte postale, A4, A3, 30 × 40, 50 × 70), JPG ou PDF, et la résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
+**Historique** : chaque affiche téléchargée est gardée dans le navigateur de l'appareil (miniature et projet). Les 10 dernières gardent aussi leur fichier HD, à retélécharger tel quel ; les plus anciennes se rouvrent et se recréent. L'historique n'est pas partagé entre appareils, et il disparaît si l'on efface les données du site.
+
 « Enregistrer le projet » télécharge un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
 
 ## Données utilisées
