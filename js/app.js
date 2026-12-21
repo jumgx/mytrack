@@ -992,7 +992,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=14")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=15")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -1012,7 +1012,7 @@ async function renderExamples() {
     if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
       const sh = card.querySelector(".shape"); sh.classList.add("photo");
       const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
-      im.src = "exemples/" + ex.image + "?v=14"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      im.src = "exemples/" + ex.image + "?v=15"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
@@ -1032,7 +1032,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=14")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=15")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
