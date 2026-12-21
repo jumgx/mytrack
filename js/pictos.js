@@ -16,6 +16,8 @@ const rad = d => d * Math.PI / 180;
 
 // Compostelle : éventail géométrique terminé par 5 demi-cercles, charnière en barre
 function coquille(g, ink) {
+  // retournée (Julie, 21/12) : pointe en bas, éventail ouvert vers le haut ; sans charnière ni traits entre les côtes
+  g.save(); g.translate(0, 203); g.scale(1, -1);
   const A = [100, 54], n = 5, span = 50, R = 84;
   const pol = (deg, r) => [A[0] + Math.sin(rad(deg)) * r, A[1] + Math.cos(rad(deg)) * r];
   g.beginPath(); g.moveTo(...A);
@@ -25,11 +27,7 @@ function coquille(g, ink) {
     const d0 = -span + i * 2 * span / n, d1 = d0 + 2 * span / n, p0 = pol(d0, R), p1 = pol(d1, R);
     g.beginPath(); g.arc((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2, 0, Math.PI * 2); g.fill();
   }
-  g.beginPath(); g.roundRect(74, 44, 52, 14, 4); g.fill();
-  g.strokeStyle = ink; g.lineCap = "round"; g.lineJoin = "round";
-  g.lineWidth = 3.5; g.beginPath(); g.moveTo(76, 62); g.lineTo(100, 57); g.lineTo(124, 62); g.stroke();
-  g.lineWidth = 5;
-  for (let i = 1; i < n; i++) { const d = -span + i * 2 * span / n; g.beginPath(); g.moveTo(...pol(d, 28)); g.lineTo(...pol(d, R - 2)); g.stroke(); }
+  g.restore();
 }
 
 // Stevenson : Modestine de l'affiche d'origine (silhouette pleine, bât détouré)
