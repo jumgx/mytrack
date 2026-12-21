@@ -518,7 +518,7 @@ function stageEditor(s, i, st) {
     <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
     <label class="check"><input type="checkbox" class="e-rest"> Jour de repos après cette étape</label>
     <div class="three-f">
-      <label class="field">Km du jour <small>(auto)</small><input class="e-km" inputmode="decimal"></label>
+      <label class="field">Km du jour<input class="e-km" inputmode="decimal" title="Calculé automatiquement ; tapez une valeur pour la remplacer"></label>
       <label class="field">Date<input type="date" class="e-date"></label>
     </div>
     <div class="field">Étiquette sur la carte
