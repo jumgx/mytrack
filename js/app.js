@@ -3,7 +3,7 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo } from "./sources.js";
-import { findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages } from "./generate.js";
+import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions } from "./generate.js";
 import { buildModel, parseDate } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts } from "./poster.js";
 import * as history from "./history.js";
@@ -12,6 +12,7 @@ import { ICONS, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 const $ = id => document.getElementById(id);
 const STORE = "mytrack:projet";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
@@ -49,14 +50,15 @@ const SCREENS = ["accueil", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (s === "comment") { show("accueil"); return; }
+  if (s === "modifier") { show("infos", { keep: true }); return; }   // retour depuis l'éditeur : champs remplis
   if (!SCREENS.includes(s)) s = "accueil";
   if (s === "editeur" && !state.route) s = state.input.from ? "infos" : "accueil";
   show(s);
 }
-function show(s) {
+function show(s, { keep = false } = {}) {
   for (const id of SCREENS) $(id).hidden = id !== s;
   if (s === "editeur") { fillEditor(); renderPreview(); }
-  if (s === "infos") fillInfos();
+  if (s === "infos") fillInfos(keep);
   if (s === "accueil") $("link-resume").hidden = !state.route;
   if (s !== "accueil" || location.hash !== "#comment") window.scrollTo(0, 0);
 }
@@ -64,11 +66,13 @@ window.addEventListener("hashchange", route);
 const go = s => { if (location.hash === "#" + s) route(); else location.hash = s; };
 
 // ================================================================== 2. les quatre infos
-function fillInfos() {
-  $("in-start").value = state.input.startDate || state.startDate || "";
-  $("in-end").value = state.input.endDate || "";
-  $("in-from").value = state.input.from || state.start.name || "";
-  $("in-to").value = state.input.to || state.stages.at(-1)?.name || "";
+// Nouvelle affiche : champs vides. Retour depuis l'éditeur : les infos de l'affiche en cours.
+function fillInfos(keep) {
+  $("in-start").value = keep ? state.input.startDate || state.startDate || "" : "";
+  $("in-end").value = keep ? state.input.endDate || "" : "";
+  $("in-from").value = keep ? state.input.from || state.start.name || "" : "";
+  $("in-to").value = keep ? state.input.to || state.stages.at(-1)?.name || "" : "";
+  if (!keep) { detect = { a: null, b: null, routes: [], key: "" }; $("found-name").textContent = "—"; $("found-sub").textContent = ""; $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; }
   updateDays();
 }
 function updateDays() {
@@ -99,6 +103,7 @@ async function detectRoute() {
       return;
     }
     showFound(routes[0]);
+    if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ de ${from}`;
     if (routes.length > 1) {
       $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
       $("found-choice").hidden = false;
@@ -141,6 +146,8 @@ async function generate(ev) {
     state.stages = splitStages(places, totalKm, days, { ...detect.b, name: input.to }).map(s => ({ ...newStage(), ...s }));
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
+    st("Régions traversées…");
+    try { state.regions = await autoRegions(r.points); } catch { state.regions = []; }   // facultatif
     st("Première version prête.");
     save();
     go("editeur");
@@ -312,7 +319,7 @@ function stageEditor(s, i, st) {
   if (stageMsg.i === i) q(".e-status").textContent = stageMsg.t;
   q(".e-name").value = s.name;
   q(".e-km").value = s.km ?? ""; q(".e-km").placeholder = st ? fmtKm(st.computed) : "";
-  q(".e-date").value = s.date || ""; if (st?.date) q(".e-date").title = st.date.toLocaleDateString("fr-FR");
+  q(".e-date").value = s.date || (st?.date ? isoDate(st.date) : "");
   q(".e-rest").checked = !!s.restAfter;
   q(".e-dy").value = s.dy || 0;
   d.querySelectorAll(".e-side button").forEach(b => { b.setAttribute("aria-pressed", (s.side || "auto") === b.dataset.v); b.addEventListener("click", () => { s.side = b.dataset.v; renderStages(); changed(); }); });
@@ -337,7 +344,13 @@ function stageEditor(s, i, st) {
     changed();
   });
   q(".e-km").addEventListener("input", e => { s.km = e.target.value; changed(); });
-  q(".e-date").addEventListener("change", e => { s.date = e.target.value; changed(); });
+  // une date changée décale les suivantes : elles repassent en calcul automatique à partir d'elle
+  q(".e-date").addEventListener("change", e => {
+    s.date = e.target.value;
+    state.stages.forEach((o, k) => { if (k > i) o.date = ""; });
+    if (i === 0 && s.date) { state.startDate = state.input.startDate = s.date; s.date = ""; }
+    changed();
+  });
   q(".e-rest").addEventListener("change", e => { s.restAfter = e.target.checked; changed(); fillEditorSummary(); });
   q(".e-dy").addEventListener("input", e => { s.dy = +e.target.value || 0; changed(); });
   q(".e-del").addEventListener("click", () => { state.stages.splice(i, 1); openStage = -1; renderStages(); changed(); });
@@ -653,10 +666,25 @@ function setup() {
   $("btn-stage-paste").addEventListener("click", () => { $("paste-box").hidden = !$("paste-box").hidden; });
   $("btn-paste-ok").addEventListener("click", pasteStages);
   $("quote-pick").addEventListener("change", pickQuote);
+  // dates vides : le calendrier s'ouvre sur aujourd'hui − 15 jours (le dernier jour, sur le premier jour choisi)
+  const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const jm15 = () => iso(new Date(Date.now() - 15 * 864e5));
+  for (const id of ["in-start", "in-end"]) {
+    const el = $(id);
+    const prefill = () => { if (!el.value) { el.value = id === "in-end" && $("in-start").value ? $("in-start").value : jm15(); updateDays(); } };
+    el.addEventListener("pointerdown", prefill); el.addEventListener("focus", prefill);
+  }
   // sous-titre : vide = automatique ; au premier clic, le texte calculé est proposé pour être retouché
   $("subtitle").addEventListener("focus", e => { if (!e.target.value) e.target.value = e.target.placeholder; });
   $("subtitle").addEventListener("blur", e => { if (e.target.value === e.target.placeholder) { e.target.value = ""; state.subtitle = ""; changed(); } });
   $("btn-region-add").addEventListener("click", () => { state.regions.push({ t: "", lat: null, lon: null }); renderRegions(); });
+  $("btn-region-auto").addEventListener("click", async e => {
+    if (!state.route?.points?.length) return;
+    const b = e.currentTarget, txt = b.textContent; b.disabled = true; b.textContent = "Recherche…";
+    try { state.regions = await autoRegions(state.route.points); renderRegions(); changed(); }
+    catch (err) { $("preview-info").textContent = err.message; }
+    finally { b.disabled = false; b.textContent = txt; }
+  });
   $("btn-export").addEventListener("click", exportHD);
   $("btn-save").addEventListener("click", saveProject);
   $("preview").addEventListener("click", onPreviewClick);

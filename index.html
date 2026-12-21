@@ -93,7 +93,7 @@
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
     <div class="ed-left">
-      <a href="#infos">‹ Modifier les quatre infos</a>
+      <a href="#modifier">‹ Modifier les quatre infos</a>
       <span class="muted" id="ed-summary"></span>
     </div>
     <div class="ed-right">
@@ -158,9 +158,10 @@
           <label class="field">Décalage vertical<input type="range" id="map-dy" min="-300" max="300" value="0"></label>
         </div>
         <p class="label-s">Noms de régions</p>
-        <p class="muted small">Tapez le nom, touchez « Placer », puis cliquez sur l'aperçu.</p>
+        <p class="muted small">Les départements traversés sont ajoutés automatiquement. Pour en ajouter un : tapez le nom, touchez « Placer », puis cliquez sur l'aperçu.</p>
         <div id="regions"></div>
         <button type="button" class="pill ghost-b small" id="btn-region-add">+ Ajouter un nom</button>
+        <button type="button" class="pill ghost-b small" id="btn-region-auto">Retrouver les régions traversées</button>
         <p class="label-s">Chiffres <small>(vide = calculé)</small></p>
         <div class="two">
           <label class="field">Distance<input id="ov-distance"></label>

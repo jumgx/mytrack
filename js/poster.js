@@ -200,12 +200,11 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     return { ...s, x, y };
   });
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
+  placeLabels(ctx, stops, P, model);
   for (const s of stops) {
-    let dir = s.side === "L" ? -1 : s.side === "R" ? 1 : autoSide(ctx, s, P);
-    const lx = s.x + dir * L.marker.labelDx, ly = s.y + (s.dy || 0);
+    const { lx, ly, dir } = s._label;
     ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(s.x + dir * L.marker.r, s.y); ctx.lineTo(lx - dir * 20, ly); ctx.lineTo(lx - dir * 6, ly); ctx.stroke();
-    s._label = { lx, ly, dir };
   }
   stops.forEach((s, i) => {
     ctx.beginPath(); ctx.arc(s.x, s.y, L.marker.r, 0, Math.PI * 2);
@@ -283,21 +282,60 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z };
 }
 
-function autoSide(ctx, s, P) {
-  const w = ctx.measureText(s.name).width + L.marker.labelDx + 10;
-  const score = dir => {
-    let n = 0;
-    for (const [x, y] of P) {
-      const dx = (x - s.x) * dir;
-      if (dx > 12 && dx < w && Math.abs(y - s.y) < 14) n++;
+// Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
+// Pour chaque étape, on essaie gauche/droite, plusieurs écarts et décalages verticaux, et on garde
+// la position libre la plus proche ; le côté et le décalage choisis à la main sont respectés.
+function placeLabels(ctx, stops, P, model) {
+  const segs = [];
+  for (let i = 1; i < P.length; i++) {
+    const [x1, y1] = P[i - 1], [x2, y2] = P[i];
+    segs.push([x1, y1, x2, y2, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]);
+  }
+  const pad = 3 + L.track.halo / 2;
+  const hitsTrack = (x0, y0, x1, y1) => {
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    for (const g of segs) {
+      if (g[6] < x0 || g[4] > x1 || g[7] < y0 || g[5] > y1) continue;
+      if (segRect(g[0], g[1], g[2], g[3], x0, y0, x1, y1)) return true;
     }
-    const edge = dir < 0 ? s.x - w : s.x + w;
-    if (edge < 8 || edge > L.map.w - 8) n += 1000;
-    return n;
+    return false;
   };
-  const l = score(-1), r = score(1);
-  if (l === r) return s.x > L.map.w / 2 ? 1 : -1;
-  return l < r ? -1 : 1;
+  const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]);
+  if (P.length) { const [x, y] = P[0]; taken.push([x - 240, y - 44, x + 240, y + 12]); }   // libellés du départ (large)
+  const dys = [0, -16, 16, -32, 32, -48, 48, -64, 64, -84, 84];
+  const dxs = [L.marker.labelDx, L.marker.labelDx + 30, L.marker.labelDx + 70];
+  for (const s of stops) {
+    const w = ctx.measureText(s.name).width;
+    const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
+    const dyList = s.dy ? [s.dy] : dys;
+    let best = null;
+    for (const dir of dirs) for (const dx of dxs) for (const dy of dyList) {
+      const lx = s.x + dir * dx, ly = s.y + dy;
+      const box = dir > 0 ? [lx - 4, ly - 11, lx + w + 4, ly + 11] : [lx - w - 4, ly - 11, lx + 4, ly + 11];
+      let cost = Math.abs(dy) / 16 + (dx - L.marker.labelDx) / 20 + (dir === dirs[0] ? 0 : 0.5);
+      if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+      if (hitsTrack(...box)) cost += 500;
+      if (taken.some(t => overlap(t, box))) cost += 300;
+      if (!best || cost < best.cost) best = { cost, lx, ly, dir, box };
+      if (best.cost < 0.01) break;
+    }
+    s._label = { lx: best.lx, ly: best.ly, dir: best.dir };
+    taken.push(best.box);
+  }
+}
+// Le segment [(x1,y1),(x2,y2)] touche-t-il le rectangle ?
+function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
+  const inside = (x, y) => x >= rx0 && x <= rx1 && y >= ry0 && y <= ry1;
+  if (inside(x1, y1) || inside(x2, y2)) return true;
+  const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
+    if (!d) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  };
+  return cross(x1, y1, x2, y2, rx0, ry0, rx1, ry0) || cross(x1, y1, x2, y2, rx1, ry0, rx1, ry1)
+    || cross(x1, y1, x2, y2, rx0, ry1, rx1, ry1) || cross(x1, y1, x2, y2, rx0, ry0, rx0, ry1);
 }
 
 function drawTitle(ctx, title, cx, cy) {
