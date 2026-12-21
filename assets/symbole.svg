@@ -6,8 +6,8 @@
       <path d="M30 160 L66 146 L92 150 L122 136"/>
     </g>
     <circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/>
-    <path d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#1f6b3a" stroke-width="6"/>
-    <g stroke="#1f6b3a" stroke-width="4.5" fill="#f6f5f1">
+    <path d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/>
+    <g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1">
       <circle cx="117.5" cy="157.5" r="7"/><circle cx="93" cy="117" r="7"/><circle cx="105.5" cy="76" r="7"/>
     </g>
   </g></svg>

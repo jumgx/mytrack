@@ -1,11 +1,11 @@
 /* MY TRACK Editions : charte graphique (encre sur papier, vert sentier, Montserrat + Inter)
    Référence : artefact « Charte MY TRACK Editions ». --blue / --blue-dk gardent leur nom
-   historique mais portent désormais le vert sentier. */
+   historique mais portent désormais le vert sentier (--trail vif pour les traits, --trail-text pour le texte). */
 :root{
   --ink:#1a1c19; --ink2:#3a3c37; --muted:#6b6a63; --line:#d8d6cf; --line2:#e7e5df;
   --bg:#f6f5f1; --grey:#efeee9; --surface:#ffffff;
-  --trail:#1f6b3a; --trail-deep:#174f2b; --trail-tint:#dfeedd; --trail-soft:#f1f6f0;
-  --blue:var(--trail); --blue-dk:var(--trail); --ok:#248a3d; --warn:#9a5b00; --danger:#b3261e;
+  --trail:#2a9d55; --trail-text:#1e7a40; --trail-btn:#1f8443; --trail-tint:#e2f3e7; --trail-soft:#f1f8f3;
+  --blue:var(--trail); --blue-dk:var(--trail-text); --ok:#248a3d; --warn:#9a5b00; --danger:#b3261e;
   --font:"Inter",system-ui,-apple-system,sans-serif;
   --font-display:"Montserrat","Inter",system-ui,sans-serif;
 }
@@ -27,7 +27,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* boutons */
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 24px;border-radius:980px;border:0;cursor:pointer;font-size:17px;font-weight:500;white-space:nowrap}
 .pill:hover{text-decoration:none}
-.pill.primary,.big.primary{background:var(--ink);color:#fff}.pill.primary:hover,.big.primary:hover{background:var(--trail-deep)}
+.pill.primary,.big.primary{background:var(--trail-btn);color:#fff}.pill.primary:hover,.big.primary:hover{background:var(--ink)}
 .pill.ghost{background:none;color:var(--blue-dk);padding:0 8px}
 .pill.ghost-b{background:#fff;color:var(--ink);border:1px solid var(--line)}.pill.ghost-b:hover{background:var(--grey)}
 .pill.small{height:40px;padding:0 14px;font-size:14px}
@@ -38,7 +38,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* accueil */
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px 24px;gap:14px}
 .hero.compact{padding:32px 20px 4px;gap:8px}
-.eyebrow{margin:0;font:600 13px/1.2 var(--font-display);letter-spacing:.32em;text-transform:uppercase;color:var(--trail)}
+.eyebrow{margin:0;font:600 13px/1.2 var(--font-display);letter-spacing:.32em;text-transform:uppercase;color:var(--trail-text)}
 .hero h1{margin:0;font-size:clamp(34px,6vw,72px);line-height:1.05;letter-spacing:0;font-weight:700}
 .hero.compact h1{font-size:clamp(28px,4vw,48px)}
 .lead{margin:0;font-size:clamp(17px,1.8vw,22px);color:var(--muted);max-width:720px}
@@ -74,7 +74,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .field input:not([type=range]),.field select,.field textarea,#paste-text,.region input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px;font-weight:400;color:var(--ink);width:100%}
 .field textarea,#paste-text{height:auto;padding:10px 12px;resize:vertical}
 #form-infos .field{margin:0}#form-infos .field input{height:50px;font-size:17px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(31,107,58,.2)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!important;box-shadow:0 0 0 4px rgba(42,157,85,.25)}
 .group{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .row-field{display:flex;align-items:center;gap:10px;padding:0 14px;height:58px;font-size:14px;font-weight:500;color:var(--ink2)}
 .row-field+.row-field{border-top:1px solid var(--line2)}
