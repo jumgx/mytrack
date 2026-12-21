@@ -7,7 +7,7 @@ import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, spl
 import { buildModel, parseDate, LANGS } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
-import { ICONS, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
+import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
 const STORE = "mytrack:projet";
@@ -246,7 +246,7 @@ function pickQuote() {
   const v = $("quote-pick").value, voie = currentVoie();
   if (v === "") return;
   if (v === "none") state.quote = { text: "", author: "", icon: state.quote.icon };
-  else { const q = quotesFor(voie)[+v]; state.quote = { text: q.text, author: q.author, icon: state.quote.icon || voie?.icon || "" }; }
+  else { const q = quotesFor(voie)[+v]; state.quote = { text: q.text, author: q.author, icon: state.quote.icon || voie?.icon || DEFAULT_ICON }; }
   $("quote-text").value = state.quote.text; $("quote-author").value = state.quote.author;
   renderQuotes(); changed();
 }
@@ -872,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=8")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=9")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -894,7 +894,7 @@ async function renderExamples() {
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
     const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
     cx.scale(1.4, 1.4);
-    if (!drawIcon(cx, ex.icon, 1, 6)) cv.hidden = true;
+    if (!drawIcon(cx, ex.icon, 1, 1)) cv.hidden = true;
     card.querySelector("button").addEventListener("click", e => openExample(ex, e.currentTarget));
     box.appendChild(card);
   }
@@ -902,7 +902,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=8")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=9")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
