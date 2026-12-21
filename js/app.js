@@ -387,7 +387,7 @@ async function exportHD() {
     try {
       await history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText,
         format: f.label, output: state.output, dpi, size: `${page.wPx} × ${page.hPx} px`,
-        fileName: file.name, file: file.blob, thumb: history.thumbnail(canvas), project: projectCopy() });
+        fileName: file.name, project: projectCopy() });
       renderHistory();
     } catch (e) { console.warn("Historique non enregistré", e); }
     status("export-status", `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
@@ -431,27 +431,33 @@ async function applyProject(p) {
 }
 
 // ------------------------------------------------------------------ historique
+function renderAccount() {
+  const box = $("account");
+  if (!history.cloudAvailable()) { box.innerHTML = `<p class="hint">Historique gardé dans ce navigateur uniquement.</p>`; return; }
+  const u = history.currentUser();
+  box.innerHTML = u
+    ? `<p class="hint">Historique personnel de <b></b>, retrouvé sur tous vos appareils. <button type="button" id="btn-signout">Se déconnecter</button></p>`
+    : `<p class="hint">Connectez-vous pour retrouver votre historique sur tous vos appareils. Sans connexion, il reste dans ce navigateur.</p><button type="button" id="btn-signin">Se connecter avec Google</button>`;
+  if (u) { box.querySelector("b").textContent = u.displayName || u.email || "vous"; $("btn-signout").addEventListener("click", () => history.signOut()); }
+  else $("btn-signin").addEventListener("click", () => history.signIn().catch(e => alert("Connexion impossible : " + e.message)));
+}
 async function renderHistory() {
   const box = $("history");
   let items = [];
-  try { items = await history.list(); } catch { box.innerHTML = `<p class="hint">Historique indisponible dans ce navigateur.</p>`; return; }
+  try { items = await history.list(); } catch (e) { box.innerHTML = `<p class="hint">Historique indisponible : ${esc(e.message)}</p>`; return; }
   if (!items.length) { box.innerHTML = `<p class="hint">Aucune affiche téléchargée pour l'instant.</p>`; return; }
   box.innerHTML = "";
   for (const e of items) {
     const d = document.createElement("div"); d.className = "item";
     const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-    d.innerHTML = `<img alt="">
-      <div class="meta"><b></b><br><span></span></div>
-      <div class="actions"><button type="button" class="open">Rouvrir</button>${e.file ? `<button type="button" class="dl">Télécharger</button>` : ""}<button type="button" class="del">Supprimer</button></div>`;
-    d.querySelector("img").src = e.thumb;
+    d.innerHTML = `<div class="meta"><b></b><br><span></span></div>
+      <div class="actions"><button type="button" class="open">Rouvrir</button><button type="button" class="del">Supprimer</button></div>`;
     d.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ");
     d.querySelector("span").textContent = `${when} · ${e.format} · ${String(e.output).toUpperCase()} ${e.dpi} dpi`;
     d.querySelector(".open").addEventListener("click", async () => {
-      const full = await history.get(e.id);
-      if (confirm("Remplacer l'affiche en cours par celle-ci ?")) await applyProject(full.project);
+      if (confirm("Remplacer l'affiche en cours par celle-ci ?")) await applyProject(history.projectOf(e));
     });
-    d.querySelector(".dl")?.addEventListener("click", async () => { const full = await history.get(e.id); download(full.file, full.fileName); });
-    d.querySelector(".del").addEventListener("click", async () => { if (confirm("Supprimer cette affiche de l'historique ?")) { await history.remove(e.id); renderHistory(); } });
+    d.querySelector(".del").addEventListener("click", async () => { if (confirm("Supprimer cette entrée de l'historique ?")) { await history.remove(e.id); renderHistory(); } });
     box.appendChild(d);
   }
 }
@@ -462,7 +468,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 setup();
 (async () => {
   loadFonts();
-  renderHistory();
+  history.onChange(() => { renderAccount(); renderHistory(); });
+  renderAccount(); renderHistory();
+  history.init().catch(e => { $("account").innerHTML = `<p class="hint">Connexion indisponible : ${esc(e.message)}</p>`; });
   const saved = localStorage.getItem(STORE);
   let p = null;
   try { p = saved ? JSON.parse(saved) : null; } catch { p = null; }

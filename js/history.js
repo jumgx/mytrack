@@ -1,58 +1,78 @@
-// Historique des affiches générées, gardé dans le navigateur (IndexedDB).
-// Chaque entrée : miniature, projet complet (pour rouvrir) et, pour les
-// KEEP_FILES plus récentes, le fichier HD lui-même (pour le retélécharger tel quel).
+// Historique des affiches générées : uniquement les entrées (réglages du projet),
+// jamais les images.
+//  - Connecté avec Google : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
+//  - Sinon (ou Firebase non configuré) : dans ce navigateur (localStorage).
 
-const DB = "mytrack", STORE = "exports", KEEP_FILES = 10;
+import { firebaseConfig, FIREBASE_VERSION } from "./firebase-config.js";
 
-function open() {
-  return new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: "id", autoIncrement: true });
-    r.onsuccess = () => resolve(r.result);
-    r.onerror = () => reject(r.error);
-  });
+const LOCAL = "mytrack:historique";
+const MAX_DOC = 900_000;            // Firestore : 1 Mio par document au plus
+let fb = null;                      // { auth, db, fs, authMod }
+let user = null;
+const listeners = new Set();
+
+export const cloudAvailable = () => !!firebaseConfig.apiKey;
+export const currentUser = () => user;
+export function onChange(fn) { listeners.add(fn); }
+const emit = () => listeners.forEach(fn => fn(user));
+
+export async function init() {
+  if (!cloudAvailable()) return;
+  const cdn = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+  const [appMod, authMod, fs] = await Promise.all([
+    import(`${cdn}/firebase-app.js`), import(`${cdn}/firebase-auth.js`), import(`${cdn}/firebase-firestore.js`),
+  ]);
+  const app = appMod.initializeApp(firebaseConfig);
+  fb = { auth: authMod.getAuth(app), db: fs.getFirestore(app), fs, authMod };
+  authMod.onAuthStateChanged(fb.auth, u => { user = u; emit(); });
 }
-function tx(db, mode, fn) {
-  return new Promise((resolve, reject) => {
-    const t = db.transaction(STORE, mode), s = t.objectStore(STORE);
-    let out; Promise.resolve(fn(s)).then(v => { out = v; });
-    t.oncomplete = () => resolve(out);
-    t.onerror = () => reject(t.error);
-  });
+export async function signIn() {
+  const { authMod, auth } = fb;
+  await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
 }
-const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+export async function signOut() { await fb.authMod.signOut(fb.auth); }
+
+// Projet allégé pour tenir dans un document : tracé GPX raréfié si besoin
+function compactProject(project) {
+  const p = structuredClone(project);
+  let json = JSON.stringify(p);
+  while (json.length > MAX_DOC && p.route?.points?.length > 200) {
+    p.route.points = p.route.points.filter((_, i, a) => i % 2 === 0 || i === a.length - 1);
+    json = JSON.stringify(p);
+  }
+  return json;
+}
 
 export async function addEntry(entry) {
-  const db = await open();
-  await tx(db, "readwrite", s => s.add({ ...entry, date: new Date().toISOString() }));
-  // ne garde le fichier HD que pour les plus récentes
-  const all = await list();
-  const old = all.slice(KEEP_FILES).filter(e => e.file);
-  if (old.length) await tx(db, "readwrite", s => old.forEach(e => { delete e.file; s.put(e); }));
+  const rec = { ...entry, project: compactProject(entry.project), date: new Date().toISOString() };
+  if (fb && user) {
+    const { fs, db } = fb;
+    await fs.addDoc(fs.collection(db, "users", user.uid, "exports"), { ...rec, createdAt: fs.serverTimestamp() });
+  } else {
+    const all = localList();
+    all.unshift({ ...rec, id: "l" + Date.now() });
+    // le stockage local est limité : on garde les 50 dernières entrées
+    while (all.length) {
+      try { localStorage.setItem(LOCAL, JSON.stringify(all.slice(0, 50))); break; } catch { all.pop(); }
+    }
+  }
 }
+
+function localList() { try { return JSON.parse(localStorage.getItem(LOCAL)) || []; } catch { return []; } }
 
 export async function list() {
-  const db = await open();
-  const all = await tx(db, "readonly", s => req(s.getAll()));
-  return (all || []).sort((a, b) => b.id - a.id);
+  if (fb && user) {
+    const { fs, db } = fb;
+    const q = fs.query(fs.collection(db, "users", user.uid, "exports"), fs.orderBy("date", "desc"), fs.limit(100));
+    const snap = await fs.getDocs(q);
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }
+  return localList();
 }
 
-export async function get(id) {
-  const db = await open();
-  return tx(db, "readonly", s => req(s.get(id)));
-}
+export function projectOf(entry) { return typeof entry.project === "string" ? JSON.parse(entry.project) : entry.project; }
 
 export async function remove(id) {
-  const db = await open();
-  await tx(db, "readwrite", s => s.delete(id));
-}
-
-// Miniature JPEG d'environ `w` px de large
-export function thumbnail(canvas, w = 240) {
-  const t = document.createElement("canvas");
-  t.width = w; t.height = Math.round(canvas.height * w / canvas.width);
-  const ctx = t.getContext("2d");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(canvas, 0, 0, t.width, t.height);
-  return t.toDataURL("image/jpeg", 0.8);
+  if (fb && user) { const { fs, db } = fb; await fs.deleteDoc(fs.doc(db, "users", user.uid, "exports", id)); return; }
+  localStorage.setItem(LOCAL, JSON.stringify(localList().filter(e => e.id !== id)));
 }

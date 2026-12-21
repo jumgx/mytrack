@@ -12,7 +12,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 4. **Textes**, **Chiffres**, **Carte** : titre, marcheurs, citation, couleur, cadrage, noms de régions.
 5. **Télécharger** : choisissez le format (carte postale, A4, A3, 30 × 40, 50 × 70), JPG ou PDF, et la résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
-**Historique** : chaque affiche téléchargée est gardée dans le navigateur de l'appareil (miniature et projet). Les 10 dernières gardent aussi leur fichier HD, à retélécharger tel quel ; les plus anciennes se rouvrent et se recréent. L'historique n'est pas partagé entre appareils, et il disparaît si l'on efface les données du site.
+**Historique** : les réglages de chaque affiche téléchargée (pas les images) sont gardés, pour la rouvrir, la modifier ou la recréer. Connecté avec un compte Google, l'historique est personnel et suit la personne sur tous ses appareils (Firebase). Sans connexion, il reste dans le navigateur.
 
 « Enregistrer le projet » télécharge un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
 
@@ -39,6 +39,18 @@ Les crédits sont imprimés en bas de chaque affiche.
 ## Héberger sur GitHub Pages
 
 Dans les réglages du dépôt : **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**. Le site est alors en ligne à l'adresse `https://<compte>.github.io/mytrack/`.
+
+## Activer l'historique personnel (Firebase)
+
+Sans cette configuration, l'outil marche et garde l'historique dans le navigateur.
+
+1. Sur [console.firebase.google.com](https://console.firebase.google.com), créer un projet (Google Analytics inutile).
+2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `jumgx.github.io`.
+3. **Firestore Database** → Créer une base de données → mode production, région Europe (par ex. `eur3`).
+4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que son propre historique.
+5. Paramètres du projet (roue dentée) → Vos applications → icône **Web `</>`** → enregistrer l'application (sans Hosting) → copier `apiKey`, `authDomain`, `projectId`, `appId` dans [`js/firebase-config.js`](js/firebase-config.js).
+
+Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les règles de l'étape 4 qui protègent les données. L'offre gratuite (Spark) suffit largement pour un usage familial.
 
 ## Licences des bibliothèques
 
