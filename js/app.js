@@ -147,7 +147,7 @@ async function generate(ev) {
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
     st("Régions traversées…");
-    try { state.regions = await autoRegions(r.points); } catch { state.regions = []; }   // facultatif
+    try { state.regions = await autoRegions(r.points, detect.a, detect.b); } catch { state.regions = []; }   // facultatif
     st("Première version prête.");
     save();
     go("editeur");
@@ -681,7 +681,7 @@ function setup() {
   $("btn-region-auto").addEventListener("click", async e => {
     if (!state.route?.points?.length) return;
     const b = e.currentTarget, txt = b.textContent; b.disabled = true; b.textContent = "Recherche…";
-    try { state.regions = await autoRegions(state.route.points); renderRegions(); changed(); }
+    try { state.regions = await autoRegions(state.route.points, state.start, state.stages.filter(s => s.lat != null).at(-1)); renderRegions(); changed(); }
     catch (err) { $("preview-info").textContent = err.message; }
     finally { b.disabled = false; b.textContent = txt; }
   });

@@ -107,13 +107,20 @@ export function splitStages(places, totalKm, days, endPlace) {
 
 // Tout enchaîner
 // Régions traversées (départements, provinces…), placées à côté du tracé, au milieu de chaque traversée
-export async function autoRegions(points) {
-  const t = withKm(points.map(p => [p[0], p[1]]));
-  const total = t.at(-1)[3];
+// a, b : départ et arrivée ({ lat, lon }) ; seul le tronçon parcouru compte
+export async function autoRegions(points, a, b) {
+  let pts = points;
+  if (a?.lat != null && b?.lat != null && !isLoop(a, b)) {
+    const ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
+    pts = points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1);
+  }
+  const t = withKm(pts.map(p => [p[0], p[1]]));
+  const total = t.at(-1)?.[3];
   if (!total) return [];
-  const n = Math.min(30, Math.max(4, Math.round(total / 10)));
+  // un échantillon tous les ~6 km (extrémités comprises), 40 au plus
+  const n = Math.min(40, Math.max(5, Math.round(total / 6) + 1));
   const idx = Array.from({ length: n }, (_, k) => {
-    const km = total * (k + 0.5) / n;
+    const km = total * k / (n - 1);
     let i = t.findIndex(p => p[3] >= km); return i < 0 ? t.length - 1 : i;
   });
   const names = await regionsAt(idx.map(i => t[i]));
