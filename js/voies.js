@@ -30,6 +30,26 @@ export const VOIES = [
       text: "Je ne cherchais rien et je l'ai trouvé.",
       author: "Jean-Christophe Rufin · _Immortelle randonnée_ · 2013",
       source: "Phrase citée p. 169 selon Critiques Libres ; la forme longue « En partant pour Saint-Jacques… » n'apparaît que dans des résumés d'éditeur",
+    }, {
+      text: "L'extraordinaire se trouve sur le chemin des gens ordinaires.",
+      author: "Paulo Coelho · _Le Pèlerin de Compostelle_",
+      source: "Reprise dans les résumés d'éditeur du livre (Eyrolles, J'ai lu) ; page 8 indiquée par Julie, non vérifiée",
+    }, {
+      text: "Quand on voyage vers un objectif, il est très important de prêter attention au chemin. C'est toujours le chemin qui nous enseigne la meilleure façon d'y parvenir.",
+      author: "Paulo Coelho · _Le Pèlerin de Compostelle_",
+      source: "Extrait du livre cité par plusieurs lecteurs (« d'y parvenir », et non « d'y revenir »)",
+    }, {
+      text: "Saint-Jacques n'est pas la fin du Chemin, mais le début.",
+      author: "Attribuée à Paulo Coelho",
+      source: "Attribution courante sur les sites de pèlerins ; aucune source dans son œuvre retrouvée",
+    }, {
+      text: "Ultreïa et suseïa !",
+      author: "Salut des pèlerins de Saint-Jacques",
+      source: "Refrain médiéval du chant « Dum Pater Familias »",
+    }, {
+      text: "Buen Camino !",
+      author: "Salut des pèlerins de Saint-Jacques",
+      source: "Salutation traditionnelle",
     }],
   },
   {
@@ -40,7 +60,14 @@ export const VOIES = [
 ];
 
 // Citations proposées pour tous les chemins
-export const GENERAL_QUOTES = [TESSON_GEO, TESSON_ROUTE];
+const anonyme = text => ({ text, author: "Anonyme", source: "Dicton de marcheurs, sans auteur connu" });
+export const GENERAL_QUOTES = [
+  TESSON_GEO, TESSON_ROUTE,
+  anonyme("Le Chemin commence à la porte de ta maison."),
+  anonyme("La fin du Chemin est le début d'un autre."),
+  anonyme("Le Chemin te donne ce dont tu as besoin, pas ce que tu cherches."),
+  anonyme("Sur le Chemin, chaque pas est une destination."),
+];
 
 export const ICONS = [
   { id: "", label: "Aucun" },

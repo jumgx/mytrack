@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
 
@@ -53,8 +53,8 @@
   <div class="infos">
     <form class="sheet" id="form-infos" autocomplete="off">
       <div class="two">
-        <label class="field">Premier jour<input type="date" id="in-start" required></label>
-        <label class="field">Dernier jour<input type="date" id="in-end" required></label>
+        <label class="field">Premier jour de marche<input type="date" id="in-start" required></label>
+        <label class="field">Dernier jour de marche<input type="date" id="in-end" required></label>
       </div>
       <div class="group">
         <label class="row-field"><svg viewBox="0 0 24 24" class="ic blue" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span>Départ</span><input id="in-from" placeholder="Ville, village, gîte…" required></label>
@@ -135,7 +135,7 @@
 
       <div class="pane" data-pane="textes" hidden>
         <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
-        <label class="field">Sous-titre <small>({km}, {depart}, {arrivee} sont remplacés)</small><input id="subtitle"></label>
+        <label class="field">Sous-titre <small>(automatique, modifiable)</small><input id="subtitle"></label>
         <label class="field">Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
         <label class="field">Dates <small>(vide = automatique)</small><input id="dates-text"></label>
         <div class="two">
@@ -192,7 +192,22 @@
   </div>
 </section>
 
+<!-- Version des fichiers : à augmenter à chaque mise en ligne, pour que les navigateurs
+     ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
+<script type="importmap">
+{ "imports": {
+  "./js/config.js": "./js/config.js?v=4",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=4",
+  "./js/generate.js": "./js/generate.js?v=4",
+  "./js/gpx.js": "./js/gpx.js?v=4",
+  "./js/history.js": "./js/history.js?v=4",
+  "./js/model.js": "./js/model.js?v=4",
+  "./js/poster.js": "./js/poster.js?v=4",
+  "./js/sources.js": "./js/sources.js?v=4",
+  "./js/voies.js": "./js/voies.js?v=4"
+} }
+</script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

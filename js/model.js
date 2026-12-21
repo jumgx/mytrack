@@ -116,7 +116,7 @@ export function buildModel(state) {
 
   const startName = state.start?.name || "";
   const endName = stops.at(-1)?.name || "";
-  const subtitle = (state.subtitle ?? DEFAULTS.subtitle)
+  const subtitle = (state.subtitle || DEFAULTS.subtitle)
     .replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
   const startEle = track[0][2];

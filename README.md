@@ -41,6 +41,7 @@ Les crédits sont imprimés en bas de chaque affiche.
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
+- Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
 - `exemples/` : projets d'exemple, chargés à la première visite.
 
 ## Héberger sur GitHub Pages

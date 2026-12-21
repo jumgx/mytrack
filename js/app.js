@@ -21,7 +21,7 @@ const blank = () => ({
   route: null, places: null,
   start: { name: "", lat: null, lon: null, label: DEFAULTS.startLabel, showCoords: true },
   startDate: "", stages: [],
-  title: "", subtitle: DEFAULTS.subtitle, participants: "", datesText: "",
+  title: "", subtitle: "", participants: "", datesText: "",
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
   palette: "noir", map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
@@ -213,7 +213,8 @@ const bindings = [
 const currentVoie = () => detectVoie(state.route?.name, state.title, state.input.from, state.input.to);
 function renderQuotes() {
   const voie = currentVoie();
-  $("quote-voie").textContent = voie ? "· " + voie.label : "";
+  const ref = ((state.route?.name || "") + " " + (state.title || "")).match(/(GR\s*®?\s*\d+\w*)/i)?.[1]?.replace(/\s*®\s*/, " ");
+  $("quote-voie").textContent = voie ? "· " + [ref, voie.label].filter(Boolean).join(" · ") : (ref ? "· " + ref : "");
   $("quote-icon").innerHTML = ICONS.map(i => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join("");
   $("quote-icon").value = state.quote.icon || "";
   const list = quotesFor(voie);
@@ -289,14 +290,15 @@ function renderStages() {
   const n = state.stages.length;
   $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.` : "Ajoutez la ville d'arrivée de chaque jour.";
 }
+let stageMsg = { i: -1, t: "" };
 function stageEditor(s, i, st) {
   const d = document.createElement("div"); d.className = "stage-edit";
   d.innerHTML = `
     <label class="field">Village d'arrivée<input class="e-name"></label>
-    <div class="buttons"><button type="button" class="pill ghost-b small e-prev">‹ Village précédent</button><button type="button" class="pill ghost-b small e-next">Village suivant ›</button></div>
+    <label class="field">Ou un autre village sur le chemin<select class="e-near"><option>Chargement des villages…</option></select></label>
     <label class="check"><input type="checkbox" class="e-rest"> Jour de repos après cette étape</label>
     <div class="three-f">
-      <label class="field">Km du jour<input class="e-km" inputmode="decimal"></label>
+      <label class="field">Km du jour <small>(auto)</small><input class="e-km" inputmode="decimal"></label>
       <label class="field">Date<input type="date" class="e-date"></label>
     </div>
     <div class="field">Étiquette sur la carte
@@ -306,6 +308,8 @@ function stageEditor(s, i, st) {
     <button type="button" class="link-danger e-del">Supprimer cette étape</button>
     <p class="status e-status"></p>`;
   const q = c => d.querySelector(c);
+  const say = t => { stageMsg = { i, t }; q(".e-status").textContent = t; };
+  if (stageMsg.i === i) q(".e-status").textContent = stageMsg.t;
   q(".e-name").value = s.name;
   q(".e-km").value = s.km ?? ""; q(".e-km").placeholder = st ? fmtKm(st.computed) : "";
   q(".e-date").value = s.date || ""; if (st?.date) q(".e-date").title = st.date.toLocaleDateString("fr-FR");
@@ -313,50 +317,75 @@ function stageEditor(s, i, st) {
   q(".e-dy").value = s.dy || 0;
   d.querySelectorAll(".e-side button").forEach(b => { b.setAttribute("aria-pressed", (s.side || "auto") === b.dataset.v); b.addEventListener("click", () => { s.side = b.dataset.v; renderStages(); changed(); }); });
   q(".e-name").addEventListener("change", async e => {
-    s.name = e.target.value; const status = q(".e-status");
-    status.textContent = "Recherche du lieu…";
+    const typed = e.target.value.trim(), previous = s.name, status = q(".e-status");
+    if (!typed) { e.target.value = previous; return; }
+    say("Vérification du lieu…");
     try {
-      const p = await locateNearRoute(s.name);
-      if (p) { Object.assign(s, { lat: p.lat, lon: p.lon, kmTarget: null }); status.textContent = "Trouvé : " + p.display; }
-      else status.textContent = "Lieu introuvable près du tracé.";
-    } catch (err) { status.textContent = err.message; }
+      const p = await checkPlace(typed);
+      if (!p) { e.target.value = previous; say(`« ${typed} » est introuvable. Vérifiez l'orthographe.`); return; }
+      Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, kmTarget: null, km: "" });
+      e.target.value = p.name;
+      say(p.d > 3 ? `${p.name} est à ${fmtKm(p.d)} km du tracé.` : `${p.name} : trouvé sur le chemin.`);
+      changed();
+    } catch (err) { e.target.value = previous; say(err.message); }
+  });
+  fillNearby(q(".e-near"), i, s);
+  q(".e-near").addEventListener("change", e => {
+    const p = (state.places || [])[+e.target.value]; if (!p) return;
+    Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, kmTarget: null, km: "" });
+    say(p.lodging ? "Hébergement à proximité." : "");
     changed();
   });
   q(".e-km").addEventListener("input", e => { s.km = e.target.value; changed(); });
   q(".e-date").addEventListener("change", e => { s.date = e.target.value; changed(); });
   q(".e-rest").addEventListener("change", e => { s.restAfter = e.target.checked; changed(); fillEditorSummary(); });
   q(".e-dy").addEventListener("input", e => { s.dy = +e.target.value || 0; changed(); });
-  q(".e-prev").addEventListener("click", () => moveStage(i, -1, q(".e-status")));
-  q(".e-next").addEventListener("click", () => moveStage(i, 1, q(".e-status")));
   q(".e-del").addEventListener("click", () => { state.stages.splice(i, 1); openStage = -1; renderStages(); changed(); });
   return d;
 }
 function fillEditorSummary() { fillEditor(); }
 
 // Villages le long du tracé (calculés à la génération, ou à la demande)
+let placesPending = null;
 async function ensurePlaces(statusEl) {
-  if (state.places) return state.places;
+  if (state.places?.length) return state.places;
   const pts = state.route?.points; if (!pts) return [];
-  const last = state.stages.filter(s => s.lat != null).at(-1);
-  const a = state.start.lat != null ? state.start : { lat: pts[0][0], lon: pts[0][1] };
-  const b = last || { lat: pts.at(-1)[0], lon: pts.at(-1)[1] };
+  if (!placesPending) {
+    const last = state.stages.filter(s => s.lat != null).at(-1);
+    const a = state.start.lat != null ? state.start : { lat: pts[0][0], lon: pts[0][1] };
+    const b = last || { lat: pts.at(-1)[0], lon: pts.at(-1)[1] };
+    placesPending = placesForTrack(pts, a, b).finally(() => { placesPending = null; });
+  }
   statusEl && (statusEl.textContent = "Recherche des villages le long du tracé…");
-  const { places } = await placesForTrack(pts, a, b);
+  const { places, warning } = await placesPending;
+  statusEl && (statusEl.textContent = warning || "");
+  if (warning) throw new Error(warning);
   state.places = places;
-  statusEl && (statusEl.textContent = "");
   return places;
 }
-async function moveStage(i, dir, statusEl) {
+// Menu des villages entre l'étape précédente et la suivante
+async function fillNearby(sel, i, s) {
   try {
-    const places = await ensurePlaces(statusEl);
-    const st = lastModel?.stops?.[stopIndexOf(i)];
-    if (!st) return;
-    const cand = dir < 0 ? places.filter(p => p.km < st.km - 0.3).at(-1) : places.find(p => p.km > st.km + 0.3);
-    if (!cand) { statusEl.textContent = "Pas d'autre village dans ce sens."; return; }
-    Object.assign(state.stages[i], { name: cand.name, lat: cand.lat, lon: cand.lon, kmTarget: null, km: "" });
-    statusEl.textContent = `${cand.name}${cand.lodging ? " · hébergement à proximité" : ""}`;
-    changed();
-  } catch (e) { statusEl.textContent = e.message; }
+    const places = await ensurePlaces();
+    const stops = lastModel?.stops || [];
+    const j = stopIndexOf(i), st = stops[j];
+    const lo = j > 0 ? stops[j - 1].km : 0, hi = stops[j + 1]?.km ?? (lastModel?.totalKm || Infinity);
+    const opts = places.map((p, k) => ({ p, k })).filter(({ p }) => p.km > lo + 0.3 && p.km < hi - 0.3);
+    if (!opts.length) { sel.innerHTML = `<option>Aucun autre village entre les étapes voisines</option>`; sel.disabled = true; return; }
+    const cur = opts.reduce((a, b) => Math.abs(b.p.km - (st?.km ?? 0)) < Math.abs(a.p.km - (st?.km ?? 0)) ? b : a);
+    sel.innerHTML = opts.map(({ p, k }) =>
+      `<option value="${k}">${esc(p.name)} · ${fmtKm(p.km - lo)} km${p.lodging ? " · hébergement" : ""}</option>`).join("");
+    sel.value = cur.p.name === s.name ? String(cur.k) : "";
+    if (sel.value === "") sel.insertAdjacentHTML("afterbegin", `<option value="" selected>Choisir…</option>`);
+  } catch (e) { sel.innerHTML = `<option>Villages indisponibles</option>`; sel.disabled = true; }
+}
+// Vérifie qu'un lieu existe et renvoie son nom officiel (même écriture que les autres étapes)
+const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+async function checkPlace(typed) {
+  const known = (state.places || []).find(p => norm(p.name) === norm(typed));
+  if (known) return { name: known.name, lat: known.lat, lon: known.lon, d: known.off };
+  const p = await locateNearRoute(typed);
+  return p ? { name: p.name, lat: p.lat, lon: p.lon, d: p.d } : null;
 }
 function stopIndexOf(i) { let j = -1; for (let k = 0; k <= i; k++) if (state.stages[k].lat != null || state.stages[k].kmTarget != null) j++; return j; }
 
@@ -486,6 +515,7 @@ function updatePlaceholders(model) {
   const tmp = buildModel({ ...state, overrides: {} });
   ["ov-distance", "ov-dplus", "ov-days", "ov-top"].forEach((id, i) => { $(id).placeholder = tmp.stats[i].v; });
   $("dates-text").placeholder = buildModel({ ...state, datesText: "" }).datesText;
+  $("subtitle").placeholder = buildModel({ ...state, subtitle: "" }).subtitle;
 }
 
 // ================================================================== export HD
@@ -548,6 +578,8 @@ async function applyProject(p) {
   state = Object.assign(blank(), p);
   for (const k of ["start", "quote", "overrides", "map", "input"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
+  // projets d'avant le passage au noir : l'orange était la couleur par défaut, pas un choix
+  if (!(p.version >= 2)) { if (!p.palette || p.palette === "orange") state.palette = "noir"; state.version = 2; }
   if (state.route && !state.route.points?.length && state.route.id) {
     $("preview-info").textContent = "Téléchargement du tracé…";
     const a = state.start.lat != null ? state.start : null;
@@ -621,6 +653,9 @@ function setup() {
   $("btn-stage-paste").addEventListener("click", () => { $("paste-box").hidden = !$("paste-box").hidden; });
   $("btn-paste-ok").addEventListener("click", pasteStages);
   $("quote-pick").addEventListener("change", pickQuote);
+  // sous-titre : vide = automatique ; au premier clic, le texte calculé est proposé pour être retouché
+  $("subtitle").addEventListener("focus", e => { if (!e.target.value) e.target.value = e.target.placeholder; });
+  $("subtitle").addEventListener("blur", e => { if (e.target.value === e.target.placeholder) { e.target.value = ""; state.subtitle = ""; changed(); } });
   $("btn-region-add").addEventListener("click", () => { state.regions.push({ t: "", lat: null, lon: null }); renderRegions(); });
   $("btn-export").addEventListener("click", exportHD);
   $("btn-save").addEventListener("click", saveProject);
