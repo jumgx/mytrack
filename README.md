@@ -1,4 +1,6 @@
-# MyTrack
+# MY TRACK Editions
+
+_(dépôt `mytrack`, site https://jumgx.github.io/mytrack/)_
 
 Générateur d'affiches de randonnée en itinérance : le tracé d'un GR sur une carte en relief, les étapes, le profil altimétrique et les chiffres clés, prêts à imprimer en JPG ou PDF.
 

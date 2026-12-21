@@ -549,7 +549,7 @@ async function onShare() {
     const url = await shareLink();
     box.hidden = false; $("share-link").value = url; $("share-link").select();
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: state.title || "MyTrack", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
+      try { await navigator.share({ title: state.title || "MY TRACK Editions", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
     }
     try { await navigator.clipboard.writeText(url); msg.textContent = "Lien copié. Celui qui l'ouvre retrouve l'affiche et peut la télécharger dans le format de son choix."; }
     catch { msg.textContent = "Copiez le lien ci-dessus."; }
@@ -802,7 +802,7 @@ async function exportHD() {
       // Les bords de l'affiche sont blancs : le fond perdu blanc prolonge exactement l'image.
       const o = state.bleed ? BLEED_MM + MARKS_MM : 0;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w + 2 * o, f.h + 2 * o], compress: true });
-      pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MyTrack" });
+      pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MY TRACK Editions" });
       pdf.addImage(jpg, "JPEG", o, o, f.w, f.h, undefined, "NONE");
       if (state.bleed) {
         // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
@@ -872,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=9")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=10")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -902,7 +902,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=9")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=10")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
