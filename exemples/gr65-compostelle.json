@@ -154,21 +154,69 @@
  },
  "regions": [
   {
-   "t": "Haute-Loire",
-   "lat": 45.02403,
-   "lon": 3.71553,
+   "t": "Devès",
+   "names": {
+    "fr": "Devès",
+    "en": "Devès",
+    "es": "Devès"
+   },
+   "lat": 45.04512,
+   "lon": 3.82038,
    "auto": true
   },
   {
-   "t": "Lozère",
-   "lat": 44.65944,
-   "lon": 3.16959,
+   "t": "Velay",
+   "names": {
+    "fr": "Velay",
+    "en": "Velay",
+    "es": "Velay"
+   },
+   "lat": 44.9206,
+   "lon": 3.70857,
    "auto": true
   },
   {
-   "t": "Aveyron",
-   "lat": 44.62256,
-   "lon": 2.67861,
+   "t": "Gorges de l’Allier",
+   "names": {
+    "fr": "Gorges de l’Allier",
+    "en": "Gorges de l’Allier",
+    "es": "Gorges de l’Allier"
+   },
+   "lat": 44.9591,
+   "lon": 3.5541,
+   "auto": true
+  },
+  {
+   "t": "Margeride",
+   "names": {
+    "fr": "Margeride",
+    "en": "Margeride",
+    "es": "Margeride"
+   },
+   "lat": 44.85291,
+   "lon": 3.5981,
+   "auto": true
+  },
+  {
+   "t": "Aubrac",
+   "names": {
+    "fr": "Aubrac",
+    "en": "Aubrac",
+    "es": "Aubrac"
+   },
+   "lat": 44.66819,
+   "lon": 2.90419,
+   "auto": true
+  },
+  {
+   "t": "Causse de Sévérac",
+   "names": {
+    "fr": "Causse de Sévérac",
+    "en": "Causse de Sévérac",
+    "es": "Causse de Sévérac"
+   },
+   "lat": 44.44319,
+   "lon": 2.74585,
    "auto": true
   }
  ],

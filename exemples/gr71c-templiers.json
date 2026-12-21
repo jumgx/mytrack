@@ -121,9 +121,25 @@
  },
  "regions": [
   {
-   "t": "Aveyron",
-   "lat": 43.95309,
-   "lon": 3.10335,
+   "t": "Saint-Affricain",
+   "names": {
+    "fr": "Saint-Affricain",
+    "en": "Saint-Affricain",
+    "es": "Saint-Affricain"
+   },
+   "lat": 43.88891,
+   "lon": 3.19035,
+   "auto": true
+  },
+  {
+   "t": "Larzac",
+   "names": {
+    "fr": "Larzac",
+    "en": "Larzac",
+    "es": "Larzac"
+   },
+   "lat": 43.97769,
+   "lon": 3.09068,
    "auto": true
   }
  ],

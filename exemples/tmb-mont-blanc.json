@@ -154,27 +154,47 @@
  },
  "regions": [
   {
-   "t": "Haute-Savoie",
-   "lat": 45.8159,
-   "lon": 6.68978,
+   "t": "Massif du Beaufortain",
+   "names": {
+    "fr": "Massif du Beaufortain",
+    "en": "Massif du Beaufortain",
+    "es": "Massif du Beaufortain"
+   },
+   "lat": 45.71364,
+   "lon": 6.68045,
    "auto": true
   },
   {
-   "t": "Savoie",
-   "lat": 45.75106,
-   "lon": 6.75078,
-   "auto": true
-  },
-  {
-   "t": "Vallée d'Aoste",
-   "lat": 45.77069,
-   "lon": 6.98474,
-   "auto": true
-  },
-  {
-   "t": "Valais",
+   "t": "Alpes suisses",
+   "names": {
+    "fr": "Alpes suisses",
+    "en": "Swiss Alps",
+    "es": "Alpes suizos"
+   },
    "lat": 46.00793,
    "lon": 7.09843,
+   "auto": true
+  },
+  {
+   "t": "Massif du Mont-Blanc",
+   "names": {
+    "fr": "Massif du Mont-Blanc",
+    "en": "Mont Blanc massif",
+    "es": "Massif du Mont-Blanc"
+   },
+   "lat": 46.06658,
+   "lon": 7.04205,
+   "auto": true
+  },
+  {
+   "t": "Aiguilles Rouges",
+   "names": {
+    "fr": "Aiguilles Rouges",
+    "en": "Aiguilles Rouges",
+    "es": "Aiguilles Rouges"
+   },
+   "lat": 45.93067,
+   "lon": 6.81388,
    "auto": true
   }
  ],

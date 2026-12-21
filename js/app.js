@@ -62,6 +62,7 @@ function show(s, { keep = false } = {}) {
   if (s === "editeur") {
     if (undo.owner !== state) Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state });
     fillEditor(); renderPreview(); updUndo();
+    requestAnimationFrame(() => document.documentElement.style.setProperty("--edbar", document.querySelector("#editeur .ed-bar").offsetHeight + "px"));
   }
   if (s === "infos") fillInfos(keep);
   if (s === "accueil") $("link-resume").hidden = !state.route;
@@ -854,7 +855,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=6")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=7")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -884,7 +885,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=6")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=7")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -999,7 +1000,10 @@ function setup() {
   $("wall").addEventListener("click", e => { if (e.target.id === "wall") $("wall").hidden = true; });
   document.addEventListener("keydown", e => { if (e.key === "Escape") $("wall").hidden = true; });
   for (const b of $("wall-frame").children) b.addEventListener("click", () => { wallFrame = b.dataset.frame; drawWall(); });
-  window.addEventListener("resize", () => schedulePreview());
+  // hauteur de la barre de l'éditeur, pour coller les onglets juste en dessous (téléphone)
+  const barH = () => document.documentElement.style.setProperty("--edbar", ($("editeur").querySelector(".ed-bar").offsetHeight || 96) + "px");
+  window.addEventListener("resize", () => { schedulePreview(); barH(); });
+  window.addEventListener("hashchange", () => setTimeout(barH, 0)); setTimeout(barH, 0);
 }
 
 setup();
