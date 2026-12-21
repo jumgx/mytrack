@@ -172,8 +172,19 @@ export async function placesForTrack(points, a, b, onStatus = () => {}) {
   try { ({ places, lodging } = await placesAlong(sparse)); }
   catch (e) { warning = e.message + " : étapes placées au kilomètre, renommez-les à la main."; }
   const out = [];
+  // grille de 0,03° sur le tracé : on ne compare chaque village qu'aux points voisins (au lieu de tout le tracé)
+  const G = 0.03, grid = new Map(), gk = (a, b) => a + "," + b;
+  seg.forEach((p, i) => { const k = gk(Math.floor(p[0] / G), Math.floor(p[1] / G)); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+  const near = (lat, lon) => {
+    const gy = Math.floor(lat / G), gx = Math.floor(lon / G), c = Math.cos(lat * Math.PI / 180);
+    let best = -1, bd = Infinity;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grid.get(gk(gy + a, gx + b)) || []) {
+      const d = (seg[i][0] - lat) ** 2 + ((seg[i][1] - lon) * c) ** 2; if (d < bd) { bd = d; best = i; }
+    }
+    return { i: best, km: best < 0 ? Infinity : Math.sqrt(bd) * 111.2 };
+  };
   for (const pl of places) {
-    const n = nearest(seg, pl.lat, pl.lon);
+    const n = near(pl.lat, pl.lon);
     if (n.km > 1.5) continue;
     const lodgingNear = lodging.some(l => distKm([pl.lat, pl.lon], l) < 1.2);
     out.push({ ...pl, km: +seg[n.i][3].toFixed(2), off: +n.km.toFixed(2), lodging: lodgingNear });

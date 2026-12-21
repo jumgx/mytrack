@@ -101,6 +101,7 @@ function nearestIndex(track, lat, lon, from = 0) {
   return best;
 }
 
+const fullCache = new WeakMap();
 export function buildModel(state) {
   T = LANGS[state.lang] || LANGS.fr;
   const warnings = [];
@@ -108,7 +109,8 @@ export function buildModel(state) {
   const raw = state.route?.points || [];
   if (raw.length < 2) return { empty: true, warnings: ["Choisissez d'abord un itinéraire ou importez un GPX."] };
 
-  let full = withKm(raw);
+  let full = fullCache.get(raw);   // le tracé ne change pas d'un réglage à l'autre : calculé une fois
+  if (!full) { full = withKm(raw); fullCache.set(raw, full); }
   // ---- départ et étapes calés sur le tracé
   let i0 = 0;
   if (state.start?.lat != null) i0 = nearestIndex(full, state.start.lat, state.start.lon);

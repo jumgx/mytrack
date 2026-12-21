@@ -7,10 +7,38 @@ const WMT = "https://hiking.waymarkedtrails.org/api/v1";
 const R = 6378137;
 const unmerc = (x, y) => [(2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, x / R * 180 / Math.PI];
 
-async function getJson(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`Service indisponible (${r.status}) : ${new URL(url).host}`);
-  return r.json();
+// Réponses gardées dans le navigateur (Cache Storage, 30 jours) : regénérer le même chemin,
+// ou y revenir, ne retélécharge ni le tracé, ni les altitudes, ni les villages.
+const CACHE = "mytrack-data-v1", TTL = 30 * 864e5, mem = new Map();
+async function cacheKey(text) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return "https://cache.mytrack.local/" + [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function cached(key, fetcher) {
+  if (mem.has(key)) return mem.get(key);
+  const job = (async () => {
+    let cache = null, req = null;
+    try { cache = await caches.open(CACHE); req = new Request(await cacheKey(key)); } catch { cache = null; }
+    if (cache) {
+      try {
+        const hit = await cache.match(req);
+        if (hit && Date.now() - +hit.headers.get("x-saved") < TTL) return await hit.json();
+      } catch { /* cache illisible : on retélécharge */ }
+    }
+    const data = await fetcher();
+    if (cache) cache.put(req, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "x-saved": String(Date.now()) } })).catch(() => {});
+    return data;
+  })();
+  mem.set(key, job);
+  job.catch(() => mem.delete(key));
+  return job;
+}
+function getJson(url) {
+  return cached(url, async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`Service indisponible (${r.status}) : ${new URL(url).host}`);
+    return r.json();
+  });
 }
 
 // --------------------------------------------------------------- recherche d'un itinéraire
@@ -230,7 +258,8 @@ const OVERPASS = [
   "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
 ];
-async function overpass(q) {
+function overpass(q) { return cached("overpass:" + q, () => overpassFetch(q)); }
+async function overpassFetch(q) {
   let last = "";
   for (const url of OVERPASS) {
     try {
