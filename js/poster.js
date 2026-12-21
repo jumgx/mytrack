@@ -179,13 +179,6 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.translate(L.map.x, L.map.y);
   const P = frame.pts.map(p => frame.toPx(p[0], p[1]));
 
-  // régions
-  ctx.font = font(500, 19, FONTS.title); ctx.fillStyle = COLORS.regionLabel; ctx.textBaseline = "alphabetic";
-  for (const r of model.regions || []) {
-    if (!r.t || r.lat == null) continue;
-    const [x, y] = frame.toPx(...merc(r.lat, r.lon));
-    drawSpaced(ctx, r.t.toUpperCase(), x, y, 19 * 0.45, "center");
-  }
 
   // tracé
   const path = new Path2D();
@@ -200,7 +193,33 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     return { ...s, x, y };
   });
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
-  placeLabels(ctx, stops, P, model);
+  const free = placeLabels(ctx, stops, P, model);
+
+  // régions : celles trouvées automatiquement s'écartent du tracé et des noms d'étapes ;
+  // celles placées à la main restent où on les a mises
+  ctx.save();
+  ctx.font = font(500, 19, FONTS.title); ctx.fillStyle = COLORS.regionLabel; ctx.textBaseline = "alphabetic";
+  for (const r of model.regions || []) {
+    if (!r.t || r.lat == null) continue;
+    let [x, y] = frame.toPx(...merc(r.lat, r.lon));
+    const text = r.t.toUpperCase(), w = spacedWidth(ctx, text, 19 * 0.45);
+    if (r.auto) {
+      let best = null;
+      for (const dy of [0, -26, 26, -52, 52, -78, 78, -110, 110, -150, 150]) for (const dx of [0, -60, 60, -120, 120, -180, 180]) {
+        const box = [x + dx - w / 2 - 6, y + dy - 18, x + dx + w / 2 + 6, y + dy + 6];
+        let cost = Math.hypot(dx, dy) / 30;
+        if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+        if (free.hitsTrack(...box)) cost += 500;
+        if (free.taken.some(t => free.overlap(t, box))) cost += 300;
+        if (!best || cost < best.cost) best = { cost, x: x + dx, y: y + dy, box };
+      }
+      if (best.cost >= 300) continue;   // aucune place libre : mieux vaut ne pas l'afficher
+      ({ x, y } = best); free.taken.push(best.box);
+    }
+    drawSpaced(ctx, text, x, y, 19 * 0.45, "center");
+  }
+  ctx.restore();
+  ctx.font = font(600, L.marker.labelSize, FONTS.title);
   for (const s of stops) {
     const { lx, ly, dir } = s._label;
     ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
@@ -323,6 +342,7 @@ function placeLabels(ctx, stops, P, model) {
     s._label = { lx: best.lx, ly: best.ly, dir: best.dir };
     taken.push(best.box);
   }
+  return { taken, hitsTrack, overlap };
 }
 // Le segment [(x1,y1),(x2,y2)] touche-t-il le rectangle ?
 function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
