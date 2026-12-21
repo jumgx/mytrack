@@ -24,7 +24,8 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Donnée | Source | Licence / conditions |
 |---|---|---|
 | Tracés des GR | [Waymarked Trails](https://hiking.waymarkedtrails.org) (OpenStreetMap) | ODbL, © contributeurs OpenStreetMap |
-| Altitudes du tracé | Waymarked Trails, sinon [Open-Meteo](https://open-meteo.com) | Open-Meteo : CC BY 4.0, usage non commercial gratuit |
+| Altitudes du tracé | Waymarked Trails, sinon [Open-Meteo](https://open-meteo.com), sinon [Open-Elevation](https://open-elevation.com) si Open-Meteo refuse (429) ; altitudes gardées en cache dans le navigateur | Open-Meteo : CC BY 4.0, usage non commercial gratuit |
+| Départements traversés | Overpass (limites administratives OpenStreetMap) | ODbL |
 | Position des villes | [Nominatim](https://nominatim.org) (OpenStreetMap) | 1 requête par seconde au plus |
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
 | Villages et hébergements le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
@@ -42,7 +43,7 @@ Les crédits sont imprimés en bas de chaque affiche.
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
 - Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
-- `exemples/` : projets d'exemple, chargés à la première visite.
+- `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour la page « Exemples » (forme du tracé, km, jours).
 
 ## Héberger sur GitHub Pages
 

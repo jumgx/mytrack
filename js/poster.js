@@ -179,13 +179,6 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.translate(L.map.x, L.map.y);
   const P = frame.pts.map(p => frame.toPx(p[0], p[1]));
 
-  // régions
-  ctx.font = font(500, 19, FONTS.title); ctx.fillStyle = COLORS.regionLabel; ctx.textBaseline = "alphabetic";
-  for (const r of model.regions || []) {
-    if (!r.t || r.lat == null) continue;
-    const [x, y] = frame.toPx(...merc(r.lat, r.lon));
-    drawSpaced(ctx, r.t.toUpperCase(), x, y, 19 * 0.45, "center");
-  }
 
   // tracé
   const path = new Path2D();
@@ -200,12 +193,37 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     return { ...s, x, y };
   });
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
+  const free = placeLabels(ctx, stops, P, model);
+
+  // régions : celles trouvées automatiquement s'écartent du tracé et des noms d'étapes ;
+  // celles placées à la main restent où on les a mises
+  ctx.save();
+  ctx.font = font(500, 19, FONTS.title); ctx.fillStyle = COLORS.regionLabel; ctx.textBaseline = "alphabetic";
+  for (const r of model.regions || []) {
+    if (!r.t || r.lat == null) continue;
+    let [x, y] = frame.toPx(...merc(r.lat, r.lon));
+    const text = r.t.toUpperCase(), w = spacedWidth(ctx, text, 19 * 0.45);
+    if (r.auto) {
+      let best = null;
+      for (const dy of [0, -26, 26, -52, 52, -78, 78, -110, 110, -150, 150]) for (const dx of [0, -60, 60, -120, 120, -180, 180]) {
+        const box = [x + dx - w / 2 - 6, y + dy - 18, x + dx + w / 2 + 6, y + dy + 6];
+        let cost = Math.hypot(dx, dy) / 30;
+        if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+        if (free.hitsTrack(...box)) cost += 500;
+        if (free.taken.some(t => free.overlap(t, box))) cost += 300;
+        if (!best || cost < best.cost) best = { cost, x: x + dx, y: y + dy, box };
+      }
+      if (best.cost >= 300) continue;   // aucune place libre : mieux vaut ne pas l'afficher
+      ({ x, y } = best); free.taken.push(best.box);
+    }
+    drawSpaced(ctx, text, x, y, 19 * 0.45, "center");
+  }
+  ctx.restore();
+  ctx.font = font(600, L.marker.labelSize, FONTS.title);
   for (const s of stops) {
-    let dir = s.side === "L" ? -1 : s.side === "R" ? 1 : autoSide(ctx, s, P);
-    const lx = s.x + dir * L.marker.labelDx, ly = s.y + (s.dy || 0);
+    const { lx, ly, dir } = s._label;
     ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(s.x + dir * L.marker.r, s.y); ctx.lineTo(lx - dir * 20, ly); ctx.lineTo(lx - dir * 6, ly); ctx.stroke();
-    s._label = { lx, ly, dir };
   }
   stops.forEach((s, i) => {
     ctx.beginPath(); ctx.arc(s.x, s.y, L.marker.r, 0, Math.PI * 2);
@@ -283,21 +301,61 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z };
 }
 
-function autoSide(ctx, s, P) {
-  const w = ctx.measureText(s.name).width + L.marker.labelDx + 10;
-  const score = dir => {
-    let n = 0;
-    for (const [x, y] of P) {
-      const dx = (x - s.x) * dir;
-      if (dx > 12 && dx < w && Math.abs(y - s.y) < 14) n++;
+// Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
+// Pour chaque étape, on essaie gauche/droite, plusieurs écarts et décalages verticaux, et on garde
+// la position libre la plus proche ; le côté et le décalage choisis à la main sont respectés.
+function placeLabels(ctx, stops, P, model) {
+  const segs = [];
+  for (let i = 1; i < P.length; i++) {
+    const [x1, y1] = P[i - 1], [x2, y2] = P[i];
+    segs.push([x1, y1, x2, y2, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]);
+  }
+  const pad = 3 + L.track.halo / 2;
+  const hitsTrack = (x0, y0, x1, y1) => {
+    x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    for (const g of segs) {
+      if (g[6] < x0 || g[4] > x1 || g[7] < y0 || g[5] > y1) continue;
+      if (segRect(g[0], g[1], g[2], g[3], x0, y0, x1, y1)) return true;
     }
-    const edge = dir < 0 ? s.x - w : s.x + w;
-    if (edge < 8 || edge > L.map.w - 8) n += 1000;
-    return n;
+    return false;
   };
-  const l = score(-1), r = score(1);
-  if (l === r) return s.x > L.map.w / 2 ? 1 : -1;
-  return l < r ? -1 : 1;
+  const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]);
+  if (P.length) { const [x, y] = P[0]; taken.push([x - 240, y - 44, x + 240, y + 12]); }   // libellés du départ (large)
+  const dys = [0, -16, 16, -32, 32, -48, 48, -64, 64, -84, 84];
+  const dxs = [L.marker.labelDx, L.marker.labelDx + 30, L.marker.labelDx + 70];
+  for (const s of stops) {
+    const w = ctx.measureText(s.name).width;
+    const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
+    const dyList = s.dy ? [s.dy] : dys;
+    let best = null;
+    for (const dir of dirs) for (const dx of dxs) for (const dy of dyList) {
+      const lx = s.x + dir * dx, ly = s.y + dy;
+      const box = dir > 0 ? [lx - 4, ly - 11, lx + w + 4, ly + 11] : [lx - w - 4, ly - 11, lx + 4, ly + 11];
+      let cost = Math.abs(dy) / 16 + (dx - L.marker.labelDx) / 20 + (dir === dirs[0] ? 0 : 0.5);
+      if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+      if (hitsTrack(...box)) cost += 500;
+      if (taken.some(t => overlap(t, box))) cost += 300;
+      if (!best || cost < best.cost) best = { cost, lx, ly, dir, box };
+      if (best.cost < 0.01) break;
+    }
+    s._label = { lx: best.lx, ly: best.ly, dir: best.dir };
+    taken.push(best.box);
+  }
+  return { taken, hitsTrack, overlap };
+}
+// Le segment [(x1,y1),(x2,y2)] touche-t-il le rectangle ?
+function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
+  const inside = (x, y) => x >= rx0 && x <= rx1 && y >= ry0 && y <= ry1;
+  if (inside(x1, y1) || inside(x2, y2)) return true;
+  const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
+    if (!d) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+  };
+  return cross(x1, y1, x2, y2, rx0, ry0, rx1, ry0) || cross(x1, y1, x2, y2, rx1, ry0, rx1, ry1)
+    || cross(x1, y1, x2, y2, rx0, ry1, rx1, ry1) || cross(x1, y1, x2, y2, rx0, ry0, rx0, ry1);
 }
 
 function drawTitle(ctx, title, cx, cy) {
@@ -339,6 +397,11 @@ function drawByline(ctx, quote, y, palette) {
 
 // Pictogrammes des grandes voies : dessin au trait, arrondi, dans une boîte 120 × 96 ramenée à 46 × 36
 const ICON_DRAW = { ane: drawDonkey, coquille: drawShell, croix: drawCross };
+// Picto seul, pour l'interface (boîte de 46 × 46 px environ)
+export function drawIcon(ctx, name, x, y, color = "#111") {
+  const f = ICON_DRAW[name]; if (!f) return false;
+  ctx.save(); f(ctx, x, y, color); ctx.restore(); return true;
+}
 
 function iconPen(ctx, x, y, color) {
   ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s);
@@ -400,7 +463,9 @@ function drawProfile(ctx, model, accent) {
   const total = model.totalKm || (prof.length ? prof.at(-1)[0] : 1);
   const px = k => k / total * PW;
   if (prof.length > 1) {
-    const emax = Math.max(...prof.map(p => p[1])), emin = 0;
+    const emax = Math.max(...prof.map(p => p[1])), elo = Math.min(...prof.map(p => p[1]));
+    // base à 0 m, sauf sur les plateaux (Larzac, Aubrac…) où le relief serait écrasé
+    const emin = Math.max(0, elo - (emax - elo) * 0.8);
     const py = e => base - (e - emin) / (emax - emin || 1) * (base - ptop);
     ctx.beginPath(); ctx.moveTo(0, base);
     prof.forEach(p => ctx.lineTo(px(p[0]), py(p[1])));

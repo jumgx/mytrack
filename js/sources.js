@@ -1,7 +1,7 @@
 // Données en ligne (gratuites, sans clé) :
 //  - Waymarked Trails (OpenStreetMap) : recherche d'un GR, tracé ordonné, altitudes
 //  - Nominatim (OpenStreetMap) : position des villes d'étape
-//  - Open-Meteo : altitudes de secours (tracé importé sans altitude)
+//  - Open-Meteo, puis Open-Elevation : altitudes de secours (tracé importé sans altitude)
 
 const WMT = "https://hiking.waymarkedtrails.org/api/v1";
 const R = 6378137;
@@ -92,20 +92,66 @@ export async function fetchRouteElevation(id, route) {
   return found / route.points.length;
 }
 
-// Altitudes Open-Meteo (modèle Copernicus 90 m), par lots de 100 points
+// Altitudes de secours : Open-Meteo (modèle Copernicus 90 m), puis Open-Elevation si Open-Meteo
+// refuse (erreur 429 « trop de requêtes »). Les altitudes déjà obtenues sont gardées en cache
+// dans le navigateur ; au pire on continue sans altitudes plutôt que de bloquer l'affiche.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const EKEY = "mytrack.elev.v1";
+let ecache = null;
+const ek = p => `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
+function elevCache() {
+  if (!ecache) { try { ecache = JSON.parse(localStorage.getItem(EKEY) || "{}"); } catch { ecache = {}; } }
+  return ecache;
+}
+function saveElevCache() {
+  try {
+    const k = Object.keys(ecache);
+    if (k.length > 40000) k.slice(0, k.length - 30000).forEach(x => delete ecache[x]);
+    localStorage.setItem(EKEY, JSON.stringify(ecache));
+  } catch { /* stockage plein : tant pis pour le cache */ }
+}
+async function openMeteo(batch) {
+  const lat = batch.map(p => p[0].toFixed(5)).join(","), lon = batch.map(p => p[1].toFixed(5)).join(",");
+  for (const wait of [0, 2000, 6000]) {
+    if (wait) await sleep(wait);
+    const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
+    if (r.ok) return (await r.json()).elevation;
+    if (r.status !== 429 && r.status < 500) break;
+  }
+  throw new Error("open-meteo");
+}
+async function openElevation(batch) {
+  const r = await fetch("https://api.open-elevation.com/api/v1/lookup", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ locations: batch.map(p => ({ latitude: +p[0].toFixed(5), longitude: +p[1].toFixed(5) })) }),
+  });
+  if (!r.ok) throw new Error("open-elevation");
+  return (await r.json()).results.map(x => x.elevation);
+}
 export async function fillElevationOpenMeteo(points, onProgress) {
   const idx = points.map((p, i) => i).filter(i => points[i][2] == null);
-  // pour limiter les appels : un point sur n, puis interpolation
-  const step = Math.max(1, Math.ceil(idx.length / 2000));
+  if (!idx.length) return { ok: true };
+  // pour limiter les appels : 800 points au plus, puis interpolation (un point tous les ~300 m sur 250 km)
+  const step = Math.max(1, Math.ceil(idx.length / 800));
   const pick = idx.filter((_, j) => j % step === 0 || j === idx.length - 1);
-  for (let b = 0; b < pick.length; b += 100) {
-    const batch = pick.slice(b, b + 100);
-    const lat = batch.map(i => points[i][0].toFixed(5)).join(","), lon = batch.map(i => points[i][1].toFixed(5)).join(",");
-    const r = await getJson(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
-    batch.forEach((i, j) => { points[i][2] = r.elevation[j]; });
-    onProgress && onProgress(Math.min(b + 100, pick.length), pick.length);
+  const cache = elevCache();
+  const todo = [];
+  for (const i of pick) { const v = cache[ek(points[i])]; if (v != null) points[i][2] = v; else todo.push(i); }
+  let useMeteo = true, failed = 0;
+  for (let b = 0; b < todo.length; b += 100) {
+    const batch = todo.slice(b, b + 100), ps = batch.map(i => points[i]);
+    let el = null;
+    if (useMeteo) { try { el = await openMeteo(ps); } catch { useMeteo = false; } }
+    if (!el) { try { el = await openElevation(ps); } catch { el = null; } }
+    if (el) batch.forEach((i, j) => { if (el[j] != null) { points[i][2] = el[j]; cache[ek(points[i])] = Math.round(el[j]); } });
+    else failed += batch.length;
+    onProgress && onProgress(Math.min(b + 100, todo.length), todo.length);
   }
-  // interpolation des points restants
+  saveElevCache();
+  interpolateElevation(points);
+  return { ok: failed < todo.length * 0.5 || !todo.length };
+}
+export function interpolateElevation(points) {
   let prev = -1;
   for (let i = 0; i < points.length; i++) {
     if (points[i][2] == null) continue;
@@ -113,6 +159,10 @@ export async function fillElevationOpenMeteo(points, onProgress) {
       points[k][2] = points[prev][2] + (points[i][2] - points[prev][2]) * (k - prev) / (i - prev);
     prev = i;
   }
+  // extrémités sans valeur : on prolonge la plus proche
+  const first = points.findIndex(p => p[2] != null);
+  if (first > 0) for (let k = 0; k < first; k++) points[k][2] = points[first][2];
+  if (prev >= 0) for (let k = prev + 1; k < points.length; k++) points[k][2] = points[prev][2];
 }
 
 // --------------------------------------------------------------- villes d'étape
@@ -189,4 +239,24 @@ out center;`;
     else lodging.push([lat, lon]);
   }
   return { places, lodging };
+}
+
+// --------------------------------------------------------------- régions traversées
+// Départements (France), provinces (Espagne), sinon régions ou cantons (niveau 4 : Italie, Suisse…).
+// points : [[lat, lon], ...] échantillonnés le long du tracé. Renvoie, pour chaque point, le nom trouvé.
+export async function regionsAt(points) {
+  const q = `[out:json][timeout:40];` + points.map((p, i) =>
+    `is_in(${p[0].toFixed(5)},${p[1].toFixed(5)})->.a${i};make sep i=${i};out;area.a${i}["boundary"="administrative"]["admin_level"~"^(2|4|6)$"];out tags;`).join("");
+  const j = await overpass(q);
+  const res = points.map(() => ({}));
+  let cur = -1;
+  for (const e of j.elements || []) {
+    if (e.type === "sep") { cur = +e.tags.i; continue; }
+    if (cur < 0) continue;
+    const t = e.tags || {};
+    const name = t["name:fr"] || t.name;
+    if (t.admin_level === "2") res[cur].country = t["ISO3166-1"] || t["ISO3166-1:alpha2"] || "";
+    else res[cur]["l" + t.admin_level] = name;
+  }
+  return res.map(r => (["FR", "ES"].includes(r.country) ? r.l6 || r.l4 : r.l4 || r.l6) || null);
 }

@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, placesAlong } from "./sources.js";
+import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
@@ -33,26 +33,35 @@ export async function commonRoutes(a, b) {
 }
 
 // Tracé orienté du départ vers l'arrivée, avec altitudes
+// Départ et arrivée au même endroit (moins d'un km) : c'est une boucle
+export const isLoop = (a, b) => !!a && !!b && distKm([a.lat, a.lon], [b.lat, b.lon]) < 1;
+
 export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
   onStatus("Téléchargement du tracé…");
   const r = await fetchRoute(id);
   onStatus("Altitudes…");
   let cover = 0;
   try { cover = await fetchRouteElevation(id, r); } catch { cover = 0; }
-  if (cover < 0.9) {
+  // Waymarked couvre presque tout : on comble les trous par interpolation, sans autre appel
+  if (cover >= 0.6) interpolateElevation(r.points);
+  else {
     r.points.forEach(p => { p[2] = null; });
     await fillElevationOpenMeteo(r.points, (x, y) => onStatus(`Altitudes ${x}/${y}…`));
   }
   let pts = r.points.map(p => [+p[0].toFixed(6), +p[1].toFixed(6), p[2] == null ? null : Math.round(p[2])]);
   const ia = nearest(pts, a.lat, a.lon), ib = nearest(pts, b.lat, b.lon);
-  if (ia.i > ib.i) pts = pts.reverse();
+  if (isLoop(a, b)) {
+    // boucle : le tracé commence et finit au point le plus proche du départ
+    pts = pts.slice(ia.i).concat(pts.slice(0, ia.i));
+    if (distKm(pts[0], pts.at(-1)) > 0.05) pts.push(pts[0].slice());
+  } else if (ia.i > ib.i) pts = pts.reverse();
   return { id, name: [r.ref, r.name].filter(Boolean).join(" · "), ref: r.ref, rawName: r.name, points: pts, offStart: ia.km, offEnd: ib.km };
 }
 
 // Villages le long du tronçon parcouru, avec leur km depuis le départ
 export async function placesForTrack(points, a, b, onStatus = () => {}) {
   const ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
-  const seg = withKm(points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1));
+  const seg = withKm(isLoop(a, b) ? points : points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1));
   const sparse = [];
   let last = -Infinity;
   for (const p of seg) if (p[3] - last >= 1.5) { sparse.push(p); last = p[3]; }
@@ -97,6 +106,49 @@ export function splitStages(places, totalKm, days, endPlace) {
 }
 
 // Tout enchaîner
+// Régions traversées (départements, provinces…), placées à côté du tracé, au milieu de chaque traversée
+// a, b : départ et arrivée ({ lat, lon }) ; seul le tronçon parcouru compte
+export async function autoRegions(points, a, b) {
+  let pts = points;
+  if (a?.lat != null && b?.lat != null && !isLoop(a, b)) {
+    const ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
+    pts = points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1);
+  }
+  const t = withKm(pts.map(p => [p[0], p[1]]));
+  const total = t.at(-1)?.[3];
+  if (!total) return [];
+  // un échantillon tous les ~6 km (extrémités comprises), 40 au plus
+  const n = Math.min(40, Math.max(5, Math.round(total / 6) + 1));
+  const idx = Array.from({ length: n }, (_, k) => {
+    const km = total * k / (n - 1);
+    let i = t.findIndex(p => p[3] >= km); return i < 0 ? t.length - 1 : i;
+  });
+  const names = await regionsAt(idx.map(i => t[i]));
+  // séquences consécutives d'un même nom ; on garde la plus longue de chaque nom
+  const runs = [];
+  names.forEach((nm, k) => {
+    if (!nm) return;
+    const last = runs.at(-1);
+    if (last && last.t === nm && last.end === k - 1) last.end = k; else runs.push({ t: nm, start: k, end: k });
+  });
+  const best = new Map();
+  for (const r of runs) if (!best.has(r.t) || r.end - r.start > best.get(r.t).end - best.get(r.t).start) best.set(r.t, r);
+  // décalage perpendiculaire au tracé : 7 % de la plus grande dimension du tracé
+  const la = t.map(p => p[0]), lo = t.map(p => p[1]);
+  const c = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180);
+  const span = Math.max(Math.max(...la) - Math.min(...la), (Math.max(...lo) - Math.min(...lo)) * c);
+  const off = span * 0.07;
+  return [...best.values()].sort((x, y) => x.start - y.start).map((r, k) => {
+    const i = idx[Math.round((r.start + r.end) / 2)];
+    const a = t[Math.max(0, i - 5)], b = t[Math.min(t.length - 1, i + 5)];
+    let dx = (b[1] - a[1]) * c, dy = b[0] - a[0];
+    const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const side = k % 2 ? 1 : -1;      // un coup à gauche, un coup à droite
+    // perpendiculaire (−dy, dx) dans le plan (lon·cos, lat)
+    return { t: r.t, lat: +(t[i][0] + side * dx * off).toFixed(5), lon: +(t[i][1] + side * -dy * off / c).toFixed(5), auto: true };
+  });
+}
+
 export async function generateDraft({ from, to, startDate, endDate }, onStatus = () => {}) {
   onStatus("Localisation du départ et de l'arrivée…");
   const a = await findPlace(from), b = await findPlace(to);
