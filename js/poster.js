@@ -3,6 +3,7 @@
 // seule l'échelle change, et les tuiles de carte sont prises au zoom adapté.
 
 import { DESIGN, COLORS, FONTS, TILES, LAYOUT as L } from "./config.js";
+import { drawPicto, PICTO_IDS } from "./pictos.js";
 
 const R = 6378137, HALF = Math.PI * R;
 const merc = (lat, lon) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
@@ -528,74 +529,16 @@ function drawByline(ctx, quote, y, palette) {
   const segs = raw.split("_").map((t, i) => ({ t, it: i % 2 === 1 }));
   let w = 0;
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w + (s.t ? 0 : 0); }
-  const icon = ICON_DRAW[quote.icon];
-  const iconW = icon ? 46 + 10 : 0;
+  const icon = PICTO_IDS.includes(quote.icon);
+  const iconW = icon ? 42 + 12 : 0;
   let x = DESIGN.width / 2 - (w + iconW) / 2;
-  if (icon) { icon(ctx, x, y - 18, palette.accent); x += iconW; }
+  if (icon) { drawPicto(ctx, quote.icon, x, y - 21, 42, palette.accent); x += iconW; }
   ctx.fillStyle = COLORS.muted; ctx.textBaseline = "middle";
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
 }
 
-// Pictogrammes des grandes voies : dessin au trait, arrondi, dans une boîte 120 × 96 ramenée à 46 × 36
-const ICON_DRAW = { ane: drawDonkey, coquille: drawShell, croix: drawCross };
-// Picto seul, pour l'interface (boîte de 46 × 46 px environ)
-export function drawIcon(ctx, name, x, y, color = "#111") {
-  const f = ICON_DRAW[name]; if (!f) return false;
-  ctx.save(); f(ctx, x, y, color); ctx.restore(); return true;
-}
-
-function iconPen(ctx, x, y, color) {
-  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s);
-  ctx.strokeStyle = color; ctx.fillStyle = color;
-  ctx.lineWidth = 6.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
-}
-
-function drawDonkey(ctx, x, y, accent) {
-  // Modestine, l'ânesse de Stevenson, de profil
-  iconPen(ctx, x, y, accent);
-  const st = d => ctx.stroke(new Path2D(d));
-  st("M34 36 H76 Q86 36 86 46 V50 Q86 60 76 60 H34 Q24 60 24 50 V46 Q24 36 34 36 Z");   // corps
-  st("M78 38 L92 16");                                       // encolure
-  st("M90 12 Q98 8 106 18 L112 27 Q114 33 107 33 L99 31 Q93 28 92 20");                 // tête
-  st("M92 13 L86 -2 M97 11 L99 -4");                          // oreilles
-  st("M32 60 V86 M44 60 V86 M68 60 V86 M80 60 V86");          // pattes
-  st("M24 42 Q14 46 15 62");                                  // queue
-  ctx.restore();
-}
-
-function drawShell(ctx, x, y, accent) {
-  // coquille Saint-Jacques : éventail festonné et côtes qui partent de la charnière
-  iconPen(ctx, x, y, accent);
-  const cx = 60, cy = 50, R = 40, hinge = [60, 82], n = 7;
-  const a0 = Math.PI * 1.06, a1 = Math.PI * 1.94;
-  const pt = (a, r = R) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  const path = new Path2D();
-  path.moveTo(...hinge); path.lineTo(...pt(a0));
-  for (let i = 0; i < n; i++) {
-    const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n;
-    path.quadraticCurveTo(...pt((a + b) / 2, R + 10), ...pt(b));
-  }
-  path.closePath(); ctx.stroke(path);
-  for (let i = 1; i < n; i++) {
-    const [ex, ey] = pt(a0 + (a1 - a0) * i / n, R - 2);
-    ctx.beginPath(); ctx.moveTo(hinge[0] + (ex - hinge[0]) * 0.28, hinge[1] + (ey - hinge[1]) * 0.28); ctx.lineTo(ex, ey); ctx.stroke();
-  }
-  ctx.stroke(new Path2D("M44 78 L60 90 L76 78"));            // oreillettes
-  ctx.restore();
-}
-
-function drawCross(ctx, x, y, accent) {
-  // croix pattée des Templiers : contour de quatre bras évasés
-  iconPen(ctx, x, y, accent); ctx.translate(60, 46);
-  const p = new Path2D();
-  for (let i = 0; i < 4; i++) {
-    const r = (dx, dy) => { const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; };
-    if (i === 0) p.moveTo(...r(-6, -8)); else p.lineTo(...r(-6, -8));
-    p.lineTo(...r(-17, -42)); p.quadraticCurveTo(...r(0, -36), ...r(17, -42)); p.lineTo(...r(6, -8));
-  }
-  p.closePath(); ctx.stroke(p);
-  ctx.restore();
-}
+// Pictogrammes des chemins : disque plein + dessin en blanc (js/pictos.js), dans un carré de 46 px de maquette
+export function drawIcon(ctx, name, x, y, color = "#111") { return drawPicto(ctx, name, x, y, 46, color); }
 
 function drawProfile(ctx, model, accent) {
   const Pf = L.profile, prof = model.profile || [];

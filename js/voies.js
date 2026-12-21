@@ -57,7 +57,13 @@ export const VOIES = [
     match: /templier|hospitalier/i,
     quotes: [],
   },
+  { id: "gr20", label: "GR 20 (Corse)", icon: "corse", match: /\bGR\s*®?\s*20\b|\bcorse\b/i, quotes: [] },
+  { id: "tmb", label: "Tour du Mont-Blanc", icon: "montblanc", match: /mont[- ]blanc|\bTMB\b/i, quotes: [] },
+  { id: "gr10", label: "GR 10 (Pyrénées)", icon: "pyrenees", match: /\bGR\s*®?\s*10\b|pyr[ée]n[ée]es/i, quotes: [] },
+  { id: "gr5", label: "GR 5", icon: "france", match: /\bGR\s*®?\s*5\b/i, quotes: [] },
 ];
+// picto des chemins sans picto dédié
+export const DEFAULT_ICON = "sentier";
 
 // Citations proposées pour tous les chemins
 const anonyme = text => ({ text, author: "Anonyme", source: "Dicton de marcheurs, sans auteur connu" });
@@ -71,9 +77,14 @@ export const GENERAL_QUOTES = [
 
 export const ICONS = [
   { id: "", label: "Aucun" },
-  { id: "ane", label: "Âne (Stevenson)" },
+  { id: "sentier", label: "Sentier (tous chemins)" },
   { id: "coquille", label: "Coquille (Compostelle)" },
+  { id: "ane", label: "Âne (Stevenson)" },
   { id: "croix", label: "Croix (Templiers)" },
+  { id: "corse", label: "Corse (GR 20)" },
+  { id: "montblanc", label: "Montagnes (Mont-Blanc)" },
+  { id: "pyrenees", label: "Pyrénées (GR 10)" },
+  { id: "france", label: "France (GR 5)" },
 ];
 
 export function detectVoie(...texts) {
@@ -88,5 +99,5 @@ export function quotesFor(voie) {
 
 export function suggestedQuote(voie) {
   const q = quotesFor(voie)[0];
-  return { text: q.text, author: q.author, icon: voie?.icon || "" };
+  return { text: q.text, author: q.author, icon: voie?.icon || DEFAULT_ICON };
 }
