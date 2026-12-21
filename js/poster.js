@@ -258,6 +258,11 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     ctx.beginPath(); ctx.moveTo(s.x + dir * L.marker.r, s.y); ctx.lineTo(lx - dir * 20, ly); ctx.lineTo(lx - dir * 6, ly); ctx.stroke();
   }
   stops.forEach((s, i) => {
+    if (!s.onMap) {   // étape secondaire : simple point, sans numéro ni nom
+      ctx.beginPath(); ctx.arc(s.x, s.y, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 2.2; ctx.stroke();
+      return;
+    }
     ctx.beginPath(); ctx.arc(s.x, s.y, L.marker.r, 0, Math.PI * 2);
     ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.font = font(600, 13, FONTS.title); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -399,7 +404,7 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
     return t > 0 && t < 1 && u >= 0 && u <= 1;
   };
   const leaderCuts = (x0, y0, x1, y1) => segs.some(g => !(g[6] < Math.min(x0, x1) || g[4] > Math.max(x0, x1) || g[7] < Math.min(y0, y1) || g[5] > Math.max(y0, y1)) && cross(x0, y0, x1, y1, g[0], g[1], g[2], g[3]));
-  const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]).concat(reserved);
+  const taken = stops.map(s => { const r = s.onMap === false ? 6 : L.marker.r + 2; return [s.x - r, s.y - r, s.x + r, s.y + r]; }).concat(reserved);
   const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60;
   // départ : épingle, puis le bloc « kilomètre zéro / nom / coordonnées », posé là où il ne touche pas le tracé
   let start = null;
@@ -435,6 +440,7 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
   const norm = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
   for (const s of stops) {
     // étape posée sur le départ (boucle, ou étape 1 = ville de départ) : le nom est déjà écrit au départ
+    if (s.onMap === false) { s._label = null; continue; }
     if (P.length && Math.hypot(s.x - P[0][0], s.y - P[0][1]) < 2 * L.marker.r && (s.km < 1 || norm(s.name) === norm(model.start.name))) { s._label = null; continue; }
     const w = ctx.measureText(s.name).width;
     const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
@@ -589,11 +595,12 @@ function drawProfile(ctx, model, accent) {
     model.stops.forEach((s, i) => {
       const x = px(Math.min(s.km, total));
       const near = prof.reduce((a, b) => Math.abs(b[0] - s.km) < Math.abs(a[0] - s.km) ? b : a);
+      if (s.onMap === false) { ctx.beginPath(); ctx.arc(x, py(near[1]) - 1, 2.6, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); return; }
       marker(ctx, x, py(near[1]) - 4, i, accent);
     });
   } else {
     ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(PW, base); ctx.stroke();
-    model.stops.forEach((s, i) => marker(ctx, px(Math.min(s.km, total)), base - 2, i, accent));
+    model.stops.forEach((s, i) => s.onMap !== false && marker(ctx, px(Math.min(s.km, total)), base - 2, i, accent));
   }
   ctx.restore();
 }

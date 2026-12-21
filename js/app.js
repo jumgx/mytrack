@@ -4,7 +4,7 @@ import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARK
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
-import { buildModel, parseDate, LANGS } from "./model.js";
+import { buildModel, parseDate, LANGS, defaultOnMap, MANY_STAGES } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
@@ -400,18 +400,28 @@ function renderStages() {
   state.stages.forEach((s, i) => {
     const located = s.lat != null || s.kmTarget != null;
     const st = located ? stops[j++] : null;
+    const line = document.createElement("div"); line.className = "stage-line";
+    // case « sur la carte » : par défaut, la règle d'une étape sur cinq quand il y en a beaucoup
+    const on = typeof s.onMap === "boolean" ? s.onMap : defaultOnMap(i, state.stages.length);
+    const box = document.createElement("label"); box.className = "on-map"; box.title = "Numéro et nom sur la carte";
+    box.innerHTML = `<input type="checkbox" aria-label="Afficher ${esc(s.name || "cette étape")} sur la carte"><span>Carte</span>`;
+    box.querySelector("input").checked = on;
+    box.querySelector("input").addEventListener("change", e => { s.onMap = e.target.checked; changed(); });
     const row = document.createElement("button");
-    row.type = "button"; row.className = "stage-row" + (s.restAfter ? " rest" : "");
+    row.type = "button"; row.className = "stage-row" + (s.restAfter ? " rest" : "") + (on ? "" : " dot");
     row.setAttribute("aria-expanded", openStage === i);
     const sub = [st?.dayLabel, st?.dplus != null ? `D+ ${Math.round(st.dplus)} m` : null, located ? null : "non localisée"].filter(Boolean).join(" · ");
     row.innerHTML = `<span class="n">${i + 1}</span><span class="t"><b></b><span>${esc(sub)}</span></span><span class="km">${st ? fmtKm(st.dist) + " km" : ""}</span>`;
     row.querySelector("b").textContent = s.name || "Sans nom";
     row.addEventListener("click", () => { openStage = openStage === i ? -1 : i; renderStages(); });
-    list.appendChild(row);
+    line.append(row, box);
+    list.appendChild(line);
     if (openStage === i) list.appendChild(stageEditor(s, i, st));
   });
   const n = state.stages.length;
-  $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.` : "Ajoutez la ville d'arrivée de chaque jour.";
+  $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.`
+    + (n > MANY_STAGES ? ` Plus de ${MANY_STAGES} étapes : une sur cinq est numérotée sur la carte, les autres sont un simple point. Cochez « Carte » pour choisir.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
+    : "Ajoutez la ville d'arrivée de chaque jour.";
 }
 let stageMsg = { i: -1, t: "" };
 function stageEditor(s, i, st) {
@@ -982,7 +992,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=14")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=15")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -1002,7 +1012,7 @@ async function renderExamples() {
     if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
       const sh = card.querySelector(".shape"); sh.classList.add("photo");
       const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
-      im.src = "exemples/" + ex.image + "?v=14"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      im.src = "exemples/" + ex.image + "?v=15"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
@@ -1022,7 +1032,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=14")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=15")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

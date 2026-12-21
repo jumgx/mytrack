@@ -144,6 +144,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 #stage-list{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .stage-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:#fff;cursor:pointer}
 .stage-row:hover{background:#fafafa}
+.stage-line{display:flex;align-items:center;gap:8px}.stage-line .stage-row{flex:1;min-width:0;margin:0}
+.on-map{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;width:42px}
+.on-map input{width:20px;height:20px;accent-color:var(--trail-btn);margin:0}
+.stage-row.dot .n{border-style:dashed;border-color:var(--muted);color:var(--muted)}
 .stage-row[aria-expanded=true]{border-color:var(--blue);background:var(--trail-tint)}
 .stage-row .n{width:28px;height:28px;border-radius:14px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
 .stage-row .t{display:flex;flex-direction:column;min-width:0}

@@ -39,6 +39,11 @@ export const LANGS = {
 let T = LANGS.fr;
 const nf = n => Math.round(n).toLocaleString(T.locale, { useGrouping: true }).replace(/[\u202f.,]/g, " ");
 
+// Beaucoup d'étapes : seule une sur cinq (et la dernière) est numérotée et nommée sur la carte,
+// les autres sont un simple point. Chaque étape peut forcer son choix (stage.onMap = true / false).
+export const MANY_STAGES = 15;
+export const defaultOnMap = (k, n) => n <= MANY_STAGES || (k + 1) % 5 === 0 || k === n - 1;
+
 export function parseDate(s) {
   if (!s) return null;
   const [y, m, d] = s.split("-").map(Number);
@@ -129,10 +134,11 @@ export function buildModel(state) {
     }
     const computed = Math.max(0, km - prevKm);
     const dist = s.km !== "" && s.km != null && Number.isFinite(+String(s.km).replace(",", ".")) ? +String(s.km).replace(",", ".") : computed;
-    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0, restAfter: !!s.restAfter, prevKm });
+    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0, restAfter: !!s.restAfter, prevKm, forced: s.onMap });
     prevKm = km;
   });
 
+  stops.forEach((st, k) => { st.onMap = typeof st.forced === "boolean" ? st.forced : defaultOnMap(k, stops.length); delete st.forced; });
   if (stops[0] && stops[0].km < 1 && stops.length > 1)
     warnings.push(`L'étape 1 « ${stops[0].name} » est au point de départ (0 km). Une étape, c'est le lieu où l'on arrive le soir : supprimez-la si c'est le départ.`);
 
