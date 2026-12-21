@@ -9,14 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 
 <!-- =============================================================== 1. ACCUEIL -->
 <section class="screen" id="accueil">
   <nav class="bar">
-    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"></a>
     <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a></div>
   </nav>
   <header class="hero">
@@ -29,11 +29,11 @@
       <a class="pill ghost" href="#exemples">Voir des exemples ›</a>
     </div>
   </header>
-  <div class="posters" aria-hidden="true">
-    <div class="poster small left"><div class="map m1"><svg viewBox="0 0 100 140"><path d="M70 12 C60 30 52 34 55 52 S40 70 48 86 S62 108 58 128"/></svg></div><b>GR®20</b></div>
-    <div class="poster big"><div class="map m2"><svg viewBox="0 0 100 140"><path d="M66 10 C58 24 50 30 54 44 S44 58 50 70 S40 86 46 96 S60 110 58 126"/><g><circle cx="54" cy="44" r="3"/><circle cx="50" cy="70" r="3"/><circle cx="46" cy="96" r="3"/><circle cx="58" cy="126" r="3"/></g></svg></div><b>GR®70 : Chemin de Stevenson</b><svg class="prof" viewBox="0 0 100 18"><path d="M0 18 L0 12 L10 9 L18 11 L28 6 L36 8 L46 3 L54 7 L62 9 L72 6 L82 11 L92 9 L100 14 L100 18 Z"/></svg></div>
-    <div class="poster small right"><div class="map m3"><svg viewBox="0 0 100 140"><path d="M15 30 C30 36 40 28 52 40 S72 44 86 62"/></svg></div><b>GR®65</b></div>
-  </div>
+  <a class="posters" href="#exemples" aria-label="Voir les exemples d'affiches">
+    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=13" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
+    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=13" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
+    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=13" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
+  </a>
   <div class="steps" id="comment">
     <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
     <div class="card"><span class="num">2</span><h2>Une première version</h2><p>Le chemin, les étapes jour par jour, les villages d'arrivée, le dénivelé : tout est proposé.</p></div>
@@ -45,7 +45,7 @@
 <!-- =============================================================== EXEMPLES -->
 <section class="screen grey" id="exemples" hidden>
   <nav class="bar">
-    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"></a>
     <a class="muted" href="#infos">Créer mon affiche ›</a>
   </nav>
   <header class="hero compact">
@@ -59,7 +59,7 @@
 <!-- =============================================================== 2. LES QUATRE INFOS -->
 <section class="screen grey" id="infos" hidden>
   <nav class="bar">
-    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"></a>
     <span class="muted">Étape 1 sur 2</span>
   </nav>
   <header class="hero compact">
@@ -264,19 +264,19 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=12",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=12",
-  "./js/generate.js": "./js/generate.js?v=12",
-  "./js/gpx.js": "./js/gpx.js?v=12",
-  "./js/history.js": "./js/history.js?v=12",
-  "./js/model.js": "./js/model.js?v=12",
-  "./js/pictos.js": "./js/pictos.js?v=12",
-  "./js/poster.js": "./js/poster.js?v=12",
-  "./js/sources.js": "./js/sources.js?v=12",
-  "./js/voies.js": "./js/voies.js?v=12"
+  "./js/config.js": "./js/config.js?v=13",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=13",
+  "./js/generate.js": "./js/generate.js?v=13",
+  "./js/gpx.js": "./js/gpx.js?v=13",
+  "./js/history.js": "./js/history.js?v=13",
+  "./js/model.js": "./js/model.js?v=13",
+  "./js/pictos.js": "./js/pictos.js?v=13",
+  "./js/poster.js": "./js/poster.js?v=13",
+  "./js/sources.js": "./js/sources.js?v=13",
+  "./js/voies.js": "./js/voies.js?v=13"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=12"></script>
+<script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>

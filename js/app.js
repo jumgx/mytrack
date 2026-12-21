@@ -872,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=12")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=13")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -912,7 +912,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=12")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=13")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
