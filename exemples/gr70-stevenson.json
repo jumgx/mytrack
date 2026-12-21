@@ -29,7 +29,7 @@
     { "t": "MONT LOZÈRE", "lat": 44.42, "lon": 3.925 },
     { "t": "CÉVENNES", "lat": 44.18, "lon": 3.6 }
   ],
-  "palette": "orange",
+  "palette": "noir",
   "format": "A3",
   "output": "jpg",
   "dpi": 300

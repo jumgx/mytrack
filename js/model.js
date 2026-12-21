@@ -39,7 +39,7 @@ function nearestIndex(track, lat, lon, from = 0) {
 
 export function buildModel(state) {
   const warnings = [];
-  const pal = PALETTES[state.palette] || PALETTES.orange;
+  const pal = PALETTES[state.palette] || PALETTES.noir;
   const raw = state.route?.points || [];
   if (raw.length < 2) return { empty: true, warnings: ["Choisissez d'abord un itinéraire ou importez un GPX."] };
 
@@ -50,8 +50,12 @@ export function buildModel(state) {
   const idx = [];
   let from = i0;
   for (const s of state.stages || []) {
-    if (s.lat == null) { idx.push(null); continue; }
-    let i = nearestIndex(full, s.lat, s.lon, from);
+    if (s.lat == null && s.kmTarget == null) { idx.push(null); continue; }
+    let i;
+    if (s.lat == null) {   // étape placée à un km donné (pas de village trouvé)
+      i = from;
+      while (i < full.length - 1 && full[i][3] - full[i0][3] < s.kmTarget) i++;
+    } else i = nearestIndex(full, s.lat, s.lon, from);
     // si la ville est plus proche d'un passage antérieur, on garde quand même l'ordre des étapes
     idx.push(i); from = i;
   }
@@ -78,11 +82,12 @@ export function buildModel(state) {
     const date = s.date ? parseDate(s.date) : start ? addDays(start, dayIdx) : null;
     if (start && !s.date) dayIdx++;
     else if (s.date && start) dayIdx = Math.round((parseDate(s.date) - start) / 864e5) + 1;
+    if (s.restAfter) dayIdx++;   // jour de repos après cette étape
     let lat = s.lat, lon = s.lon, km;
     if (idx[k] != null) {
       km = full[idx[k]][3] - offsetKm;
       lat = full[idx[k]][0]; lon = full[idx[k]][1];
-      const off = distKm([s.lat, s.lon], full[idx[k]]);
+      const off = s.lat == null ? 0 : distKm([s.lat, s.lon], full[idx[k]]);
       if (off > 2) warnings.push(`« ${s.name} » est à ${off.toFixed(1).replace(".", ",")} km du tracé : vérifiez la ville choisie.`);
     } else {
       warnings.push(`« ${s.name || "étape " + (k + 1)} » n'est pas encore localisée.`);
@@ -90,13 +95,14 @@ export function buildModel(state) {
     }
     const computed = Math.max(0, km - prevKm);
     const dist = s.km !== "" && s.km != null && Number.isFinite(+String(s.km).replace(",", ".")) ? +String(s.km).replace(",", ".") : computed;
-    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0 });
+    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0, restAfter: !!s.restAfter, prevKm });
     prevKm = km;
   });
 
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
   if (!prof.length) warnings.push("Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.");
+  for (const st of stops) st.dplus = prof.length ? elevationGain(prof.filter(p => p[0] >= st.prevKm && p[0] <= st.km)) : null;
   const trackKm = track.at(-1)[3];
   const sumKm = stops.reduce((a, s) => a + s.dist, 0);
   const totalKm = stops.length ? sumKm : trackKm;
@@ -105,7 +111,7 @@ export function buildModel(state) {
   const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : "—");
   const topEle = maxElevation(track);
   const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
-  const nDays = stops.length;
+  const nDays = stops.length + stops.filter(s => s.restAfter).length;
   const stagesTxt = (ov.days || DEFAULTS.stagesLabel).replace("{n}", nDays);
 
   const startName = state.start?.name || "";
