@@ -87,7 +87,7 @@ export async function chainedRoutes(a, b) {
   const make = legs => ({
     id: legs.map(l => l.r.id).join("+"),
     ref: legs.map(l => l.r.ref).find(r => /^GR/i.test(r)) || legs[0].r.ref || "",
-    name: legs.map(l => l.r.ref || l.r.local_name || l.r.name).join(" puis "),
+    name: legs.map(l => /^GR/i.test(l.r.ref || "") ? l.r.ref : l.r.name || l.r.ref).join(" puis "),   // « CdN » → « Chemin du Nord »
     itinerary: [a.name, ...legs.slice(1).map(l => "par " + l.from.name), b.name].join(" → "),
     legs: legs.map(l => ({ id: l.r.id, ref: l.r.ref, name: l.r.name, from: { lat: l.from.lat, lon: l.from.lon, name: l.from.name }, to: { lat: l.to.lat, lon: l.to.lon, name: l.to.name } })),
   });
