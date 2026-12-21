@@ -596,7 +596,7 @@ function drawStages(ctx, model, accent) {
     lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
     y += Math.max(31 * f, 15.12 * f * Math.min(lines.length, 3)) + 2;
     ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
-    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", ",") + " km", x, y + 7.5 * f);
+    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", model.lang === "en" ? "." : ",") + " km", x, y + 7.5 * f);
   });
   ctx.restore();
 }

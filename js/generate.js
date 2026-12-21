@@ -126,8 +126,11 @@ export async function autoRegions(points, a, b) {
   const names = await regionsAt(idx.map(i => t[i]));
   // séquences consécutives d'un même nom ; on garde la plus longue de chaque nom
   const runs = [];
-  names.forEach((nm, k) => {
-    if (!nm) return;
+  const byName = new Map();
+  names.forEach(n => { if (n) byName.set(n.fr, n); });
+  names.forEach((n, k) => {
+    if (!n) return;
+    const nm = n.fr;
     const last = runs.at(-1);
     if (last && last.t === nm && last.end === k - 1) last.end = k; else runs.push({ t: nm, start: k, end: k });
   });
@@ -145,7 +148,7 @@ export async function autoRegions(points, a, b) {
     const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
     const side = k % 2 ? 1 : -1;      // un coup à gauche, un coup à droite
     // perpendiculaire (−dy, dx) dans le plan (lon·cos, lat)
-    return { t: r.t, lat: +(t[i][0] + side * dx * off).toFixed(5), lon: +(t[i][1] + side * -dy * off / c).toFixed(5), auto: true };
+    return { t: r.t, names: byName.get(r.t), lat: +(t[i][0] + side * dx * off).toFixed(5), lon: +(t[i][1] + side * -dy * off / c).toFixed(5), auto: true };
   });
 }
 

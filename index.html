@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 
@@ -103,6 +103,22 @@
   </div>
 </section>
 
+<div class="wall" id="wall" hidden role="dialog" aria-modal="true" aria-label="Aperçu au mur">
+  <div class="wall-inner">
+    <canvas id="wall-canvas"></canvas>
+    <div class="wall-bar">
+      <div class="seg small" role="radiogroup" id="wall-frame">
+        <button type="button" role="radio" data-frame="noir">Cadre noir</button>
+        <button type="button" role="radio" data-frame="bois">Bois</button>
+        <button type="button" role="radio" data-frame="blanc">Blanc</button>
+        <button type="button" role="radio" data-frame="aucun">Sans cadre</button>
+      </div>
+      <span class="muted small" id="wall-scale"></span>
+      <button type="button" class="pill primary small" id="wall-close">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
@@ -112,6 +128,10 @@
     </div>
     <div class="ed-right">
       <span class="saved" id="ed-saved">● Enregistré</span>
+      <button type="button" class="icon-b" id="btn-undo" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
+      <button type="button" class="icon-b" id="btn-redo" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
+      <button type="button" class="pill ghost-b small" id="btn-dup">Dupliquer</button>
+      <button type="button" class="pill ghost-b small" id="btn-share">Partager</button>
       <button type="button" class="pill ghost-b small" id="btn-history">Historique</button>
       <button type="button" class="pill primary small" id="btn-goto-format">Télécharger</button>
     </div>
@@ -121,6 +141,12 @@
       <div id="warnings"></div>
       <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden>Chargement de la carte…</div></div>
       <p class="muted small center" id="preview-info"></p>
+      <p class="center"><button type="button" class="pill ghost-b small" id="btn-wall">Voir au mur, à l'échelle</button></p>
+      <div class="share-box" id="share-box" hidden>
+        <p class="small">Lien de l'affiche (sans la photo, qui reste sur cet appareil) :</p>
+        <input id="share-link" readonly aria-label="Lien de partage">
+        <p class="muted small" id="share-msg"></p>
+      </div>
     </main>
     <aside class="ed-side">
       <div class="seg" role="tablist" id="tabs">
@@ -149,6 +175,7 @@
       </div>
 
       <div class="pane" data-pane="textes" hidden>
+        <label class="field">Langue de l'affiche<select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
         <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
         <label class="field">Sous-titre <small>(automatique, modifiable)</small><input id="subtitle"></label>
         <label class="field">Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
@@ -235,18 +262,18 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=5",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=5",
-  "./js/generate.js": "./js/generate.js?v=5",
-  "./js/gpx.js": "./js/gpx.js?v=5",
-  "./js/history.js": "./js/history.js?v=5",
-  "./js/model.js": "./js/model.js?v=5",
-  "./js/poster.js": "./js/poster.js?v=5",
-  "./js/sources.js": "./js/sources.js?v=5",
-  "./js/voies.js": "./js/voies.js?v=5"
+  "./js/config.js": "./js/config.js?v=6",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=6",
+  "./js/generate.js": "./js/generate.js?v=6",
+  "./js/gpx.js": "./js/gpx.js?v=6",
+  "./js/history.js": "./js/history.js?v=6",
+  "./js/model.js": "./js/model.js?v=6",
+  "./js/poster.js": "./js/poster.js?v=6",
+  "./js/sources.js": "./js/sources.js?v=6",
+  "./js/voies.js": "./js/voies.js?v=6"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>
