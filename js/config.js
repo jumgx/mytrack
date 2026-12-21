@@ -1,0 +1,79 @@
+// =====================================================================
+//  MyTrack : réglages modifiables (couleurs, polices, formats, mise en page)
+//  Toutes les positions sont en « px de maquette » sur une affiche
+//  de référence de 1123 × 1587 px (A3 portrait à 96 dpi).
+// =====================================================================
+
+export const DESIGN = { width: 1123, height: 1587, mmWidth: 297, mmHeight: 420 };
+
+// Palettes proposées dans le formulaire. « accent » colore le tracé,
+// le profil et les numéros d'étape.
+export const PALETTES = {
+  orange: { label: "Orange", accent: "#E0622A", accentDark: "#B8481A" },
+  noir:   { label: "Noir",   accent: "#141714", accentDark: "#141714" },
+  bleu:   { label: "Bleu",   accent: "#1F5D8C", accentDark: "#174669" },
+  vert:   { label: "Vert",   accent: "#2E6B3A", accentDark: "#22502B" },
+};
+
+export const COLORS = {
+  ink: "#141714",
+  muted: "#5d665c",
+  paper: "#ffffff",
+  mapBackground: "#dbe8cc",
+  mapTint: "#c6e3ae",
+  regionLabel: "rgba(47,74,44,0.42)",
+  attribution: "#9aa198",
+};
+
+export const FONTS = {
+  title: "Oswald",
+  body: "IBM Plex Sans Condensed",
+  quote: "Cormorant Garamond",
+  // Chargées par index.html (Google Fonts). Ajouter ici toute nouvelle police.
+  toLoad: [
+    "500 78px Oswald", "600 19px Oswald", "400 20px Oswald",
+    "400 15px 'IBM Plex Sans Condensed'", "500 15px 'IBM Plex Sans Condensed'", "600 15px 'IBM Plex Sans Condensed'",
+    "italic 500 25px 'Cormorant Garamond'",
+  ],
+};
+
+// Formats de sortie, en mm (portrait). « margin » : liseré blanc minimal autour
+// de l'affiche. L'affiche garde ses proportions A (297 × 420) et est centrée.
+export const FORMATS = {
+  "carte-postale": { label: "Carte postale 10 × 15 cm", w: 100, h: 150, margin: 0, dpi: 300 },
+  "A4":            { label: "A4 21 × 29,7 cm",          w: 210, h: 297, margin: 0, dpi: 300 },
+  "A3":            { label: "A3 29,7 × 42 cm",          w: 297, h: 420, margin: 0, dpi: 300 },
+  "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
+  "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 15, dpi: 200 },
+};
+
+// Fonds de carte. {z}/{x}/{y} sont remplacés. Le serveur doit autoriser CORS.
+export const TILES = {
+  base:   { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", maxZoom: 16,
+            filter: "saturate(0.6) brightness(1.02)" },
+  relief: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", maxZoom: 13,
+            filter: "contrast(1.35) brightness(1.12)", opacity: 0.85 },
+  credit: "Fond © Esri · © OpenStreetMap contributors · © CARTO",
+};
+
+// Mise en page (px de maquette)
+export const LAYOUT = {
+  map:      { x: 44, y: 44, w: 1035, h: 1040, padTop: 60, padBottom: 165, padSide: 150, fade: 185 },
+  quote:    { top: 978, side: 100, size: 25, lineHeight: 30, bySize: 11 },
+  title:    { top: 1098, size: 78 },
+  subtitle: { top: 1192, size: 15, spacing: 0.32 },
+  profile:  { x: 72, y: 1236, w: 640, h: 150, top: 34 },
+  stats:    { x: 770, y: 1238, w: 290 },
+  stages:   { x: 72, y: 1414, w: 979 },
+  attribution: { right: 72, bottom: 22, size: 8 },
+  track:    { halo: 8, width: 3.8 },
+  marker:   { r: 11, labelDx: 58, labelSize: 16.5 },
+};
+
+// Textes par défaut (modifiables dans le formulaire)
+export const DEFAULTS = {
+  title: "GR®70 : Chemin de Stevenson",
+  subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}",
+  startLabel: "Kilomètre zéro",
+  stagesLabel: "{n} jours",
+};

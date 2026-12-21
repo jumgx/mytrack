@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "route": { "source": "wmt", "id": 223039, "name": "GR 70 · Chemin de Stevenson" },
+  "start": { "name": "Le Monastier-sur-Gazeille", "lat": null, "lon": null, "label": "Kilomètre zéro", "showCoords": true },
+  "startDate": "2022-07-28",
+  "stages": [
+    { "name": "Arquejols", "lat": 44.80723, "lon": 3.8238, "side": "L" },
+    { "name": "L'Herm", "lat": 44.68485, "lon": 3.82609, "side": "L" },
+    { "name": "Laveyrune", "lat": 44.632, "lon": 3.89502, "side": "R" },
+    { "name": "Chasseradès", "lat": 44.55111, "lon": 3.81416, "side": "L" },
+    { "name": "Station du Mont-Lozère", "lat": 44.45179, "lon": 3.74789, "side": "L" },
+    { "name": "Le Pont-de-Montvert", "lat": 44.37112, "lon": 3.77825, "side": "R" },
+    { "name": "Bédouès", "lat": 44.34801, "lon": 3.65701, "side": "L", "dy": -26 },
+    { "name": "Saint-Julien-d'Arpaon", "lat": 44.29962, "lon": 3.66647, "side": "L", "dy": 10 },
+    { "name": "Saint-Germain-de-Calberte", "lat": 44.21884, "lon": 3.80928, "side": "R" },
+    { "name": "Saint-Jean-du-Gard", "lat": 44.10531, "lon": 3.88468, "side": "R" }
+  ],
+  "title": "GR®70 : Chemin de Stevenson",
+  "subtitle": "{km} km à pied · {depart} → {arrivee}",
+  "participants": "Prénom & Prénom",
+  "quote": {
+    "text": "For my part, I travel not to go anywhere, but to go.\nI travel for travel’s sake. The great affair is to move.",
+    "author": "Robert Louis Stevenson · _Travels with a Donkey in the Cévennes_ · 1879",
+    "icon": "ane"
+  },
+  "regions": [
+    { "t": "VELAY", "lat": 44.85, "lon": 4.135 },
+    { "t": "GÉVAUDAN", "lat": 44.64, "lon": 3.56 },
+    { "t": "MONT LOZÈRE", "lat": 44.42, "lon": 3.925 },
+    { "t": "CÉVENNES", "lat": 44.18, "lon": 3.6 }
+  ],
+  "palette": "orange",
+  "format": "A3",
+  "output": "jpg",
+  "dpi": 300
+}
