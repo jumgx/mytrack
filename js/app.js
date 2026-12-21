@@ -548,6 +548,8 @@ async function applyProject(p) {
   state = Object.assign(blank(), p);
   for (const k of ["start", "quote", "overrides", "map", "input"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
+  // projets d'avant le passage au noir : l'orange était la couleur par défaut, pas un choix
+  if (!(p.version >= 2)) { if (!p.palette || p.palette === "orange") state.palette = "noir"; state.version = 2; }
   if (state.route && !state.route.points?.length && state.route.id) {
     $("preview-info").textContent = "Téléchargement du tracé…";
     const a = state.start.lat != null ? state.start : null;
