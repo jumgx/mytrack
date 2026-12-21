@@ -68,9 +68,11 @@ export async function fetchRoute(id) {
   };
 }
 
-// Altitudes Waymarked (échantillons tous les ~50 m), rapprochées du tracé
-export async function fetchRouteElevation(id, route) {
-  const e = await getJson(`${WMT}/details/relation/${id}/way-elevation`);
+// Altitudes Waymarked (échantillons tous les ~50 m), rapprochées du tracé.
+// `pre` : réponse déjà demandée (téléchargée en même temps que le tracé, pour gagner du temps)
+export const fetchElevationRaw = id => getJson(`${WMT}/details/relation/${id}/way-elevation`);
+export async function fetchRouteElevation(id, route, pre) {
+  const e = await (pre || fetchElevationRaw(id));
   const samples = [];
   for (const seg of Object.values(e.segments || {})) for (const s of seg.elevation || []) samples.push(s);
   if (!samples.length) throw new Error("Pas d'altitudes");
@@ -179,6 +181,32 @@ export async function geocode(name, bbox) {
   if (bbox) url += `&viewbox=${bbox[1]},${bbox[2]},${bbox[3]},${bbox[0]}&bounded=1`;
   const res = (await getJson(url)).map(r => ({ name: r.name || r.display_name, display: r.display_name, lat: +r.lat, lon: +r.lon, type: r.type }));
   geoCache.set(k, res);
+  return res;
+}
+
+// --------------------------------------------------------------- suggestions pendant la saisie
+// Photon (komoot, données OpenStreetMap) est fait pour la saisie semi-automatique ; Nominatim l'interdit
+// dans ses règles d'usage. Recherche limitée aux lieux habités (place=*), priorité à la France.
+const KEEP = ["city", "town", "village", "hamlet", "locality", "isolated_dwelling", "municipality", "suburb", "neighbourhood", "quarter"];
+const suggCache = new Map();
+export async function suggestPlaces(q, signal) {
+  q = q.trim();
+  if (suggCache.has(q)) return suggCache.get(q);
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=20&osm_tag=place&lat=46.6&lon=2.4&location_bias_scale=0.3`;
+  const r = await fetch(url, { signal });
+  if (!r.ok) throw new Error(`Suggestions indisponibles (${r.status})`);
+  const j = await r.json();
+  const seen = new Set(), out = [];
+  for (const f of j.features || []) {
+    const p = f.properties || {};
+    if (!p.name || (p.osm_value && !KEEP.includes(p.osm_value))) continue;
+    const where = [p.county || p.city, p.state, p.country].filter((v, i, a) => v && v !== p.name && a.indexOf(v) === i).join(", ");
+    const key = p.name + "|" + where;
+    if (seen.has(key)) continue; seen.add(key);
+    out.push({ name: p.name, where, type: p.osm_value || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
+  }
+  const res = out.slice(0, 7);   // ordre de Photon (pertinence), déjà bon pour les communes
+  suggCache.set(q, res);
   return res;
 }
 
