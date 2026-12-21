@@ -173,7 +173,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .stage-edit .field{margin-bottom:10px}
 .stage-edit .field input,.stage-edit .field select{height:44px;font-size:16px}
 .stage-edit .buttons{margin:0 0 10px}
-.stage-edit .three-f{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.stage-edit .three-f{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:end}
 .seg-s{display:inline-grid;grid-template-columns:repeat(3,auto);background:#e3e3e8;border-radius:8px;padding:2px}
 .seg-s button{border:0;background:transparent;border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}
 .seg-s button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -295,3 +295,7 @@ html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
 #gen-wait .walker{width:120px;height:120px}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#gen-wait:not([hidden]),#preview-busy{animation:none}}
+/* jour 0 : la ville de départ en tête de la liste des étapes */
+.stage-row.start{cursor:default;background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}
+.stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
+.stage-edit .e-other{margin:-4px 0 4px;font-size:14px}.stage-edit .e-other summary{cursor:pointer;color:var(--trail-text)}
