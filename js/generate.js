@@ -164,6 +164,9 @@ export async function autoRegions(points, a, b) {
   if (specific.length) list = specific;
   list = list.sort((x, y) => y.ks.length - x.ks.length).slice(0, 6);
   let best = list.map(o => ({ t: o.names.fr, names: o.names, start: o.ks[0], end: o.ks.at(-1), mid: o.ks[Math.floor(o.ks.length / 2)] }));
+  // régions naturelles trop rares sur ce tracé (moins de la moitié des points) : les départements décrivent mieux le chemin
+  const covered = found.filter(f => f.natural.length).length;
+  if (covered < n * 0.5) best = [];
   if (!best.length) {
     // aucune région naturelle connue d'OpenStreetMap ici : départements (ou provinces, cantons…)
     const runs = [];

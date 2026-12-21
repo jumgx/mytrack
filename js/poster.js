@@ -355,6 +355,13 @@ function placeLabels(ctx, stops, P, model) {
     return false;
   };
   const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  // le trait qui relie un rond à son nom ne doit pas couper le tracé
+  const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t > 0 && t < 1 && u >= 0 && u <= 1;
+  };
+  const leaderCuts = (x0, y0, x1, y1) => segs.some(g => !(g[6] < Math.min(x0, x1) || g[4] > Math.max(x0, x1) || g[7] < Math.min(y0, y1) || g[5] > Math.max(y0, y1)) && cross(x0, y0, x1, y1, g[0], g[1], g[2], g[3]));
   const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]);
   const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60;
   // départ : épingle, puis le bloc « kilomètre zéro / nom / coordonnées », posé là où il ne touche pas le tracé
@@ -403,6 +410,8 @@ function placeLabels(ctx, stops, P, model) {
       if (edge(box)) cost += 1000;
       if (hitsTrack(...box)) cost += 500;
       if (taken.some(t => overlap(t, box))) cost += 300;
+      // trait du rond (bord droit ou gauche) jusqu'au nom
+      if (leaderCuts(s.x + dir * (L.marker.r + 3), s.y, lx - dir * 20, ly) || leaderCuts(lx - dir * 20, ly, lx - dir * 6, ly)) cost += 60;
       if (!best || cost < best.cost) best = { cost, lx, ly, dir, box };
       if (best.cost < 0.01) break;
     }
