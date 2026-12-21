@@ -1002,7 +1002,7 @@ async function renderExamples() {
     if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
       const sh = card.querySelector(".shape"); sh.classList.add("photo");
       const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
-      im.src = "exemples/" + ex.image + "?v=11"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      im.src = "exemples/" + ex.image + "?v=14"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
