@@ -411,7 +411,9 @@ function placeLabels(ctx, stops, P, model) {
       if (hitsTrack(...box)) cost += 500;
       if (taken.some(t => overlap(t, box))) cost += 300;
       // trait du rond (bord droit ou gauche) jusqu'au nom
-      if (leaderCuts(s.x + dir * (L.marker.r + 3), s.y, lx - dir * 20, ly) || leaderCuts(lx - dir * 20, ly, lx - dir * 6, ly)) cost += 60;
+      const x0 = s.x + dir * (L.marker.r + 3), x1 = lx - dir * 20;
+      if (leaderCuts(x0, s.y, x1, ly) || leaderCuts(x1, ly, lx - dir * 6, ly)) cost += 60;
+      if (taken.some(t => segRect(x0, s.y, x1, ly, ...t))) cost += 80;   // ni sur un autre nom ou rond
       if (!best || cost < best.cost) best = { cost, lx, ly, dir, box };
       if (best.cost < 0.01) break;
     }
