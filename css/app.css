@@ -125,8 +125,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .canvas-wrap{position:relative;background:#fff;box-shadow:0 14px 36px rgba(0,0,0,.14);width:min(100%,520px)}
 #preview{display:block;width:100%;height:auto}
 #preview.placing{cursor:crosshair}
-#preview-busy{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(255,255,255,.96);padding:18px 22px;border-radius:20px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:220px}
-#preview-busy[hidden]{display:none}#preview-busy .walker{width:64px;height:64px}#preview-busy .wait-msg{font-weight:600}#preview-busy .wait-step{font-size:12px;color:var(--muted)}
+#preview-busy{position:absolute;inset:0;background:rgba(31,132,67,.82);backdrop-filter:blur(2px);color:#fff;padding:18px 22px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;animation:fadein .25s ease .35s both}
+#preview-busy[hidden]{display:none}#preview-busy .walker{width:64px;height:64px}#preview-busy .wait-msg{font-weight:600}#preview-busy .wait-step{font-size:12px;color:rgba(255,255,255,.85)}
 /* attente : logo animé (le sentier se dessine, les étapes s'allument tour à tour) */
 .wait{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 0}
 .wait[hidden]{display:none}
@@ -287,3 +287,11 @@ html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
 .minimap p{margin:0}
 .gpx-alt{margin:0}.gpx-alt .link{color:var(--trail-text);cursor:pointer;text-decoration:underline}
 @media (max-width:759px){.minimap.empty{display:none}}
+/* temps de chargement : voile vert transparent, logo animé sur un disque blanc (Julie, 21/12) */
+#gen-wait:not([hidden]){position:fixed;inset:0;z-index:50;justify-content:center;gap:8px;padding:24px;background:rgba(31,132,67,.86);backdrop-filter:blur(3px);color:#fff;animation:fadein .25s ease both}
+#gen-wait .wait-step{color:rgba(255,255,255,.85)}
+#gen-wait .wait-msg{font-size:22px}
+#gen-wait .walker,#preview-busy .walker{background:#fff;border-radius:50%;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#gen-wait .walker{width:120px;height:120px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#gen-wait:not([hidden]),#preview-busy{animation:none}}

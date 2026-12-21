@@ -39,10 +39,36 @@ export const LANGS = {
 let T = LANGS.fr;
 const nf = n => Math.round(n).toLocaleString(T.locale, { useGrouping: true }).replace(/[\u202f.,]/g, " ");
 
-// Beaucoup d'étapes : seule une sur cinq (et la dernière) est numérotée et nommée sur la carte,
-// les autres sont un simple point. Chaque étape peut forcer son choix (stage.onMap = true / false).
-export const MANY_STAGES = 15;
-export const defaultOnMap = (k, n) => n <= MANY_STAGES || (k + 1) % 5 === 0 || k === n - 1;
+// Beaucoup d'étapes : on n'en nomme que quelques-unes, pour que la frise du bas reste lisible
+// (11 colonnes tiennent en taille normale ; 12 au plus, 8 sur une carte postale).
+// Choix vérifiable, sans jugement : le parcours est coupé en tronçons de même longueur et, dans chacun,
+// on garde le plus gros lieu d'après OpenStreetMap (ville > bourg > village > hameau, puis population,
+// puis fiche Wikidata) ; l'arrivée est toujours nommée. Les autres étapes sont un simple point.
+// Chaque étape peut forcer son choix (stage.onMap = true / false, case « Carte »).
+export const maxNamed = format => format === "carte-postale" ? 8 : 12;
+export const MANY_STAGES = 12;
+const TYPE_RANK = { city: 4, town: 3, village: 2, hamlet: 1 };
+export const placeScore = s => s.lat == null ? -1 : (TYPE_RANK[s.type] || 0) * 10 + Math.log10((+s.pop || 0) + 1) + (s.wd ? 1 : 0);
+export function pickNamed(stops, max) {
+  const n = stops.length, keep = new Set();
+  if (n <= max) { stops.forEach((_, k) => keep.add(k)); return keep; }
+  keep.add(n - 1);
+  const end = stops[n - 1].km ?? n - 1, w = end / (max - 1);
+  const pos = (s, k) => s.km ?? k;
+  let last = -Infinity;   // au moins un demi-tronçon entre deux noms, et avant l'arrivée
+  for (let j = 0; j < max - 1; j++) {
+    let best = -1, bs = -Infinity;
+    stops.forEach((s, k) => {
+      if (k === n - 1) return;
+      const x = pos(s, k);
+      if (x < j * w || x >= (j + 1) * w || x - last < w / 2 || end - x < w / 2) return;
+      const sc = s.score - Math.abs(x - (j + 0.5) * w) / w;   // à égalité, le plus proche du milieu du tronçon
+      if (sc > bs) { bs = sc; best = k; }
+    });
+    if (best >= 0) { keep.add(best); last = pos(stops[best], best); }
+  }
+  return keep;
+}
 
 export function parseDate(s) {
   if (!s) return null;
@@ -134,11 +160,12 @@ export function buildModel(state) {
     }
     const computed = Math.max(0, km - prevKm);
     const dist = s.km !== "" && s.km != null && Number.isFinite(+String(s.km).replace(",", ".")) ? +String(s.km).replace(",", ".") : computed;
-    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0, restAfter: !!s.restAfter, prevKm, forced: s.onMap });
+    stops.push({ name: s.name, lat, lon, km, dist, computed, dayLabel: date ? dayLabel(date) : "", date, side: s.side || "auto", dy: +s.dy || 0, restAfter: !!s.restAfter, prevKm, forced: s.onMap, score: placeScore(s) });
     prevKm = km;
   });
 
-  stops.forEach((st, k) => { st.onMap = typeof st.forced === "boolean" ? st.forced : defaultOnMap(k, stops.length); delete st.forced; });
+  const named = pickNamed(stops, maxNamed(state.format));
+  stops.forEach((st, k) => { st.onMap = typeof st.forced === "boolean" ? st.forced : named.has(k); delete st.forced; delete st.score; });
   if (stops[0] && stops[0].km < 1 && stops.length > 1)
     warnings.push(`L'étape 1 « ${stops[0].name} » est au point de départ (0 km). Une étape, c'est le lieu où l'on arrive le soir : supprimez-la si c'est le départ.`);
 

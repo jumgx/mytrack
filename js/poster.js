@@ -553,8 +553,9 @@ function drawTitle(ctx, title, cx, cy, icon, color) {
   // pictogramme du chemin devant le titre
   total += iconW;
   // réduit le titre s'il dépasse la largeur
-  const maxW = DESIGN.width - 80, s = Math.min(1, maxW / total);
-  if (s < 0.75) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
+  // au-delà de ~80 % de la largeur, le titre rétrécit : il reste une ligne aérée (Julie, 21/12)
+  const maxW = (DESIGN.width - 80) * 0.8, s = Math.min(1, maxW / total);
+  if (s < 0.6) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
   let x = -total / 2;
   if (hasIcon) { drawPicto(ctx, icon, x, -iconS / 2 - size * 0.04, iconS, color); x += iconW; }
@@ -636,14 +637,18 @@ function drawStats(ctx, model) {
 }
 
 function drawStages(ctx, model, accent) {
-  const S = L.stages, n = model.stops.length;
+  const S = L.stages;
+  // beaucoup d'étapes : la frise ne montre que les étapes nommées, avec leur kilomètre depuis le départ
+  const some = model.stops.some(s => s.onMap === false);
+  const shown = model.stops.map((s, i) => ({ s, i })).filter(o => !some || o.s.onMap !== false);
+  const n = shown.length;
   if (!n) return;
   ctx.save(); ctx.translate(S.x, S.y);
   ctx.fillStyle = COLORS.ink; ctx.fillRect(0, -0.75, S.w, 1.5);
   const colW = S.w / n, f = Math.min(1, 11 / n);   // au-delà de 11 étapes, le texte rétrécit
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  model.stops.forEach((s, i) => {
-    const x = i * colW; let y = 9;
+  shown.forEach(({ s, i }, c) => {
+    const x = c * colW; let y = 9;
     ctx.font = font(600, 19 * Math.max(f, 0.7), FONTS.title); ctx.fillStyle = accent;
     ctx.fillText(String(i + 1).padStart(2, "0"), x, y + 9.5); y += 19 + 3;
     ctx.font = font(400, 10.5 * f, FONTS.body); ctx.fillStyle = COLORS.muted;
@@ -654,7 +659,9 @@ function drawStages(ctx, model, accent) {
     lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
     y += Math.max(31 * f, 15.12 * f * Math.min(lines.length, 3)) + 2;
     ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
-    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", model.lang === "en" ? "." : ",") + " km", x, y + 7.5 * f);
+    const dec = model.lang === "en" ? "." : ",";
+    if (some) ctx.fillText("km " + Math.round(s.km).toLocaleString("fr-FR").replace(/\u202f/g, " "), x, y + 7.5 * f);
+    else if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", dec) + " km", x, y + 7.5 * f);
   });
   ctx.restore();
 }

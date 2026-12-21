@@ -4,7 +4,7 @@ import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARK
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
-import { buildModel, parseDate, LANGS, defaultOnMap, MANY_STAGES } from "./model.js";
+import { buildModel, parseDate, LANGS, maxNamed } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
@@ -241,6 +241,7 @@ async function generate(ev) {
   if (!days || days < 1) return st("Le dernier jour doit être après le premier.", true);
   const btn = $("btn-generate"); btn.disabled = true;
   const wait = $("gen-wait"), step = wait.querySelector(".wait-step");
+  if (wait.parentElement !== document.body) document.body.appendChild(wait);   // voile sur toute la page
   waiting(wait, true); btn.hidden = true;
   prepStatus = t => { step.textContent = t; };
   try {
@@ -254,7 +255,8 @@ async function generate(ev) {
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank();
-    Object.assign(state, { palette: keep.palette, mono: keep.mono, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
+    // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format et les participants
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     state.places = places;
@@ -336,7 +338,7 @@ async function importGpx(files) {
       pts.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
     }
     const keep = state; state = blank();
-    Object.assign(state, { palette: keep.palette, format: keep.format, output: keep.output, dpi: keep.dpi });
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi });
     state.route = { source: "gpx", name: parsed.map(p => p.name).filter(Boolean)[0] || files[0].name, points: pts };
     state.start = { ...state.start, name: $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
     state.startDate = $("in-start").value;
@@ -478,8 +480,8 @@ function renderStages() {
     const located = s.lat != null || s.kmTarget != null;
     const st = located ? stops[j++] : null;
     const line = document.createElement("div"); line.className = "stage-line";
-    // case « sur la carte » : par défaut, la règle d'une étape sur cinq quand il y en a beaucoup
-    const on = typeof s.onMap === "boolean" ? s.onMap : defaultOnMap(i, state.stages.length);
+    // case « sur la carte » : par défaut, le choix fait par le modèle (quelques grandes villes quand il y a beaucoup d'étapes)
+    const on = typeof s.onMap === "boolean" ? s.onMap : st ? st.onMap !== false : true;
     const box = document.createElement("label"); box.className = "on-map"; box.title = "Numéro et nom sur la carte";
     box.innerHTML = `<input type="checkbox" aria-label="Afficher ${esc(s.name || "cette étape")} sur la carte"><span>Carte</span>`;
     box.querySelector("input").checked = on;
@@ -497,7 +499,7 @@ function renderStages() {
   });
   const n = state.stages.length;
   $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.`
-    + (n > MANY_STAGES ? ` Plus de ${MANY_STAGES} étapes : une sur cinq est numérotée sur la carte, les autres sont un simple point. Cochez « Carte » pour choisir.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
+    + (n > maxNamed(state.format) ? ` Pour rester lisible, seules ${maxNamed(state.format)} étapes sont nommées : la plus grande ville de chaque tronçon (d'après OpenStreetMap) et l'arrivée. Les autres sont un simple point. Cochez « Carte » pour choisir les vôtres.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
     : "Ajoutez la ville d'arrivée de chaque jour.";
 }
 let stageMsg = { i: -1, t: "" };
@@ -714,7 +716,7 @@ async function shareLink() {
   }
   return location.origin + location.pathname + "#p=" + await pack(c);
 }
-// Partager : l'aperçu basse définition (avec le filigrane) et une invitation à créer sa propre affiche
+// Partager : l'aperçu basse définition (filigrane si WATERMARK) et une invitation à créer sa propre affiche
 const SITE = () => location.origin + location.pathname;
 async function onShare() {
   const box = $("share-box"), msg = $("share-msg");
@@ -923,7 +925,7 @@ async function renderPreview() {
     const info = await renderPoster(off, model, page, { onProgress: (a, b) => { busy.querySelector(".wait-step").textContent = `Morceaux de carte : ${a}/${b}`; } });
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
-    await watermark(c);
+    if (WATERMARK) await watermark(c);
     lastPage = page;
     renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
@@ -932,6 +934,9 @@ async function renderPreview() {
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
+// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
+// Passer à true pour le remettre.
+const WATERMARK = false;
 async function watermark(c) {
   const logo = await loadLogo(); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;

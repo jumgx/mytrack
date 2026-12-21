@@ -199,10 +199,10 @@ export function splitStages(places, totalKm, days, endPlace) {
       const s = Math.abs(p.km - target) / avg + (p.type === "hamlet" ? 0.25 : 0) + (p.lodging ? 0 : 0.35) + p.off / 4;
       if (s < bs) { bs = s; best = p; }
     }
-    if (best) { stages.push({ name: best.name, lat: best.lat, lon: best.lon, auto: true }); prev = best.km; }
+    if (best) { stages.push({ name: best.name, lat: best.lat, lon: best.lon, auto: true, type: best.type, pop: best.pop || 0, wd: best.wd || 0 }); prev = best.km; }
     else { stages.push({ name: `Km ${Math.round(target)}`, lat: null, lon: null, kmTarget: target, auto: true }); prev = target; }
   }
-  stages.push({ name: endPlace.name, lat: endPlace.lat, lon: endPlace.lon, auto: true });
+  stages.push({ name: endPlace.name, lat: endPlace.lat, lon: endPlace.lon, auto: true, type: endPlace.type || "city" });
   return stages;
 }
 

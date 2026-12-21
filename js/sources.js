@@ -263,7 +263,7 @@ out center;`;
   for (const e of j.elements || []) {
     const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
     if (lat == null) continue;
-    if (e.tags?.place) places.push({ name: e.tags.name, type: e.tags.place, lat, lon });
+    if (e.tags?.place) places.push({ name: e.tags.name, type: e.tags.place, lat, lon, pop: +e.tags.population || 0, wd: e.tags.wikidata ? 1 : 0 });
     else lodging.push([lat, lon]);
   }
   return { places, lodging };
