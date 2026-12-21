@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MyTrack · votre itinérance en une affiche</title>
+<title>MY TRACK Editions · votre itinérance en une affiche</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f5f1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=9">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=10">
 </head>
 <body>
 
 <!-- =============================================================== 1. ACCUEIL -->
 <section class="screen" id="accueil">
   <nav class="bar">
-    <a class="brand" href="#accueil">MyTrack</a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
     <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a></div>
   </nav>
   <header class="hero">
     <p class="eyebrow">Pour les marcheurs au long cours</p>
     <h1>Votre itinérance,<br>en une affiche.</h1>
-    <p class="lead">Donnez vos dates et vos points de départ et d'arrivée. MyTrack retrouve le chemin, découpe les étapes et compose l'affiche. Vous n'avez plus qu'à l'ajuster.</p>
+    <p class="lead">Donnez vos dates et vos points de départ et d'arrivée. MY TRACK Editions retrouve le chemin, découpe les étapes et compose l'affiche. Vous n'avez plus qu'à l'ajuster.</p>
     <div class="cta">
       <a class="pill primary" href="#infos">Créer mon affiche</a>
       <a class="pill ghost" href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a>
@@ -43,12 +45,12 @@
 <!-- =============================================================== EXEMPLES -->
 <section class="screen grey" id="exemples" hidden>
   <nav class="bar">
-    <a class="brand" href="#accueil">MyTrack</a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
     <a class="muted" href="#infos">Créer mon affiche ›</a>
   </nav>
   <header class="hero compact">
-    <h1>Quatre chemins, quatre affiches.</h1>
-    <p class="lead">Ouvrez un exemple pour voir ce que MyTrack propose, puis modifiez-le à votre guise.</p>
+    <h1>Cinq chemins, cinq affiches.</h1>
+    <p class="lead">Ouvrez un exemple pour voir ce que MY TRACK Editions propose, puis modifiez-le à votre guise.</p>
   </header>
   <div class="examples" id="examples-list"></div>
   <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.</p>
@@ -57,7 +59,7 @@
 <!-- =============================================================== 2. LES QUATRE INFOS -->
 <section class="screen grey" id="infos" hidden>
   <nav class="bar">
-    <a class="brand" href="#accueil">MyTrack</a>
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="137" height="40"></a>
     <span class="muted">Étape 1 sur 2</span>
   </nav>
   <header class="hero compact">
@@ -262,19 +264,19 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=9",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=9",
-  "./js/generate.js": "./js/generate.js?v=9",
-  "./js/gpx.js": "./js/gpx.js?v=9",
-  "./js/history.js": "./js/history.js?v=9",
-  "./js/model.js": "./js/model.js?v=9",
-  "./js/pictos.js": "./js/pictos.js?v=9",
-  "./js/poster.js": "./js/poster.js?v=9",
-  "./js/sources.js": "./js/sources.js?v=9",
-  "./js/voies.js": "./js/voies.js?v=9"
+  "./js/config.js": "./js/config.js?v=10",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=10",
+  "./js/generate.js": "./js/generate.js?v=10",
+  "./js/gpx.js": "./js/gpx.js?v=10",
+  "./js/history.js": "./js/history.js?v=10",
+  "./js/model.js": "./js/model.js?v=10",
+  "./js/pictos.js": "./js/pictos.js?v=10",
+  "./js/poster.js": "./js/poster.js?v=10",
+  "./js/sources.js": "./js/sources.js?v=10",
+  "./js/voies.js": "./js/voies.js?v=10"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

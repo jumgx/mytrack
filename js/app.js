@@ -549,7 +549,7 @@ async function onShare() {
     const url = await shareLink();
     box.hidden = false; $("share-link").value = url; $("share-link").select();
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      try { await navigator.share({ title: state.title || "MyTrack", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
+      try { await navigator.share({ title: state.title || "MY TRACK Editions", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
     }
     try { await navigator.clipboard.writeText(url); msg.textContent = "Lien copié. Celui qui l'ouvre retrouve l'affiche et peut la télécharger dans le format de son choix."; }
     catch { msg.textContent = "Copiez le lien ci-dessus."; }
@@ -802,7 +802,7 @@ async function exportHD() {
       // Les bords de l'affiche sont blancs : le fond perdu blanc prolonge exactement l'image.
       const o = state.bleed ? BLEED_MM + MARKS_MM : 0;
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w + 2 * o, f.h + 2 * o], compress: true });
-      pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MyTrack" });
+      pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MY TRACK Editions" });
       pdf.addImage(jpg, "JPEG", o, o, f.w, f.h, undefined, "NONE");
       if (state.bleed) {
         // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
@@ -872,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=9")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=10")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -882,7 +882,7 @@ async function renderExamples() {
     const d = ex.shape.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     card.innerHTML = `<div class="shape"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path></path><circle r="2.6"></circle></svg></div>
       <div class="head"><canvas width="68" height="68" aria-hidden="true"></canvas><h2></h2></div>
-      <p class="where"></p><p class="who"></p>
+      <p class="where"></p><p class="who"></p><p class="look"><span class="dot"></span><span></span></p>
       <button type="button" class="pill primary small">Ouvrir cet exemple</button>`;
     card.querySelector("path").setAttribute("d", d);
     const xs = ex.shape.map(p => p[0]), ys = ex.shape.map(p => p[1]);
@@ -892,9 +892,12 @@ async function renderExamples() {
     card.querySelector("h2").textContent = ex.title;
     card.querySelector(".where").textContent = (ex.loop ? `Boucle au départ ${deFr(ex.from)}` : `${ex.from} → ${ex.to}`) + ` · ${ex.km} km · ${ex.days} jours`;
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
+    const pal = PALETTES[ex.palette] || PALETTES.noir;
+    card.style.setProperty("--ex", pal.accent);
+    card.querySelector(".look span:last-child").textContent = `Tracé ${pal.label.toLowerCase()} · ${(FORMATS[ex.format] || FORMATS.A3).label}`;
     const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
     cx.scale(1.4, 1.4);
-    if (!drawIcon(cx, ex.icon, 1, 1)) cv.hidden = true;
+    if (!drawIcon(cx, ex.icon, 1, 1, pal.accent)) cv.hidden = true;
     card.querySelector("button").addEventListener("click", e => openExample(ex, e.currentTarget));
     box.appendChild(card);
   }
@@ -902,7 +905,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=9")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=10")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

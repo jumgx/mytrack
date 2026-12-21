@@ -13,6 +13,7 @@ export const PALETTES = {
   orange: { label: "Orange", accent: "#E0622A", accentDark: "#B8481A" },
   bleu:   { label: "Bleu",   accent: "#1F5D8C", accentDark: "#174669" },
   vert:   { label: "Vert",   accent: "#2E6B3A", accentDark: "#22502B" },
+  bordeaux: { label: "Bordeaux", accent: "#7E2433", accentDark: "#5E1A26" },
 };
 
 export const COLORS = {
