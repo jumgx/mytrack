@@ -3,7 +3,7 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM, paletteFor } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
-import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
+import { isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, defaultOnMap, MANY_STAGES } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
@@ -99,17 +99,21 @@ function detectRoute() {
   const key = from + pk($("in-from")) + "|" + to + pk($("in-to"));
   if (detect.key === key && detecting) return detecting;
   detect = { a: null, b: null, routes: [], key };
-  $("found-name").textContent = "Recherche…"; $("found-sub").textContent = `${from} → ${to}`;
+  $("found-name").textContent = "On cherche votre chemin…"; $("found-sub").textContent = `${from} → ${to}`;
   $("found-choice").hidden = true; $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays();
+  const foundBox = document.querySelector("#form-infos .found"); foundBox.classList.add("busy");
   detecting = (async () => {
     try {
       const a = await findPlace(from, $("in-from")._pick), b = await findPlace(to, $("in-to")._pick);
-      const routes = await commonRoutes(a, b);
+      let routes = await commonRoutes(a, b);
+      // aucun chemin direct : on essaie d'en enchaîner deux (ex. GR 65 puis Camino Francés à Saint-Jean-Pied-de-Port)
+      if (!routes.length) { $("found-name").textContent = "On cherche un carrefour…"; routes = await chainedRoutes(a, b); }
       if (detect.key !== key) return;
       Object.assign(detect, { a, b, routes });
       if (!routes.length) {
-        $("found-name").textContent = "Aucun chemin balisé commun";
-        $("found-sub").textContent = "Vérifiez les noms, ou importez vos GPX";
+        const abroad = !inFrance(a) || !inFrance(b);
+        $("found-name").textContent = abroad ? NOT_YET.title : "Aucun chemin balisé commun";
+        $("found-sub").textContent = abroad ? NOT_YET.sub : "Vérifiez les noms, ou importez vos GPX";
         return;
       }
       showFound(routes[0]);
@@ -123,10 +127,16 @@ function detectRoute() {
       if (detect.key !== key) return;
       detect.key = ""; detecting = null;
       $("found-name").textContent = "—"; $("found-sub").textContent = e.message;
-    }
+    } finally { if (detect.key === key || !detect.key) foundBox.classList.remove("busy"); }
   })();
   return detecting;
 }
+// Hors de France, seules les grandes voies vers Compostelle sont connues pour l'instant
+const NOT_YET = {
+  title: "Cette voie n'est pas encore référencée… mais c'est pour bientôt !",
+  sub: "Nos baliseurs ont lacé leurs chaussures et sont partis la reconnaître, crédenciale en poche. Pour l'instant, on connaît les chemins de France, le Camino Francés depuis Saint-Jean-Pied-de-Port et le Camino del Norte depuis Irun. En attendant, importez vos GPX.",
+};
+const inFrance = p => /France\s*$/i.test(p?.display || "") || (!p?.display && p?.lat > 41.3 && p?.lat < 51.1 && p?.lon > -5.2 && p?.lon < 9.6);
 function showFound(r) {
   $("found-name").textContent = [r.ref, r.name].filter(Boolean).join(" · ");
   $("found-sub").textContent = r.itinerary || "Tracé OpenStreetMap";
@@ -138,10 +148,11 @@ const prepCache = new Map();
 let prepStatus = () => {};
 function prepare(id) {
   const dk = detect.key, key = id + "#" + dk, { a, b, routes } = detect;
+  const route = routes.find(r => String(r.id) === String(id));
   if (!prepCache.has(key)) {
     const job = (async () => {
-      const r = await loadOrientedRoute(id, a, b, t => prepStatus(t));
-      if (!r.ref) {   // numéro de GR trouvé sur une autre relation du même chemin
+      const r = route?.legs ? await loadChain(route, t => prepStatus(t)) : await loadOrientedRoute(id, a, b, t => prepStatus(t));
+      if (!r.ref && !r.legs) {   // numéro de GR trouvé sur une autre relation du même chemin
         const ref = await grRefFor(r, routes);
         if (ref) { r.ref = ref; r.name = [ref, r.rawName].filter(Boolean).join(" · "); }
       }
@@ -154,13 +165,28 @@ function prepare(id) {
     job.catch(() => prepCache.delete(key));
     prepCache.set(key, job);
     job.then(x => {   // distance affichée avant même la génération
-      if (detect.key !== dk || chosenId() !== id) return;
+      if (detect.key !== dk || String(chosenId()) !== String(id)) return;
       $("found-km").textContent = Math.round(x.totalKm); $("found-km").dataset.km = x.totalKm; updateDays();
     }, () => {});
   }
   return prepCache.get(key);
 }
-const chosenId = () => $("found-choice").hidden ? detect.routes[0]?.id : +$("found-choice").value;
+const chosenId = () => $("found-choice").hidden ? detect.routes[0]?.id : $("found-choice").value;
+
+// Phrases d'attente, façon marcheur, pendant qu'on va chercher la carte
+const WAIT_LINES = [
+  "On lace les chaussures…", "On déplie la carte (dans le bon sens)…", "On remplit la gourde…",
+  "On cherche la prochaine balise…", "On demande le chemin à un berger…", "Encore une petite côte…",
+  "On vérifie la météo des cols…", "On compte les ampoules…", "On tamponne la crédenciale…", "Pause casse-croûte, on repart…",
+];
+function waiting(box, on) {
+  clearInterval(box._t);
+  if (box.id === "gen-wait") box.hidden = !on;
+  if (!on) return;
+  let k = Math.floor(Math.random() * WAIT_LINES.length);
+  const msg = box.querySelector(".wait-msg"), next = () => { msg.textContent = WAIT_LINES[k++ % WAIT_LINES.length]; };
+  next(); box._t = setInterval(next, 2600);
+}
 
 async function generate(ev) {
   ev.preventDefault();
@@ -169,20 +195,23 @@ async function generate(ev) {
   const st = (t, err = false) => { $("gen-status").textContent = t; $("gen-status").classList.toggle("err", err); };
   if (!days || days < 1) return st("Le dernier jour doit être après le premier.", true);
   const btn = $("btn-generate"); btn.disabled = true;
-  prepStatus = st;
+  const wait = $("gen-wait"), step = wait.querySelector(".wait-step");
+  waiting(wait, true); btn.hidden = true;
+  prepStatus = t => { step.textContent = t; };
   try {
-    st("Recherche du chemin…");
+    st("");
     await detectRoute();
-    if (!detect.routes.length) throw new Error("Aucun GR ou chemin balisé ne relie ces deux lieux dans OpenStreetMap. Vérifiez les noms, ou importez vos GPX.");
+    if (!detect.routes.length) throw new Error(!inFrance(detect.a) || !inFrance(detect.b) ? NOT_YET.title + " " + NOT_YET.sub
+      : "Aucun GR ou chemin balisé ne relie ces deux lieux dans OpenStreetMap. Vérifiez les noms, ou importez vos GPX.");
     const id = chosenId();
-    const chosen = detect.routes.find(r => r.id === id) || detect.routes[0];
+    const chosen = detect.routes.find(r => String(r.id) === String(id)) || detect.routes[0];
     const { r, places, totalKm, warning, regions } = await prepare(chosen.id);
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank();
     Object.assign(state, { palette: keep.palette, mono: keep.mono, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
     state.input = input;
-    state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points };
+    state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     state.places = places;
     state.notice = warning || "";
     state.start = { ...state.start, name: properName(input.from, detect.a), lat: detect.a.lat, lon: detect.a.lon };
@@ -195,7 +224,7 @@ async function generate(ev) {
     save();
     go("editeur");
   } catch (e) { st(e.message, true); }
-  finally { btn.disabled = false; prepStatus = () => {}; }
+  finally { btn.disabled = false; btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
 }
 
 // ---------------------------------------------------------------- suggestions de lieux pendant la saisie
@@ -840,9 +869,10 @@ async function renderPreview() {
   const cssW = Math.min(wrap.clientWidth || 600, 900);
   const page = pageLayout(state.format, cssW * Math.min(window.devicePixelRatio || 1, 2) / f.w);
   const off = document.createElement("canvas");
-  $("preview-busy").hidden = false;
+  const busy = $("preview-busy");
+  if (busy.hidden) { busy.hidden = false; waiting(busy, true); }
   try {
-    const info = await renderPoster(off, model, page, { onProgress: (a, b) => { $("preview-busy").textContent = `Chargement de la carte… ${a}/${b}`; } });
+    const info = await renderPoster(off, model, page, { onProgress: (a, b) => { busy.querySelector(".wait-step").textContent = `Morceaux de carte : ${a}/${b}`; } });
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     await watermark(c);
@@ -850,7 +880,7 @@ async function renderPreview() {
     renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
-  finally { if (id === renderId) $("preview-busy").hidden = true; }
+  finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); } }
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
@@ -978,7 +1008,7 @@ async function applyProject(p) {
     $("preview-info").textContent = "Téléchargement du tracé…";
     const a = state.start.lat != null ? state.start : null;
     const lastS = state.stages.filter(s => s.lat != null).at(-1);
-    const r = await loadOrientedRoute(state.route.id, a || lastS, lastS || a);
+    const r = state.route.legs ? await loadChain(state.route) : await loadOrientedRoute(state.route.id, a || lastS, lastS || a);
     state.route.points = r.points;
   }
   save();
@@ -992,7 +1022,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=15")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=16")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -1012,7 +1042,7 @@ async function renderExamples() {
     if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
       const sh = card.querySelector(".shape"); sh.classList.add("photo");
       const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
-      im.src = "exemples/" + ex.image + "?v=15"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      im.src = "exemples/" + ex.image + "?v=16"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
@@ -1032,7 +1062,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=15")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=16")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1079,7 +1109,7 @@ function setup() {
   $("form-infos").addEventListener("submit", generate);
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("change", detectRoute);
-  $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => r.id === +e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays(); prepare(+e.target.value); });
+  $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => String(r.id) === e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; updateDays(); prepare(e.target.value); });
   setupSuggest($("in-from")); setupSuggest($("in-to"));
   $("file-gpx").addEventListener("change", e => importGpx([...e.target.files]));
   // éditeur

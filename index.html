@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#exemples" aria-label="Voir les exemples d'affiches">
-    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=15" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
-    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=15" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
-    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=15" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
+    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=16" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
+    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=16" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
+    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=16" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
   </a>
   <div class="steps" id="comment">
     <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
@@ -79,7 +79,7 @@
       <div class="found" aria-live="polite">
         <p class="label">On a trouvé</p>
         <div class="found-route">
-          <div class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg></div>
+          <div class="badge"><svg class="still" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc3"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc3)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg></div>
           <div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
         </div>
         <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
@@ -89,6 +89,7 @@
           <div><b id="found-perday">—</b><span>km / jour</span></div>
         </div>
       </div>
+      <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
       <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
       <p class="status center" id="gen-status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
     </form>
@@ -140,7 +141,7 @@
   <div class="ed-body">
     <main class="ed-main">
       <div id="warnings"></div>
-      <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden>Chargement de la carte…</div></div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden role="status"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc2"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc2)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><span class="wait-msg">On déplie la carte…</span><span class="wait-step"></span></div></div>
       <p class="muted small center" id="preview-info"></p>
       <p class="center"><button type="button" class="pill ghost-b small" id="btn-wall">Voir au mur, à l'échelle</button></p>
       <div class="share-box" id="share-box" hidden>
@@ -264,19 +265,19 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=15",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=15",
-  "./js/generate.js": "./js/generate.js?v=15",
-  "./js/gpx.js": "./js/gpx.js?v=15",
-  "./js/history.js": "./js/history.js?v=15",
-  "./js/model.js": "./js/model.js?v=15",
-  "./js/pictos.js": "./js/pictos.js?v=15",
-  "./js/poster.js": "./js/poster.js?v=15",
-  "./js/sources.js": "./js/sources.js?v=15",
-  "./js/voies.js": "./js/voies.js?v=15"
+  "./js/config.js": "./js/config.js?v=16",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=16",
+  "./js/generate.js": "./js/generate.js?v=16",
+  "./js/gpx.js": "./js/gpx.js?v=16",
+  "./js/history.js": "./js/history.js?v=16",
+  "./js/model.js": "./js/model.js?v=16",
+  "./js/pictos.js": "./js/pictos.js?v=16",
+  "./js/poster.js": "./js/poster.js?v=16",
+  "./js/sources.js": "./js/sources.js?v=16",
+  "./js/voies.js": "./js/voies.js?v=16"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

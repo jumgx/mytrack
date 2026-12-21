@@ -64,6 +64,61 @@ export async function commonRoutes(a, b) {
     .sort((x, y) => notGR(x) - notGR(y) || (GROUP_RANK[x.group] ?? 9) - (GROUP_RANK[y.group] ?? 9) || minor(x) - minor(y));
 }
 
+// ------------------------------------------------------------------ chemins enchaînés
+// Quand aucun chemin ne relie les deux points, on cherche à les enchaîner par un carrefour connu
+// des grandes voies (vérifié sur Waymarked Trails le 21/12/2026) :
+//  - Saint-Jean-Pied-de-Port : GR 65 (Le Puy), voies de Vézelay et de Tours → Camino Francés (relation 2163573)
+//  - Arzúa : Camino del Norte et Camino Primitivo rejoignent le Camino Francés
+//  - Irun / Hendaye : voies du littoral français → Camino del Norte (relation 19001007, départ d'Irun)
+export const JUNCTIONS = [
+  { name: "Saint-Jean-Pied-de-Port", lat: 43.1631, lon: -1.2376 },
+  { name: "Arzúa", lat: 42.9265, lon: -8.1636 },
+  { name: "Irun", lat: 43.3390, lon: -1.7890 },
+];
+const nearCache = new Map();
+const near = p => { const k = p.lat.toFixed(4) + "," + p.lon.toFixed(4); if (!nearCache.has(k)) { const q = routesNear(p.lat, p.lon, 2500); q.catch(() => nearCache.delete(k)); nearCache.set(k, q); } return nearCache.get(k); };
+const RANK = r => (/^GR/i.test(r.ref) ? 0 : 10) + (GROUP_RANK[r.group] ?? 9) + (/part|tron|liaison|variante|alternative|\d{2}$/i.test(r.name) ? 5 : 0);
+// Un ou deux carrefours ; renvoie des « chemins » { id: "a+b", legs: [{ id, from, to }], ref, name }
+export async function chainedRoutes(a, b) {
+  const [ra, rb, ...rj] = await Promise.all([near(a), near(b), ...JUNCTIONS.map(near)]);
+  const best = (list, ids) => list.filter(r => ids.has(r.id)).sort((x, y) => RANK(x) - RANK(y))[0];
+  const set = l => new Set(l.map(r => r.id));
+  const out = [];
+  const make = legs => ({
+    id: legs.map(l => l.r.id).join("+"),
+    ref: legs.map(l => l.r.ref).find(r => /^GR/i.test(r)) || legs[0].r.ref || "",
+    name: legs.map(l => l.r.ref || l.r.local_name || l.r.name).join(" puis "),
+    itinerary: [a.name, ...legs.slice(1).map(l => "par " + l.from.name), b.name].join(" → "),
+    legs: legs.map(l => ({ id: l.r.id, ref: l.r.ref, name: l.r.name, from: { lat: l.from.lat, lon: l.from.lon, name: l.from.name }, to: { lat: l.to.lat, lon: l.to.lon, name: l.to.name } })),
+  });
+  JUNCTIONS.forEach((J, i) => {
+    const r1 = best(ra, set(rj[i])), r2 = best(rb, set(rj[i]));
+    if (r1 && r2 && r1.id !== r2.id) out.push(make([{ r: r1, from: a, to: J }, { r: r2, from: J, to: b }]));
+  });
+  if (!out.length) JUNCTIONS.forEach((J1, i) => JUNCTIONS.forEach((J2, j) => {
+    if (i === j) return;
+    const r1 = best(ra, set(rj[i])), rm = best(rj[i], set(rj[j])), r2 = best(rb, set(rj[j]));
+    if (r1 && rm && r2 && new Set([r1.id, rm.id, r2.id]).size === 3)
+      out.push(make([{ r: r1, from: a, to: J1 }, { r: rm, from: J1, to: J2 }, { r: r2, from: J2, to: b }]));
+  }));
+  return out;
+}
+// Tracé d'un chemin enchaîné : chaque tronçon coupé entre ses deux bouts, mis bout à bout
+export async function loadChain(chain, onStatus = () => {}) {
+  const legs = await Promise.all(chain.legs.map((l, k) => loadOrientedRoute(l.id, l.from, l.to, t => onStatus(`Tronçon ${k + 1}/${chain.legs.length} : ${t}`))));
+  let pts = [];
+  legs.forEach((r, k) => {
+    const l = chain.legs[k];
+    const i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
+    let seg = r.points.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
+    if (i0 > i1) seg = seg.reverse();
+    pts = pts.concat(k ? seg.slice(1) : seg);
+  });
+  const ref = legs.map(r => r.ref).find(x => /^GR/i.test(x || "")) || legs[0].ref || "";
+  const rawName = legs.map(r => r.rawName || r.ref).filter(Boolean).join(" puis ");
+  return { id: chain.id, legs: chain.legs, name: [ref, rawName].filter(Boolean).join(" · "), ref, rawName, points: pts };
+}
+
 // Tracé orienté du départ vers l'arrivée, avec altitudes
 // Départ et arrivée au même endroit (moins d'un km) : c'est une boucle
 export const isLoop = (a, b) => !!a && !!b && distKm([a.lat, a.lon], [b.lat, b.lon]) < 1;

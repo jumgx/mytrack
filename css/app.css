@@ -125,7 +125,21 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .canvas-wrap{position:relative;background:#fff;box-shadow:0 14px 36px rgba(0,0,0,.14);width:min(100%,520px)}
 #preview{display:block;width:100%;height:auto}
 #preview.placing{cursor:crosshair}
-#preview-busy{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(255,255,255,.94);padding:8px 16px;border-radius:980px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+#preview-busy{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(255,255,255,.96);padding:18px 22px;border-radius:20px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:220px}
+#preview-busy[hidden]{display:none}#preview-busy .walker{width:64px;height:64px}#preview-busy .wait-msg{font-weight:600}#preview-busy .wait-step{font-size:12px;color:var(--muted)}
+/* attente : logo animé (le sentier se dessine, les étapes s'allument tour à tour) */
+.wait{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:8px 0}
+.wait[hidden]{display:none}
+.badge .walker{display:none;width:40px;height:40px}.found.busy .badge .walker{display:block}.found.busy .badge .still{display:none}.found.busy .badge{background:transparent}
+.wait .walker{width:96px;height:96px}
+.wait-msg{margin:6px 0 0;font:600 17px/1.3 var(--font-display)}
+.wait-step{margin:0;min-height:1em}
+.walker .trail{stroke-dasharray:100;animation:trail 2.4s ease-in-out infinite}
+.walker circle[class^=d]{animation:dot 2.4s ease-in-out infinite}
+.walker .d2{animation-delay:.5s!important}.walker .d3{animation-delay:1s!important}
+@keyframes trail{0%{stroke-dashoffset:100}55%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
+@keyframes dot{0%,20%{fill:#f6f5f1}35%,70%{fill:#2a9d55}100%{fill:#f6f5f1}}
+@media (prefers-reduced-motion:reduce){.walker .trail,.walker circle[class^=d]{animation:none}}
 #warnings{width:min(100%,700px)}
 #warnings div{background:#fff8e6;color:#5c3d00;border-radius:12px;padding:8px 14px;margin:0 0 6px;font-size:13px}
 .ed-side{background:#fff;border-top:1px solid var(--line2);padding:12px 16px calc(32px + env(safe-area-inset-bottom))}
