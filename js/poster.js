@@ -174,7 +174,12 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   // mer, lacs et fleuves en bleu : sur le fond Esri « Light Gray », l'eau est le seul gris bleuté (208,207,212)
   const water = waterLayer(base.jobs, baseImgs, mapOut);
-  if (water) ctx.drawImage(water, Math.round(mapOut.x), Math.round(mapOut.y));
+  if (water) {
+    // léger flou : côtes sans marches d'escalier quand les tuiles sont agrandies
+    if (hasFilter) ctx.filter = `blur(${Math.max(0.6, k * 0.9).toFixed(2)}px)`;
+    ctx.drawImage(water, Math.round(mapOut.x), Math.round(mapOut.y));
+    if (hasFilter) ctx.filter = "none";
+  }
   ctx.restore();
 
   // ---------------- surimpressions de la carte (en px de maquette)
@@ -328,7 +333,7 @@ function waterLayer(jobs, imgs, out) {
     let n = 0;
     for (let i = 0; i < d.length; i += 4) {
       // bleuté = bleu au-dessus du rouge et du vert ; le gris neutre des terres donne 0
-      const t = Math.min(1, Math.max(0, (d[i + 2] - (d[i] + d[i + 1]) / 2 - 1) / 3.5)) * (d[i + 3] / 255);
+      const t = Math.min(1, Math.max(0, (d[i + 2] - (d[i] + d[i + 1]) / 2 - 0.5) / 2.5)) * (d[i + 3] / 255);
       d[i] = wr; d[i + 1] = wg; d[i + 2] = wb; d[i + 3] = Math.round(t * 255);
       if (t > 0.5) n++;
     }
