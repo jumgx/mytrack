@@ -42,6 +42,7 @@ function haloText(ctx, text, x, y, { halo = 4, color = "#111", spacing = 0, alig
   ctx.fillStyle = color;
   drawSpaced(ctx, text, x, y, spacing, align, "fill");
 }
+let ISSUES = [];
 function wrap(ctx, text, maxW) {
   // coupe aux espaces et après les traits d'union, comme un navigateur
   const out = [];
@@ -149,6 +150,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
   const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
   const missing = imgs.filter(i => !i).length;
+  ISSUES = [];   // contrôle qualité : rempli pendant le dessin (tout ce qui suit est synchrone)
 
   device();
   ctx.save();
@@ -170,6 +172,14 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.globalAlpha = TILES.relief.opacity;
   ctx.drawImage(rl, Math.round(mapOut.x), Math.round(mapOut.y));
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  // mer, lacs et fleuves en bleu : sur le fond Esri « Light Gray », l'eau est le seul gris bleuté (208,207,212)
+  const water = waterLayer(base.jobs, baseImgs, mapOut);
+  if (water) {
+    // léger flou : côtes sans marches d'escalier quand les tuiles sont agrandies
+    if (hasFilter) ctx.filter = `blur(${Math.max(0.6, k * 0.9).toFixed(2)}px)`;
+    ctx.drawImage(water, Math.round(mapOut.x), Math.round(mapOut.y));
+    if (hasFilter) ctx.filter = "none";
+  }
   ctx.restore();
 
   // ---------------- surimpressions de la carte (en px de maquette)
@@ -215,12 +225,13 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
       }
       if (best.cost >= 300) continue;   // aucune place libre : mieux vaut ne pas l'afficher
       ({ x, y } = best); free.taken.push(best.box);
-    }
+    } else free.taken.push([x - w / 2 - 6, y - 18, x + w / 2 + 6, y + 6]);
     drawSpaced(ctx, text, x, y, 19 * 0.45, "center");
   }
   ctx.restore();
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
   for (const s of stops) {
+    if (!s._label) continue;
     const { lx, ly, dir } = s._label;
     ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(s.x + dir * L.marker.r, s.y); ctx.lineTo(lx - dir * 20, ly); ctx.lineTo(lx - dir * 6, ly); ctx.stroke();
@@ -231,7 +242,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     ctx.font = font(600, 13, FONTS.title); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillText(String(i + 1), s.x, s.y + 4.6);
     ctx.font = font(600, L.marker.labelSize, FONTS.title);
-    haloText(ctx, s.name, s._label.lx, s._label.ly + 5.5, { align: s._label.dir < 0 ? "right" : "left" });
+    if (s._label) haloText(ctx, s.name, s._label.lx, s._label.ly + 5.5, { align: s._label.dir < 0 ? "right" : "left" });
   });
   ctx.textAlign = "left";
 
@@ -242,21 +253,27 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.stroke(pin);
     ctx.fillStyle = accent; ctx.fill(pin);
     ctx.beginPath(); ctx.arc(x, y - 22, 4.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
-    ctx.font = font(600, 19, FONTS.title);
-    const nameW = ctx.measureText(model.start.name).width;
-    const right = x + 19 + Math.max(nameW, 220) < L.map.w - 10;
-    const lx = right ? x + 19 : x - 19, align = right ? "left" : "right";
+    const st = free.start;
+    const lx = st.lx, ly = st.ly, align = st.dir > 0 ? "left" : "right";
+    if (st.leader) {
+      ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x + st.dir * 6, y - 4); ctx.lineTo(lx - st.dir * 4, ly - 4); ctx.stroke();
+    }
     if (model.start.label) {
       ctx.font = font(600, 11.5, FONTS.body);
-      haloText(ctx, model.start.label.toUpperCase(), lx, y - 30, { halo: 3.5, color: accentDark, spacing: 11.5 * 0.08, align });
+      haloText(ctx, model.start.label.toUpperCase(), lx, ly - 30, { halo: 3.5, color: accentDark, spacing: 11.5 * 0.08, align });
     }
     ctx.font = font(600, 19, FONTS.title);
-    haloText(ctx, model.start.name, lx, y - 10, { halo: 4, align });
+    haloText(ctx, model.start.name, lx, ly - 10, { halo: 4, align });
     if (model.start.coords) {
       ctx.font = font(500, 11.5, FONTS.body);
-      haloText(ctx, model.start.coords.toUpperCase(), lx, y + 6, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align });
+      haloText(ctx, model.start.coords.toUpperCase(), lx, ly + 6, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align });
     }
   }
+  // photo facultative (Polaroid ou médaillon rond), dans un coin libre de la carte
+  let photoInfo = null;
+  if (model.photo?.img) photoInfo = drawPhoto(ctx, model.photo, P, stops, free, k);
+
   // fondu bas de carte
   const g = ctx.createLinearGradient(0, L.map.h - L.map.fade, 0, L.map.h);
   g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.55, "rgba(255,255,255,0.75)"); g.addColorStop(1, "#fff");
@@ -271,6 +288,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     const lines = wrap(ctx, "\u201C" + model.quote.text.trim() + "\u201D", maxW);
     ctx.fillStyle = "#1d211c";
     // la citation est ancrée par le bas : plus elle est longue, plus elle remonte
+    if (lines.length > 4) ISSUES.push(`La citation fait ${lines.length} lignes : elle risque de chevaucher la carte, raccourcissez-la.`);
     const top = Q.top - (lines.length - 2) * Q.lineHeight;
     lines.forEach((ln, i) => { ctx.textAlign = "center"; ctx.fillText(ln, DESIGN.width / 2, top + Q.lineHeight * (i + 0.5)); });
     const byY = top + lines.length * Q.lineHeight + 8 + 18;
@@ -298,12 +316,34 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   drawStages(ctx, model, accent);
 
   device();
-  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z };
+  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES };
 }
 
 // Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
 // Pour chaque étape, on essaie gauche/droite, plusieurs écarts et décalages verticaux, et on garde
 // la position libre la plus proche ; le côté et le décalage choisis à la main sont respectés.
+function waterLayer(jobs, imgs, out) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(out.w) + 2; c.height = Math.ceil(out.h) + 2;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    jobs.forEach((j, i) => imgs[i] && g.drawImage(imgs[i], j.x - Math.round(out.x), j.y - Math.round(out.y), j.w, j.h));
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    const [wr, wg, wb] = hexRgb(COLORS.water);
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      // bleuté = bleu au-dessus du rouge et du vert ; le gris neutre des terres donne 0
+      const t = Math.min(1, Math.max(0, (d[i + 2] - (d[i] + d[i + 1]) / 2 - 0.5) / 2.5)) * (d[i + 3] / 255);
+      d[i] = wr; d[i + 1] = wg; d[i + 2] = wb; d[i + 3] = Math.round(t * 255);
+      if (t > 0.5) n++;
+    }
+    if (!n) return null;
+    g.putImageData(im, 0, 0);
+    return c;
+  } catch { return null; }   // tuiles sans CORS : on garde la mer d'origine
+}
+function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+
 function placeLabels(ctx, stops, P, model) {
   const segs = [];
   for (let i = 1; i < P.length; i++) {
@@ -320,11 +360,50 @@ function placeLabels(ctx, stops, P, model) {
     return false;
   };
   const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  // le trait qui relie un rond à son nom ne doit pas couper le tracé
+  const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!d) return false;
+    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
+    return t > 0 && t < 1 && u >= 0 && u <= 1;
+  };
+  const leaderCuts = (x0, y0, x1, y1) => segs.some(g => !(g[6] < Math.min(x0, x1) || g[4] > Math.max(x0, x1) || g[7] < Math.min(y0, y1) || g[5] > Math.max(y0, y1)) && cross(x0, y0, x1, y1, g[0], g[1], g[2], g[3]));
   const taken = stops.map(s => [s.x - L.marker.r - 2, s.y - L.marker.r - 2, s.x + L.marker.r + 2, s.y + L.marker.r + 2]);
-  if (P.length) { const [x, y] = P[0]; taken.push([x - 240, y - 44, x + 240, y + 12]); }   // libellés du départ (large)
+  const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60;
+  // départ : épingle, puis le bloc « kilomètre zéro / nom / coordonnées », posé là où il ne touche pas le tracé
+  let start = null;
+  if (P.length) {
+    const [x, y] = P[0];
+    taken.push([x - 13, y - 36, x + 13, y + 2]);   // épingle
+    const ws = [];
+    ctx.save();
+    ctx.font = font(600, 19, FONTS.title); ws.push(ctx.measureText(model.start.name).width);
+    ctx.font = font(600, 11.5, FONTS.body);
+    if (model.start.label) ws.push(spacedWidth(ctx, model.start.label.toUpperCase(), 11.5 * 0.08));
+    ctx.font = font(500, 11.5, FONTS.body);
+    if (model.start.coords) ws.push(spacedWidth(ctx, model.start.coords.toUpperCase(), 11.5 * 0.06));
+    ctx.restore();
+    const W = Math.max(...ws), top = model.start.label ? 43 : 26, bottom = model.start.coords ? 12 : 0;
+    const prefer = x + 19 + W < L.map.w - 10 ? 1 : -1;
+    let best = null;
+    for (const dir of [prefer, -prefer]) for (const dx of [19, 40, 70]) for (const dy of [0, -24, 24, -48, 48, -72, 72, -100, 100, -130, 130]) {
+      const lx = x + dir * dx, ly = y + dy;
+      const box = dir > 0 ? [lx - 4, ly - top, lx + W + 4, ly + bottom + 3] : [lx - W - 4, ly - top, lx + 4, ly + bottom + 3];
+      let cost = Math.abs(dy) / 24 + (dx - 19) / 25 + (dir === prefer ? 0 : 0.6);
+      if (edge(box)) cost += 1000;
+      if (hitsTrack(...box)) cost += 500;
+      if (taken.some(t => overlap(t, box))) cost += 300;
+      if (!best || cost < best.cost) best = { cost, lx, ly, dir, box, leader: dy !== 0 || dx > 19 };
+    }
+    start = best;
+    taken.push(best.box);
+    if (best.cost >= 300) ISSUES.push("Le nom du départ touche le tracé ou un autre nom : essayez un autre zoom de carte.");
+  }
   const dys = [0, -16, 16, -32, 32, -48, 48, -64, 64, -84, 84];
   const dxs = [L.marker.labelDx, L.marker.labelDx + 30, L.marker.labelDx + 70];
+  const norm = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
   for (const s of stops) {
+    // étape posée sur le départ (boucle, ou étape 1 = ville de départ) : le nom est déjà écrit au départ
+    if (P.length && Math.hypot(s.x - P[0][0], s.y - P[0][1]) < 2 * L.marker.r && (s.km < 1 || norm(s.name) === norm(model.start.name))) { s._label = null; continue; }
     const w = ctx.measureText(s.name).width;
     const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
     const dyList = s.dy ? [s.dy] : dys;
@@ -333,17 +412,78 @@ function placeLabels(ctx, stops, P, model) {
       const lx = s.x + dir * dx, ly = s.y + dy;
       const box = dir > 0 ? [lx - 4, ly - 11, lx + w + 4, ly + 11] : [lx - w - 4, ly - 11, lx + 4, ly + 11];
       let cost = Math.abs(dy) / 16 + (dx - L.marker.labelDx) / 20 + (dir === dirs[0] ? 0 : 0.5);
-      if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+      if (edge(box)) cost += 1000;
       if (hitsTrack(...box)) cost += 500;
       if (taken.some(t => overlap(t, box))) cost += 300;
+      // trait du rond (bord droit ou gauche) jusqu'au nom
+      const x0 = s.x + dir * (L.marker.r + 3), x1 = lx - dir * 20;
+      if (leaderCuts(x0, s.y, x1, ly) || leaderCuts(x1, ly, lx - dir * 6, ly)) cost += 60;
+      if (taken.some(t => segRect(x0, s.y, x1, ly, ...t))) cost += 80;   // ni sur un autre nom ou rond
       if (!best || cost < best.cost) best = { cost, lx, ly, dir, box };
       if (best.cost < 0.01) break;
     }
     s._label = { lx: best.lx, ly: best.ly, dir: best.dir };
+    if (best.cost >= 300) ISSUES.push(`Le nom « ${s.name} » touche ${best.cost >= 1000 ? "le bord de la carte" : best.cost >= 500 ? "le tracé" : "un autre nom"} : choisissez un côté ou un décalage dans Étapes.`);
     taken.push(best.box);
   }
-  return { taken, hitsTrack, overlap };
+  return { taken, hitsTrack, overlap, start };
 }
+// ---------------------------------------------------------------- photo
+// Taille en px de maquette : côté de l'image (Polaroid) ou diamètre (rond)
+export function photoBox(photo) {
+  const size = 230 * (+photo.size || 1);
+  return photo.style === "rond"
+    ? { w: size + 16, h: size + 16, imgW: size, imgH: size }
+    : { w: size + 28, h: size * 0.8 + 28 + 46, imgW: size, imgH: size * 0.8 };
+}
+function drawPhoto(ctx, photo, P, stops, free, k) {
+  const b = photoBox(photo);
+  let cx = photo.x, cy = photo.y;
+  if (cx == null || cy == null) {
+    // place libre : loin du tracé, sans toucher un nom ; on préfère le haut de la carte
+    const pts = P.filter((_, i) => i % 4 === 0);
+    let best = null;
+    for (let y = b.h / 2 + 20; y <= L.map.h - L.map.fade - b.h / 2; y += 30) for (let x = b.w / 2 + 20; x <= L.map.w - b.w / 2 - 20; x += 30) {
+      const box = [x - b.w / 2, y - b.h / 2, x + b.w / 2, y + b.h / 2];
+      if (free.hitsTrack(...box) || free.taken.some(t => free.overlap(t, box))) continue;
+      let dmin = Infinity;
+      for (const [px, py] of pts) { const dx = Math.max(box[0] - px, 0, px - box[2]), dy = Math.max(box[1] - py, 0, py - box[3]); dmin = Math.min(dmin, Math.hypot(dx, dy)); }
+      const score = Math.min(dmin, 120) - y / 40;   // assez loin suffit ; ensuite, le plus haut
+      if (!best || score > best.score) best = { score, x, y };
+    }
+    if (!best) best = { x: L.map.w - b.w / 2 - 24, y: b.h / 2 + 24 };   // aucune place libre : coin haut droit
+    cx = best.x; cy = best.y;
+  }
+  const img = photo.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  // recadrage centré (« cover »)
+  const crop = (w, h) => { const r = Math.max(w / iw, h / ih); const sw = w / r, sh = h / r; return [(iw - sw) / 2, (ih - sh) / 2, sw, sh]; };
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = "rgba(0,0,0,0.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+  if (photo.style === "rond") {
+    const r = b.imgW / 2;
+    ctx.beginPath(); ctx.arc(0, 0, r + 8, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(img, ...crop(b.imgW, b.imgH), -r, -r, b.imgW, b.imgH); ctx.restore();
+  } else {
+    ctx.rotate(-4 * Math.PI / 180);
+    ctx.fillStyle = "#fff"; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+    ctx.shadowColor = "transparent";
+    const ix = -b.imgW / 2, iy = -b.h / 2 + 14;
+    ctx.drawImage(img, ...crop(b.imgW, b.imgH), ix, iy, b.imgW, b.imgH);
+    if (photo.caption) {
+      ctx.font = font(500, 19, FONTS.quote, true); ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      let t = photo.caption; while (t.length > 1 && ctx.measureText(t).width > b.w - 24) t = t.slice(0, -2) + "…";
+      ctx.fillText(t, 0, iy + b.imgH + 23);
+    }
+  }
+  ctx.restore();
+  free.taken.push([cx - b.w / 2, cy - b.h / 2, cx + b.w / 2, cy + b.h / 2]);
+  // résolution effective : pixels de la photo par pixel imprimé
+  return { x: cx, y: cy, drawnPx: b.imgW * k, srcPx: Math.min(iw, ih * b.imgW / b.imgH) };
+}
+
 // Le segment [(x1,y1),(x2,y2)] touche-t-il le rectangle ?
 function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
   const inside = (x, y) => x >= rx0 && x <= rx1 && y >= ry0 && y <= ry1;
@@ -373,6 +513,7 @@ function drawTitle(ctx, title, cx, cy) {
   });
   // réduit le titre s'il dépasse la largeur
   const maxW = DESIGN.width - 80, s = Math.min(1, maxW / total);
+  if (s < 0.75) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
   let x = -total / 2;
   ctx.textAlign = "left";
@@ -527,10 +668,11 @@ function drawStages(ctx, model, accent) {
     drawSpaced(ctx, (s.dayLabel || "").toUpperCase(), x, y + 6.8 * f, 10.5 * 0.04 * f); y += 13.65 * f + 5;
     ctx.font = font(500, 13.5 * f, FONTS.title); ctx.fillStyle = COLORS.ink;
     const lines = wrap(ctx, s.name, colW - 6);
+    if (lines.length > 3 || lines.some(l => ctx.measureText(l).width > colW - 2)) ISSUES.push(`Le nom « ${s.name} » dépasse de sa colonne dans la frise du bas.`);
     lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
     y += Math.max(31 * f, 15.12 * f * Math.min(lines.length, 3)) + 2;
     ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
-    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", ",") + " km", x, y + 7.5 * f);
+    if (s.dist != null) ctx.fillText(s.dist.toFixed(1).replace(".", model.lang === "en" ? "." : ",") + " km", x, y + 7.5 * f);
   });
   ctx.restore();
 }

@@ -65,3 +65,15 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 - [jsPDF](https://github.com/parallax/jsPDF) (MIT), copiée dans `lib/`.
 - Polices Oswald, IBM Plex Sans Condensed et Cormorant Garamond (SIL Open Font License), chargées depuis Google Fonts.
+
+## Fonctions de l'éditeur
+
+- **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni l'historique en ligne ni les liens de partage ne la contiennent.
+- **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
+- **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
+- **Partager** : le projet est compressé dans le lien lui-même (`#p=…`), rien n'est envoyé à un serveur.
+- **Dupliquer** : l'original est rangé dans l'historique, on continue sur la copie.
+- **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
+- **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
+- **PDF pour imprimeur** : fonds perdus de 3 mm et traits de coupe.
+- **Où l'imprimer** : liens vérifiés le 21/12/2026 (`PRINT_TIPS` dans `js/config.js`), à revoir de temps en temps.

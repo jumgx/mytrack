@@ -1,11 +1,11 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo } from "./sources.js";
-import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions } from "./generate.js";
-import { buildModel, parseDate } from "./model.js";
-import { renderPoster, designToLatLon, loadFonts, drawIcon } from "./poster.js";
+import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
+import { buildModel, parseDate, LANGS } from "./model.js";
+import { renderPoster, designToLatLon, loadFonts, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -26,7 +26,8 @@ const blank = () => ({
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
   palette: "noir", map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
-  format: "A3", output: "jpg", dpi: 300,
+  photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
+  format: "A3", output: "jpg", dpi: 300, bleed: false, lang: "fr",
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -41,7 +42,7 @@ function save() {
 }
 let saveTimer;
 function changed({ preview = true } = {}) {
-  clearTimeout(saveTimer); saveTimer = setTimeout(save, 500);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => { save(); recordUndo(); }, 500);
   if (preview) schedulePreview();
 }
 
@@ -50,14 +51,19 @@ const SCREENS = ["accueil", "exemples", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (s === "comment") { show("accueil"); return; }
-  if (s === "modifier") { show("infos", { keep: true }); return; }   // retour depuis l'éditeur : champs remplis
+  if (s === "modifier") { show("infos", { keep: true }); return; }
+  if (s.startsWith("p=")) { openShared(s.slice(2)); return; }   // lien de partage   // retour depuis l'éditeur : champs remplis
   if (!SCREENS.includes(s)) s = "accueil";
   if (s === "editeur" && !state.route) s = state.input.from ? "infos" : "accueil";
   show(s);
 }
 function show(s, { keep = false } = {}) {
   for (const id of SCREENS) $(id).hidden = id !== s;
-  if (s === "editeur") { fillEditor(); renderPreview(); }
+  if (s === "editeur") {
+    if (undo.owner !== state) Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state });
+    fillEditor(); renderPreview(); updUndo();
+    requestAnimationFrame(() => document.documentElement.style.setProperty("--edbar", document.querySelector("#editeur .ed-bar").offsetHeight + "px"));
+  }
   if (s === "infos") fillInfos(keep);
   if (s === "accueil") $("link-resume").hidden = !state.route;
   if (s === "exemples") renderExamples();
@@ -133,6 +139,10 @@ async function generate(ev) {
     const id = $("found-choice").hidden ? detect.routes[0].id : +$("found-choice").value;
     const chosen = detect.routes.find(r => r.id === id) || detect.routes[0];
     const r = await loadOrientedRoute(chosen.id, detect.a, detect.b, st);
+    if (!r.ref) {   // numéro de GR trouvé sur une autre relation du même chemin
+      const ref = await grRefFor(r, detect.routes);
+      if (ref) { r.ref = ref; r.name = [ref, r.rawName].filter(Boolean).join(" · "); }
+    }
     const { places, totalKm, warning } = await placesForTrack(r.points, detect.a, detect.b, st);
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
@@ -142,9 +152,9 @@ async function generate(ev) {
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points };
     state.places = places;
     state.notice = warning || "";
-    state.start = { ...state.start, name: input.from, lat: detect.a.lat, lon: detect.a.lon };
+    state.start = { ...state.start, name: properName(input.from, detect.a), lat: detect.a.lat, lon: detect.a.lon };
     state.startDate = input.startDate;
-    state.stages = splitStages(places, totalKm, days, { ...detect.b, name: input.to }).map(s => ({ ...newStage(), ...s }));
+    state.stages = splitStages(places, totalKm, days, { ...detect.b, name: properName(input.to, detect.b) }).map(s => ({ ...newStage(), ...s }));
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
     st("Régions traversées…");
@@ -245,10 +255,23 @@ function fillEditor() {
   renderQuotes();
   for (const [id, get] of bindings) $(id).value = get(state) ?? "";
   $("start-coords").checked = state.start.showCoords !== false;
+  $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
-  renderSwatches(); renderFormats(); renderRegions(); renderStages();
-  const days = state.stages.length + state.stages.filter(s => s.restAfter).length;
-  $("ed-summary").textContent = [state.route?.name, state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
+  renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
+  updateSummary();
+}
+// En-tête de l'éditeur : chemin (avec son numéro de GR), date, nombre de jours, comme sur l'affiche
+function routeLabel() {
+  const name = state.route?.name || "";
+  if (/\bGR/i.test(name)) return name;
+  const ref = (state.title || "").match(/\bGR\s*®?\s*(\d+[A-Z]?)/i);
+  return ref ? `GR ${ref[1]} · ${name}` : name;
+}
+function updateSummary(model) {
+  const located = model?.stops;
+  const days = located ? located.length + located.filter(s => s.restAfter).length
+    : state.stages.length + state.stages.filter(s => s.restAfter).length;
+  $("ed-summary").textContent = [routeLabel(), state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
 }
 function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
@@ -265,7 +288,15 @@ function renderSwatches() {
     $("swatches").appendChild(b);
   }
 }
+function renderPrintTips() {
+  $("bleed-f").hidden = state.output !== "pdf";
+  $("bleed").checked = !!state.bleed;
+  const tips = PRINT_TIPS[state.format] || [];
+  $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
+    <p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour un imprimeur professionnel, choisissez PDF avec fonds perdus et traits de coupe, et demandez-lui sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
+}
 function renderFormats() {
+  renderPrintTips();
   $("formats").innerHTML = "";
   for (const [k, f] of Object.entries(FORMATS)) {
     const b = document.createElement("button");
@@ -463,6 +494,190 @@ function toIsoDate(t) {
   return "";
 }
 
+// ---------------------------------------------------------------- annuler / rétablir
+// Instantanés de l'affiche (sans le tracé ni les villages, qui ne changent pas dans l'éditeur)
+const undo = { past: [], future: [], last: null, owner: null };
+function snapshot() {
+  const c = structuredClone({ ...state, route: state.route ? { ...state.route, points: undefined } : null, places: undefined });
+  return JSON.stringify(c);
+}
+function recordUndo() {
+  const snap = snapshot();
+  if (undo.owner !== state) { Object.assign(undo, { past: [], future: [], last: snap, owner: state }); return updUndo(); }
+  if (snap === undo.last) return;
+  undo.past.push(undo.last); if (undo.past.length > 100) undo.past.shift();
+  undo.last = snap; undo.future = []; updUndo();
+}
+function restoreSnap(snap) {
+  const pts = state.route?.points, places = state.places;
+  state = JSON.parse(snap);
+  if (state.route && pts) state.route.points = pts;
+  state.places = places;
+  undo.last = snap; undo.owner = state;
+  fillEditor(); save(); schedulePreview(); updUndo();
+}
+function doUndo() { if (!undo.past.length) return; clearTimeout(saveTimer); undo.future.push(undo.last); restoreSnap(undo.past.pop()); }
+function doRedo() { if (!undo.future.length) return; clearTimeout(saveTimer); undo.past.push(undo.last); restoreSnap(undo.future.pop()); }
+function updUndo() { $("btn-undo").disabled = !undo.past.length; $("btn-redo").disabled = !undo.future.length; }
+
+// ---------------------------------------------------------------- partage par lien
+// Le projet (sans la photo ni le tracé quand il vient de Waymarked) est compressé dans l'adresse :
+// rien n'est envoyé sur un serveur.
+const b64url = u8 => { let s = ""; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64url = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function pack(obj) {
+  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  return b64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function unpack(t) {
+  const stream = new Blob([unb64url(t)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return JSON.parse(await new Response(stream).text());
+}
+async function shareLink() {
+  const c = projectCopy();
+  delete c.places;
+  c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" };
+  if (c.route?.points?.length > 1500) {   // tracé GPX : allégé pour tenir dans un lien
+    const step = Math.ceil(c.route.points.length / 1500);
+    c.route.points = c.route.points.filter((_, i, a) => i % step === 0 || i === a.length - 1).map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2]]);
+  }
+  return location.origin + location.pathname + "#p=" + await pack(c);
+}
+async function onShare() {
+  const box = $("share-box"), msg = $("share-msg");
+  try {
+    const url = await shareLink();
+    box.hidden = false; $("share-link").value = url; $("share-link").select();
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title: state.title || "MyTrack", url }); msg.textContent = ""; return; } catch { /* annulé : on garde le lien affiché */ }
+    }
+    try { await navigator.clipboard.writeText(url); msg.textContent = "Lien copié. Celui qui l'ouvre retrouve l'affiche et peut la télécharger dans le format de son choix."; }
+    catch { msg.textContent = "Copiez le lien ci-dessus."; }
+  } catch (e) { box.hidden = false; msg.textContent = "Partage impossible dans ce navigateur : " + e.message; }
+}
+async function openShared(t) {
+  try {
+    const p = await unpack(t);
+    if (state.route) await keepCopy("Affiche mise de côté à l'ouverture d'un lien");
+    await applyProject(p);
+    window.history.replaceState(null, "", "#editeur");
+    show("editeur");
+    $("preview-info").textContent = "Affiche ouverte depuis un lien de partage. Votre affiche précédente est dans l'Historique.";
+  } catch (e) {
+    window.history.replaceState(null, "", "#accueil"); show("accueil");
+    alert("Ce lien de partage est incomplet ou abîmé.");
+  }
+}
+
+// ---------------------------------------------------------------- dupliquer
+// L'original est rangé dans l'historique ; on continue sur la copie.
+async function keepCopy(note) {
+  const m = buildModel(state), f = FORMATS[state.format] || FORMATS.A3;
+  await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
+    output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() });
+}
+async function onDuplicate() {
+  try {
+    await keepCopy("Copie avant variante");
+    $("preview-info").textContent = "L'original est rangé dans l'Historique. Vous modifiez maintenant une copie : changez l'année, les marcheurs…";
+  } catch (e) { $("preview-info").textContent = "Duplication impossible : " + e.message; }
+}
+
+// ---------------------------------------------------------------- aperçu au mur
+let wallFrame = "noir";
+function openWall() {
+  const src = $("preview"); if (!src.width) return;
+  $("wall").hidden = false; drawWall();
+}
+function drawWall() {
+  for (const b of $("wall-frame").children) b.setAttribute("aria-checked", b.dataset.frame === wallFrame);
+  const f = FORMATS[state.format] || FORMATS.A3, src = $("preview");
+  // scène de 260 × 170 cm ; 1 cm = 4 px (canvas 1040 × 680, agrandi pour l'écran)
+  const S = 4 * 2, W = 260 * S, H = 170 * S, c = $("wall-canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const wall = ctx.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, "#ece8e1"); wall.addColorStop(1, "#e2ddd4");
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#cdbfa9"; ctx.fillRect(0, H - 12 * S, W, 12 * S);          // plancher
+  // canapé de 200 × 80 cm
+  const sw = 200 * S, sh = 80 * S, sx = (W - sw) / 2, sy = H - 12 * S - sh;
+  ctx.fillStyle = "#8c9aa3";
+  ctx.beginPath(); ctx.roundRect(sx, sy + 20 * S, sw, sh - 26 * S, 4 * S); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(sx + 6 * S, sy, sw - 12 * S, 36 * S, 5 * S); ctx.fill();
+  ctx.fillStyle = "#7d8b94";
+  ctx.beginPath(); ctx.roundRect(sx - 4 * S, sy + 14 * S, 16 * S, sh - 20 * S, 4 * S); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(sx + sw - 12 * S, sy + 14 * S, 16 * S, sh - 20 * S, 4 * S); ctx.fill();
+  ctx.fillStyle = "#5b4a3a"; ctx.fillRect(sx + 8 * S, sy + sh - 6 * S, 4 * S, 6 * S); ctx.fillRect(sx + sw - 12 * S, sy + sh - 6 * S, 4 * S, 6 * S);
+  // affiche à sa taille réelle, 25 cm au-dessus du dossier
+  const fw = wallFrame === "aucun" ? 0 : 2.5 * S;
+  const pw = f.w / 10 * S, ph = f.h / 10 * S, px = (W - pw) / 2, py = sy - 25 * S - ph;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1 * S;
+  ctx.fillStyle = { noir: "#1b1b1b", bois: "#a9825a", blanc: "#fafafa", aucun: "#fff" }[wallFrame];
+  ctx.fillRect(px - fw, py - fw, pw + 2 * fw, ph + 2 * fw); ctx.restore();
+  ctx.drawImage(src, px, py, pw, ph);
+  $("wall-scale").textContent = `${f.label} à l'échelle, au-dessus d'un canapé de 2 m.`;
+}
+
+// ---------------------------------------------------------------- photo
+// L'image est gardée dans IndexedDB (trop lourde pour localStorage), jamais dans l'historique en ligne.
+let photoImg = null;
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open("mytrack", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("files");
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function idbDo(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => { const t = db.transaction("files", mode); const q = fn(t.objectStore("files")); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); });
+}
+const blobToImg = blob => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); });
+async function loadStoredPhoto() {
+  try { const b = await idbDo("readonly", st => st.get("photo")); photoImg = b ? await blobToImg(b) : null; } catch { photoImg = null; }
+}
+// Photo réduite à 3000 px de côté : plus de 200 ppp même en grand sur un 50 × 70 cm
+async function setPhoto(file) {
+  const img = await blobToImg(file);
+  const max = 3000, r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  try { await idbDo("readwrite", st => st.put(blob, "photo")); } catch { /* navigation privée : la photo vit le temps de la page */ }
+  photoImg = await blobToImg(blob);
+  Object.assign(state.photo, { on: true, x: null, y: null });
+}
+function withPhoto(model) {
+  if (!model.empty && state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
+  return model;
+}
+function renderPhoto() {
+  const on = !!(state.photo.on && photoImg);
+  $("photo-opts").hidden = !on;
+  for (const b of $("photo-style").children) b.setAttribute("aria-checked", b.dataset.style === state.photo.style);
+  $("photo-caption-f").hidden = state.photo.style !== "polaroid";
+  $("photo-caption").value = state.photo.caption || "";
+  $("photo-size").value = Math.round((state.photo.size || 1) * 100);
+  $("photo-size-out").textContent = $("photo-size").value + " %";
+  $("photo-status").textContent = state.photo.on && !photoImg ? "La photo n'est plus dans ce navigateur : choisissez-la à nouveau." : "";
+  if (state.photo.on && !photoImg) $("photo-opts").hidden = false;
+}
+function setupPhoto() {
+  $("photo-file").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("photo-status").textContent = "Préparation de la photo…";
+    try { await setPhoto(f); renderPhoto(); changed(); }
+    catch { $("photo-status").textContent = "Cette image n'a pas pu être lue."; }
+  });
+  for (const b of $("photo-style").children) b.addEventListener("click", () => { state.photo.style = b.dataset.style; state.photo.x = state.photo.y = null; renderPhoto(); changed(); });
+  $("photo-caption").addEventListener("input", e => { state.photo.caption = e.target.value; changed(); });
+  $("photo-size").addEventListener("input", e => { state.photo.size = +e.target.value / 100; $("photo-size-out").textContent = e.target.value + " %"; changed(); });
+  $("photo-place").addEventListener("click", () => { placing = "photo"; $("preview").classList.add("placing"); $("preview-info").textContent = "Cliquez sur la carte à l'endroit où centrer la photo."; });
+  $("photo-auto").addEventListener("click", () => { state.photo.x = state.photo.y = null; changed(); });
+  $("photo-remove").addEventListener("click", async () => {
+    state.photo.on = false; photoImg = null;
+    try { await idbDo("readwrite", st => st.delete("photo")); } catch { /* rien à effacer */ }
+    renderPhoto(); changed();
+  });
+}
+
 // ---------------------------------------------------------------- régions
 let placing = null;
 function renderRegions() {
@@ -471,7 +686,7 @@ function renderRegions() {
     const d = document.createElement("div"); d.className = "region";
     d.innerHTML = `<input placeholder="ex. CÉVENNES" aria-label="Nom de région"><button type="button" class="pill ghost-b small pl">${r.lat == null ? "Placer" : "Déplacer"}</button><button type="button" class="pill ghost-b small del" aria-label="Supprimer">×</button>`;
     d.querySelector("input").value = r.t;
-    d.querySelector("input").addEventListener("input", e => { r.t = e.target.value; changed(); });
+    d.querySelector("input").addEventListener("input", e => { r.t = e.target.value; delete r.names; changed(); });
     d.querySelector(".pl").addEventListener("click", () => { placing = r; $("preview").classList.add("placing"); $("preview-info").textContent = "Cliquez sur la carte à l'endroit du nom."; });
     d.querySelector(".del").addEventListener("click", () => { state.regions.splice(i, 1); renderRegions(); changed(); });
     box.appendChild(d);
@@ -482,6 +697,11 @@ function onPreviewClick(e) {
   const c = $("preview"), rect = c.getBoundingClientRect();
   const px = (e.clientX - rect.left) * c.width / rect.width, py = (e.clientY - rect.top) * c.height / rect.height;
   const { x, y, k } = lastPage.poster;
+  if (placing === "photo") {   // centre de la photo, en px de maquette relatifs à la carte
+    state.photo.x = Math.round((px - x) / k - LAYOUT.map.x); state.photo.y = Math.round((py - y) / k - LAYOUT.map.y);
+    placing = null; $("preview").classList.remove("placing"); $("preview-info").textContent = "";
+    changed(); return;
+  }
   const [lat, lon] = designToLatLon(lastModel, (px - x) / k, (py - y) / k);
   Object.assign(placing, { lat, lon });
   placing = null; $("preview").classList.remove("placing"); $("preview-info").textContent = "";
@@ -503,10 +723,11 @@ function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeo
 async function renderPreview() {
   if ($("editeur").hidden) return;
   const id = ++renderId;
-  const model = buildModel(state);
+  const model = withPhoto(buildModel(state));
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model);
+  if (!model.empty) updateSummary(model);
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
   const f = FORMATS[state.format] || FORMATS.A3;
@@ -520,9 +741,33 @@ async function renderPreview() {
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     lastPage = page;
+    renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) $("preview-busy").hidden = true; }
+}
+// Contrôle qualité avant export (sur la base du dernier aperçu)
+let lastInfo = null;
+function qualityIssues(info) {
+  const out = [...(info?.issues || [])];
+  if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
+  if (state.photo.on && !photoImg) out.push("La photo n'est plus dans ce navigateur : choisissez-la à nouveau ou retirez-la.");
+  if (state.photo.on && photoImg) {
+    // ppp effectifs = pixels de la photo / largeur imprimée en pouces
+    const b = photoBox(state.photo), kmm = pageLayout(state.format, 1).poster.k;   // mm par px de maquette
+    const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
+    const ppp = Math.round(src * 25.4 / (b.imgW * kmm));
+    if (ppp < 100) out.push(`Photo un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez la photo d'origine ou réduisez sa taille.`);
+  }
+  return out;
+}
+function renderQuality(info) {
+  if (info) lastInfo = info;
+  const box = $("quality"), list = qualityIssues(lastInfo);
+  box.className = "quality " + (list.length ? "warn" : "ok");
+  box.innerHTML = list.length
+    ? `<b>À vérifier avant d'imprimer</b><ul>${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`
+    : "✓ Rien à signaler : textes, carte et photo sont prêts pour ce format.";
 }
 function updatePlaceholders(model) {
   if (model.empty) return;
@@ -534,7 +779,7 @@ function updatePlaceholders(model) {
 
 // ================================================================== export HD
 async function exportHD() {
-  const model = buildModel(state);
+  const model = withPhoto(buildModel(state));
   if (model.empty) return;
   const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
   const btn = $("btn-export"); btn.disabled = true;
@@ -553,11 +798,26 @@ async function exportHD() {
     if (state.output === "pdf") {
       st("Création du PDF…");
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w, f.h], compress: true });
+      // option imprimeur : page agrandie (fonds perdus + zone des traits de coupe), affiche au centre.
+      // Les bords de l'affiche sont blancs : le fond perdu blanc prolonge exactement l'image.
+      const o = state.bleed ? BLEED_MM + MARKS_MM : 0;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w + 2 * o, f.h + 2 * o], compress: true });
       pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MyTrack" });
-      pdf.addImage(jpg, "JPEG", 0, 0, f.w, f.h, undefined, "NONE");
+      pdf.addImage(jpg, "JPEG", o, o, f.w, f.h, undefined, "NONE");
+      if (state.bleed) {
+        // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
+        pdf.setDrawColor(0); pdf.setLineWidth(0.1);
+        const L = 5, g = BLEED_MM, xs = [o, o + f.w], ys = [o, o + f.h];
+        for (const x of xs) for (const y of ys) {
+          const sx = x === o ? -1 : 1, sy = y === o ? -1 : 1;
+          pdf.line(x + sx * g, y, x + sx * (g + L), y);
+          pdf.line(x, y + sy * g, x, y + sy * (g + L));
+        }
+      }
       file = { blob: pdf.output("blob"), name: name + ".pdf" };
     } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
+    const q = qualityIssues(info);
+    if (q.length) renderQuality(info);
     download(file.blob, file.name);
     st(`Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
     history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label,
@@ -590,7 +850,7 @@ function saveProject() {
 }
 async function applyProject(p) {
   state = Object.assign(blank(), p);
-  for (const k of ["start", "quote", "overrides", "map", "input"]) state[k] = Object.assign(blank()[k], p[k] || {});
+  for (const k of ["start", "quote", "overrides", "map", "input", "photo"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
   // projets d'avant le passage au noir : l'orange était la couleur par défaut, pas un choix
   if (!(p.version >= 2)) { if (!p.palette || p.palette === "orange") state.palette = "noir"; state.version = 2; }
@@ -602,6 +862,7 @@ async function applyProject(p) {
     state.route.points = r.points;
   }
   save();
+  Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state }); updUndo();
 }
 // « de Conques », « du Puy », « des Houches »
 const deFr = n => /^les\s/i.test(n) ? "des " + n.slice(4) : /^le\s/i.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôû]/i.test(n) ? "d'" + n : "de " + n;
@@ -611,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=5")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=8")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -641,7 +902,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=5")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=8")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -669,7 +930,9 @@ async function renderHistory() {
     const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
     d.innerHTML = `<div class="meta"><b></b><br><span></span></div><div class="actions"><button type="button" class="pill ghost-b small open">Rouvrir</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
     d.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ");
-    d.querySelector("span").textContent = `${when} · ${e.format} · ${String(e.output).toUpperCase()} ${e.dpi} dpi`;
+    d.querySelector("span").textContent = e.output === "brouillon"
+      ? `${when} · ${e.fileName || "Copie enregistrée"}`
+      : `${when} · ${e.format} · ${String(e.output).toUpperCase()} ${e.dpi} dpi`;
     d.querySelector(".open").addEventListener("click", async () => {
       if (!confirm("Remplacer l'affiche en cours par celle-ci ?")) return;
       await applyProject(history.projectOf(e)); fillEditor(); selectTab("etapes"); renderPreview();
@@ -698,6 +961,16 @@ function setup() {
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { set(state, el.value); changed(); });
   }
   $("start-coords").addEventListener("change", e => { state.start.showCoords = e.target.checked; changed(); });
+  $("lang").addEventListener("change", e => {
+    // la mention du départ suit la langue tant qu'elle n'a pas été personnalisée
+    const defaults = Object.values(LANGS).map(l => l.startLabel);
+    state.lang = e.target.value;
+    if (!state.start.label || defaults.includes(state.start.label)) state.start.label = LANGS[state.lang].startLabel;
+    $("start-label").value = state.start.label;
+    changed();
+  });
+  $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
+  $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   $("btn-goto-format").addEventListener("click", () => selectTab("format"));
   $("btn-history").addEventListener("click", () => selectTab("historique"));
@@ -728,12 +1001,32 @@ function setup() {
   $("btn-export").addEventListener("click", exportHD);
   $("btn-save").addEventListener("click", saveProject);
   $("preview").addEventListener("click", onPreviewClick);
-  window.addEventListener("resize", () => schedulePreview());
+  setupPhoto();
+  $("btn-undo").addEventListener("click", doUndo);
+  $("btn-redo").addEventListener("click", doRedo);
+  document.addEventListener("keydown", e => {
+    if ($("editeur").hidden || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" && e.key.toLowerCase() !== "y") return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;   // annulation native dans les champs
+    e.preventDefault();
+    (e.key.toLowerCase() === "y" || e.shiftKey) ? doRedo() : doUndo();
+  });
+  $("btn-share").addEventListener("click", onShare);
+  $("btn-dup").addEventListener("click", onDuplicate);
+  $("btn-wall").addEventListener("click", openWall);
+  $("wall-close").addEventListener("click", () => { $("wall").hidden = true; });
+  $("wall").addEventListener("click", e => { if (e.target.id === "wall") $("wall").hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("wall").hidden = true; });
+  for (const b of $("wall-frame").children) b.addEventListener("click", () => { wallFrame = b.dataset.frame; drawWall(); });
+  // hauteur de la barre de l'éditeur, pour coller les onglets juste en dessous (téléphone)
+  const barH = () => document.documentElement.style.setProperty("--edbar", ($("editeur").querySelector(".ed-bar").offsetHeight || 96) + "px");
+  window.addEventListener("resize", () => { schedulePreview(); barH(); });
+  window.addEventListener("hashchange", () => setTimeout(barH, 0)); setTimeout(barH, 0);
 }
 
 setup();
 (async () => {
   loadFonts();
+  await loadStoredPhoto();
   history.onChange(() => { if (!$("editeur").hidden && !document.querySelector('[data-pane="historique"]').hidden) { renderAccount(); renderHistory(); } });
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

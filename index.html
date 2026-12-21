@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=8">
 </head>
 <body>
 
@@ -51,7 +51,7 @@
     <p class="lead">Ouvrez un exemple pour voir ce que MyTrack propose, puis modifiez-le à votre guise.</p>
   </header>
   <div class="examples" id="examples-list"></div>
-  <p class="foot">Marcheurs et dates fictifs. Tracés, villages et départements réels, issus d'OpenStreetMap.</p>
+  <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.</p>
 </section>
 
 <!-- =============================================================== 2. LES QUATRE INFOS -->
@@ -103,6 +103,22 @@
   </div>
 </section>
 
+<div class="wall" id="wall" hidden role="dialog" aria-modal="true" aria-label="Aperçu au mur">
+  <div class="wall-inner">
+    <canvas id="wall-canvas"></canvas>
+    <div class="wall-bar">
+      <div class="seg small" role="radiogroup" id="wall-frame">
+        <button type="button" role="radio" data-frame="noir">Cadre noir</button>
+        <button type="button" role="radio" data-frame="bois">Bois</button>
+        <button type="button" role="radio" data-frame="blanc">Blanc</button>
+        <button type="button" role="radio" data-frame="aucun">Sans cadre</button>
+      </div>
+      <span class="muted small" id="wall-scale"></span>
+      <button type="button" class="pill primary small" id="wall-close">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
@@ -112,6 +128,10 @@
     </div>
     <div class="ed-right">
       <span class="saved" id="ed-saved">● Enregistré</span>
+      <button type="button" class="icon-b" id="btn-undo" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
+      <button type="button" class="icon-b" id="btn-redo" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
+      <button type="button" class="pill ghost-b small" id="btn-dup">Dupliquer</button>
+      <button type="button" class="pill ghost-b small" id="btn-share">Partager</button>
       <button type="button" class="pill ghost-b small" id="btn-history">Historique</button>
       <button type="button" class="pill primary small" id="btn-goto-format">Télécharger</button>
     </div>
@@ -121,11 +141,18 @@
       <div id="warnings"></div>
       <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden>Chargement de la carte…</div></div>
       <p class="muted small center" id="preview-info"></p>
+      <p class="center"><button type="button" class="pill ghost-b small" id="btn-wall">Voir au mur, à l'échelle</button></p>
+      <div class="share-box" id="share-box" hidden>
+        <p class="small">Lien de l'affiche (sans la photo, qui reste sur cet appareil) :</p>
+        <input id="share-link" readonly aria-label="Lien de partage">
+        <p class="muted small" id="share-msg"></p>
+      </div>
     </main>
     <aside class="ed-side">
       <div class="seg" role="tablist" id="tabs">
         <button type="button" role="tab" data-tab="etapes" aria-selected="true">Étapes</button>
         <button type="button" role="tab" data-tab="textes">Textes</button>
+        <button type="button" role="tab" data-tab="photo">Photo</button>
         <button type="button" role="tab" data-tab="style">Style</button>
         <button type="button" role="tab" data-tab="format">Format</button>
       </div>
@@ -148,6 +175,7 @@
       </div>
 
       <div class="pane" data-pane="textes" hidden>
+        <label class="field">Langue de l'affiche<select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
         <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
         <label class="field">Sous-titre <small>(automatique, modifiable)</small><input id="subtitle"></label>
         <label class="field">Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
@@ -163,6 +191,26 @@
         <label class="field">Pictogramme<select id="quote-icon"></select></label>
       </div>
 
+      <div class="pane" data-pane="photo" hidden>
+        <p class="strong">Photo <small class="muted">(facultative)</small></p>
+        <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas envoyée dans l'historique en ligne.</p>
+        <label class="pill ghost-b small file-btn">Choisir une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
+        <div id="photo-opts" hidden>
+          <div class="seg small" role="radiogroup" id="photo-style">
+            <button type="button" role="radio" data-style="polaroid">Polaroid</button>
+            <button type="button" role="radio" data-style="rond">Rond</button>
+          </div>
+          <label class="field" id="photo-caption-f">Légende<input id="photo-caption" placeholder="ex. Col de la Croix de Berthel"></label>
+          <label class="field">Taille <output id="photo-size-out">100 %</output><input type="range" id="photo-size" min="60" max="160" value="100"></label>
+          <div class="buttons">
+            <button type="button" class="pill ghost-b small" id="photo-place">Déplacer</button>
+            <button type="button" class="pill ghost-b small" id="photo-auto">Placement automatique</button>
+            <button type="button" class="pill ghost-b small" id="photo-remove">Retirer la photo</button>
+          </div>
+          <p class="status" id="photo-status"></p>
+        </div>
+      </div>
+
       <div class="pane" data-pane="style" hidden>
         <p class="label-s">Couleur du tracé</p>
         <div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
@@ -172,10 +220,10 @@
           <label class="field">Décalage vertical<input type="range" id="map-dy" min="-300" max="300" value="0"></label>
         </div>
         <p class="label-s">Noms de régions</p>
-        <p class="muted small">Les départements traversés sont ajoutés automatiquement. Pour en ajouter un : tapez le nom, touchez « Placer », puis cliquez sur l'aperçu.</p>
+        <p class="muted small">Les régions naturelles traversées (Velay, Aubrac, Cévennes…) sont ajoutées automatiquement, ou à défaut les départements. Pour en ajouter une : tapez le nom, touchez « Placer », puis cliquez sur l'aperçu.</p>
         <div id="regions"></div>
         <button type="button" class="pill ghost-b small" id="btn-region-add">+ Ajouter un nom</button>
-        <button type="button" class="pill ghost-b small" id="btn-region-auto">Retrouver les régions traversées</button>
+        <button type="button" class="pill ghost-b small" id="btn-region-auto">Retrouver les régions naturelles</button>
         <p class="label-s">Chiffres <small>(vide = calculé)</small></p>
         <div class="two">
           <label class="field">Distance<input id="ov-distance"></label>
@@ -192,9 +240,12 @@
           <label class="field">Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
           <label class="field">Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
         </div>
+        <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur</label>
+        <div id="quality" class="quality" aria-live="polite"></div>
         <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
         <p class="status" id="export-status"></p>
         <button type="button" class="pill ghost-b small" id="btn-save">Enregistrer le projet (.json)</button>
+        <div class="print-tips" id="print-tips"></div>
       </div>
 
       <div class="pane" data-pane="historique" hidden>
@@ -211,18 +262,18 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=5",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=5",
-  "./js/generate.js": "./js/generate.js?v=5",
-  "./js/gpx.js": "./js/gpx.js?v=5",
-  "./js/history.js": "./js/history.js?v=5",
-  "./js/model.js": "./js/model.js?v=5",
-  "./js/poster.js": "./js/poster.js?v=5",
-  "./js/sources.js": "./js/sources.js?v=5",
-  "./js/voies.js": "./js/voies.js?v=5"
+  "./js/config.js": "./js/config.js?v=8",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=8",
+  "./js/generate.js": "./js/generate.js?v=8",
+  "./js/gpx.js": "./js/gpx.js?v=8",
+  "./js/history.js": "./js/history.js?v=8",
+  "./js/model.js": "./js/model.js?v=8",
+  "./js/poster.js": "./js/poster.js?v=8",
+  "./js/sources.js": "./js/sources.js?v=8",
+  "./js/voies.js": "./js/voies.js?v=8"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=5"></script>
+<script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>

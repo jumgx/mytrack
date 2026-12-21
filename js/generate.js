@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt } from "./sources.js";
+import { geocode, routesNear, fetchRoute, fetchRouteElevation, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
@@ -22,6 +22,34 @@ export async function findPlace(name) {
   // on préfère une commune à un lieu-dit ou une rue
   const rank = r => ["city", "town", "village", "municipality", "administrative"].includes(r.type) ? 0 : r.type === "hamlet" ? 1 : 2;
   return res.slice().sort((a, b) => rank(a) - rank(b))[0];
+}
+
+// Nom propre d'un lieu : « saint guilhem le désert » → « Saint-Guilhem-le-Désert » (nom OSM) quand c'est le même lieu
+const bare = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+export function properName(typed, found) {
+  typed = (typed || "").trim();
+  if (found?.name && bare(found.name) === bare(typed)) return found.name;
+  if (typed && typed === typed.toLowerCase()) {
+    // tout en minuscules et pas reconnu tel quel : majuscule aux mots, sauf les petits mots
+    const small = /^(de|du|des|la|le|les|en|sur|sous|et|aux?|d'|l')$/;
+    return typed.split(/(\s+|-)/).map((w, i) => i && small.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join("");
+  }
+  return typed;
+}
+
+// Numéro de GR d'un chemin qui n'en porte pas dans OSM (ex. la relation internationale « Voie d'Arles »,
+// doublée par la relation nationale « GR 653 · La voie d'Arles ») : on cherche un itinéraire balisé GR au même nom
+const sameName = (x, y) => { x = bare(x).replace(/^(la|le|les)/, ""); y = bare(y).replace(/^(la|le|les)/, ""); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+export async function grRefFor(route, nearby = []) {
+  if (/^GR/i.test(route.ref || "")) return route.ref;
+  const name = route.rawName || route.name;
+  if (!name) return "";
+  const hit = nearby.find(r => /^GR/i.test(r.ref) && sameName(r.name, name));
+  if (hit) return hit.ref;
+  try {
+    const found = await searchRoutes(name);
+    return found.find(r => /^GR/i.test(r.ref) && sameName(r.name, name))?.ref || "";
+  } catch { return ""; }
 }
 
 // Itinéraires (GR…) qui passent près des deux points
@@ -106,7 +134,7 @@ export function splitStages(places, totalKm, days, endPlace) {
 }
 
 // Tout enchaîner
-// Régions traversées (départements, provinces…), placées à côté du tracé, au milieu de chaque traversée
+// Régions naturelles traversées (à défaut, départements, provinces…), placées à côté du tracé, au milieu de chaque traversée
 // a, b : départ et arrivée ({ lat, lon }) ; seul le tronçon parcouru compte
 export async function autoRegions(points, a, b) {
   let pts = points;
@@ -117,35 +145,53 @@ export async function autoRegions(points, a, b) {
   const t = withKm(pts.map(p => [p[0], p[1]]));
   const total = t.at(-1)?.[3];
   if (!total) return [];
-  // un échantillon tous les ~6 km (extrémités comprises), 40 au plus
-  const n = Math.min(40, Math.max(5, Math.round(total / 6) + 1));
+  // un échantillon tous les ~6 km (extrémités comprises), 30 au plus
+  const n = Math.min(30, Math.max(5, Math.round(total / 6) + 1));
   const idx = Array.from({ length: n }, (_, k) => {
     const km = total * k / (n - 1);
     let i = t.findIndex(p => p[3] >= km); return i < 0 ? t.length - 1 : i;
   });
-  const names = await regionsAt(idx.map(i => t[i]));
-  // séquences consécutives d'un même nom ; on garde la plus longue de chaque nom
-  const runs = [];
-  names.forEach((nm, k) => {
-    if (!nm) return;
-    const last = runs.at(-1);
-    if (last && last.t === nm && last.end === k - 1) last.end = k; else runs.push({ t: nm, start: k, end: k });
-  });
-  const best = new Map();
-  for (const r of runs) if (!best.has(r.t) || r.end - r.start > best.get(r.t).end - best.get(r.t).start) best.set(r.t, r);
+  const found = await regionsAt(idx.map(i => t[i]));
+  // Régions naturelles d'abord. Celles qui couvrent presque tout le tracé (Massif central, Alpes…)
+  // sont trop vagues : on les écarte s'il en reste d'autres.
+  const occ = new Map();   // nom → { names, ks: [indices d'échantillon] }
+  found.forEach((f, k) => f.natural.forEach(n => {
+    if (!occ.has(n.fr)) occ.set(n.fr, { names: n, ks: [] });
+    occ.get(n.fr).ks.push(k);
+  }));
+  let list = [...occ.values()];
+  const specific = list.filter(o => o.ks.length < n * 0.8);
+  if (specific.length) list = specific;
+  list = list.sort((x, y) => y.ks.length - x.ks.length).slice(0, 6);
+  let best = list.map(o => ({ t: o.names.fr, names: o.names, start: o.ks[0], end: o.ks.at(-1), mid: o.ks[Math.floor(o.ks.length / 2)] }));
+  // régions naturelles trop rares sur ce tracé (moins de la moitié des points) : les départements décrivent mieux le chemin
+  const covered = found.filter(f => f.natural.length).length;
+  if (covered < n * 0.5) best = [];
+  if (!best.length) {
+    // aucune région naturelle connue d'OpenStreetMap ici : départements (ou provinces, cantons…)
+    const runs = [];
+    found.forEach((f, k) => {
+      if (!f.admin) return;
+      const last = runs.at(-1);
+      if (last && last.t === f.admin.fr && last.end === k - 1) last.end = k; else runs.push({ t: f.admin.fr, names: f.admin, start: k, end: k });
+    });
+    const m = new Map();
+    for (const r of runs) if (!m.has(r.t) || r.end - r.start > m.get(r.t).end - m.get(r.t).start) m.set(r.t, r);
+    best = [...m.values()].map(r => ({ ...r, mid: Math.round((r.start + r.end) / 2) }));
+  }
   // décalage perpendiculaire au tracé : 7 % de la plus grande dimension du tracé
   const la = t.map(p => p[0]), lo = t.map(p => p[1]);
   const c = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180);
   const span = Math.max(Math.max(...la) - Math.min(...la), (Math.max(...lo) - Math.min(...lo)) * c);
   const off = span * 0.07;
-  return [...best.values()].sort((x, y) => x.start - y.start).map((r, k) => {
-    const i = idx[Math.round((r.start + r.end) / 2)];
+  return best.sort((x, y) => x.mid - y.mid).map((r, k) => {
+    const i = idx[r.mid];
     const a = t[Math.max(0, i - 5)], b = t[Math.min(t.length - 1, i + 5)];
     let dx = (b[1] - a[1]) * c, dy = b[0] - a[0];
     const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
     const side = k % 2 ? 1 : -1;      // un coup à gauche, un coup à droite
     // perpendiculaire (−dy, dx) dans le plan (lon·cos, lat)
-    return { t: r.t, lat: +(t[i][0] + side * dx * off).toFixed(5), lon: +(t[i][1] + side * -dy * off / c).toFixed(5), auto: true };
+    return { t: r.t, names: r.names, lat: +(t[i][0] + side * dx * off).toFixed(5), lon: +(t[i][1] + side * -dy * off / c).toFixed(5), auto: true };
   });
 }
 

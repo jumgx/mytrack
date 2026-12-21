@@ -242,21 +242,28 @@ out center;`;
 }
 
 // --------------------------------------------------------------- régions traversées
-// Départements (France), provinces (Espagne), sinon régions ou cantons (niveau 4 : Italie, Suisse…).
-// points : [[lat, lon], ...] échantillonnés le long du tracé. Renvoie, pour chaque point, le nom trouvé.
+// Pour chaque point : les régions naturelles qui le contiennent (OSM place=region, ex. Velay, Margeride,
+// Aubrac, Cévennes, Larzac, Massif du Mont-Blanc ; ou natural=plateau|massif|mountain_range),
+// et, en secours, le département / la province (France, Espagne) ou la région / le canton ailleurs.
 export async function regionsAt(points) {
-  const q = `[out:json][timeout:40];` + points.map((p, i) =>
-    `is_in(${p[0].toFixed(5)},${p[1].toFixed(5)})->.a${i};make sep i=${i};out;area.a${i}["boundary"="administrative"]["admin_level"~"^(2|4|6)$"];out tags;`).join("");
+  const q = `[out:json][timeout:60];` + points.map((p, i) =>
+    `is_in(${p[0].toFixed(5)},${p[1].toFixed(5)})->.a${i};make sep i=${i};out;` +
+    `area.a${i}["boundary"="administrative"]["admin_level"~"^(2|4|6)$"];out tags;` +
+    `area.a${i}["place"="region"];out tags;area.a${i}["natural"~"^(plateau|massif|mountain_range)$"];out tags;`).join("");
   const j = await overpass(q);
-  const res = points.map(() => ({}));
+  const res = points.map(() => ({ natural: [] }));
   let cur = -1;
   for (const e of j.elements || []) {
     if (e.type === "sep") { cur = +e.tags.i; continue; }
     if (cur < 0) continue;
     const t = e.tags || {};
-    const name = t["name:fr"] || t.name;
-    if (t.admin_level === "2") res[cur].country = t["ISO3166-1"] || t["ISO3166-1:alpha2"] || "";
-    else res[cur]["l" + t.admin_level] = name;
+    // nom dans chaque langue de l'affiche (à défaut, le nom local)
+    const names = { fr: t["name:fr"] || t.name, en: t["name:en"] || t.name, es: t["name:es"] || t.name };
+    if (!names.fr) continue;
+    if (t.boundary === "administrative") {
+      if (t.admin_level === "2") res[cur].country = t["ISO3166-1"] || t["ISO3166-1:alpha2"] || "";
+      else res[cur]["l" + t.admin_level] = names;
+    } else if (!res[cur].natural.some(n => n.fr === names.fr)) res[cur].natural.push(names);
   }
-  return res.map(r => (["FR", "ES"].includes(r.country) ? r.l6 || r.l4 : r.l4 || r.l6) || null);
+  return res.map(r => ({ natural: r.natural, admin: (["FR", "ES"].includes(r.country) ? r.l6 || r.l4 : r.l4 || r.l6) || null }));
 }

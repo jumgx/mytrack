@@ -176,27 +176,69 @@
  },
  "regions": [
   {
-   "t": "Haute-Loire",
-   "lat": 44.87813,
-   "lon": 3.70945,
+   "t": "Velay",
+   "names": {
+    "fr": "Velay",
+    "en": "Velay",
+    "es": "Velay"
+   },
+   "lat": 44.94005,
+   "lon": 3.74968,
    "auto": true
   },
   {
-   "t": "Ardèche",
-   "lat": 44.55217,
-   "lon": 3.91185,
+   "t": "Devès",
+   "names": {
+    "fr": "Devès",
+    "en": "Devès",
+    "es": "Devès"
+   },
+   "lat": 44.83684,
+   "lon": 3.91485,
    "auto": true
   },
   {
-   "t": "Lozère",
-   "lat": 44.37779,
-   "lon": 3.73037,
+   "t": "Margeride",
+   "names": {
+    "fr": "Margeride",
+    "en": "Margeride",
+    "es": "Margeride"
+   },
+   "lat": 44.68216,
+   "lon": 3.87562,
    "auto": true
   },
   {
-   "t": "Gard",
-   "lat": 44.1522,
-   "lon": 3.93429,
+   "t": "Gorges de l’Allier",
+   "names": {
+    "fr": "Gorges de l’Allier",
+    "en": "Gorges de l’Allier",
+    "es": "Gorges de l’Allier"
+   },
+   "lat": 44.669,
+   "lon": 3.92772,
+   "auto": true
+  },
+  {
+   "t": "Mont Lozère",
+   "names": {
+    "fr": "Mont Lozère",
+    "en": "Mont Lozère",
+    "es": "Mont Lozère"
+   },
+   "lat": 44.39183,
+   "lon": 3.66967,
+   "auto": true
+  },
+  {
+   "t": "Cévennes",
+   "names": {
+    "fr": "Cévennes",
+    "en": "Cévennes",
+    "es": "Cevenas"
+   },
+   "lat": 44.35985,
+   "lon": 3.67643,
    "auto": true
   }
  ],
