@@ -203,7 +203,13 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.save();
   ctx.beginPath(); ctx.rect(L.map.x, L.map.y, L.map.w, L.map.h); ctx.clip();
   ctx.translate(L.map.x, L.map.y);
-  const P = frame.pts.map(p => frame.toPx(p[0], p[1]));
+  // tracé allégé : on saute les points à moins d'un tiers de px de maquette du précédent
+  // (invisible même en 50 × 70 ; Compostelle passe de ~58 000 à quelques milliers de points)
+  const P = [];
+  frame.pts.forEach((p, i) => {
+    const q = frame.toPx(p[0], p[1]), last = P[P.length - 1];
+    if (!last || i === frame.pts.length - 1 || Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) > 0.33) P.push(q);
+  });
 
 
   // tracé
