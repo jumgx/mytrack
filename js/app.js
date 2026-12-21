@@ -872,7 +872,7 @@ async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=10")).json(); }
+    try { examples = await (await fetch("exemples/index.json?v=11")).json(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
@@ -889,6 +889,13 @@ async function renderExamples() {
     const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, m = Math.max(w, h);
     card.querySelector("svg").setAttribute("viewBox", `${x0 - (m - w) / 2 - 4} ${y0 - (m - h) / 2 - 4} ${m + 8} ${m + 8}`);
     const c0 = card.querySelector("circle"); c0.setAttribute("cx", ex.shape[0][0]); c0.setAttribute("cy", ex.shape[0][1]);
+    if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
+      const sh = card.querySelector(".shape"); sh.classList.add("photo");
+      const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
+      im.src = "exemples/" + ex.image + "?v=11"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
+      sh.appendChild(im);
+    }
     card.querySelector("h2").textContent = ex.title;
     card.querySelector(".where").textContent = (ex.loop ? `Boucle au départ ${deFr(ex.from)}` : `${ex.from} → ${ex.to}`) + ` · ${ex.km} km · ${ex.days} jours`;
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
@@ -905,7 +912,7 @@ async function renderExamples() {
 async function openExample(ex, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=10")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=11")).json();
     await applyProject(p);
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
