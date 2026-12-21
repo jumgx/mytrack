@@ -158,7 +158,7 @@ function detectRoute() {
       showFound(routes[0]); foundState("ok");
       if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
       if (routes.length > 1) {
-        $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc(routeLabel(r))}</option>`).join("");
+        $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc(foundLabel(r))}</option>`).join("");
         $("found-choice").hidden = false;
       }
       prepare(routes[0].id);   // on prépare la suite pendant que la personne relit
@@ -178,9 +178,9 @@ const NOT_YET = {
 };
 const inFrance = p => /France\s*$/i.test(p?.display || "") || (!p?.display && p?.lat > 41.3 && p?.lat < 51.1 && p?.lon > -5.2 && p?.lon < 9.6);
 // « GR 65 · GR 65 puis Camiño Francés » → « GR 65 puis Camiño Francés »
-const routeLabel = r => (r.ref && !(r.name || "").startsWith(r.ref) ? [r.ref, r.name] : [r.name || r.ref]).filter(Boolean).join(" · ");
+const foundLabel = r => (r.ref && !(r.name || "").startsWith(r.ref) ? [r.ref, r.name] : [r.name || r.ref]).filter(Boolean).join(" · ");
 function showFound(r) {
-  $("found-name").textContent = routeLabel(r);
+  $("found-name").textContent = foundLabel(r);
   $("found-sub").textContent = r.itinerary || "Tracé OpenStreetMap";
 }
 
