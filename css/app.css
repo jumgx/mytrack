@@ -21,7 +21,7 @@ input[type=range]{width:100%}
 textarea{resize:vertical}
 button,.btn{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:5px;background:#fafaf8;cursor:pointer;color:var(--ink);font-size:14px}
 button:hover,.btn:hover{background:#efeee9}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;width:100%;padding:10px}
+button.primary{background:#B8481A;border-color:#B8481A;color:#fff;font-weight:600;width:100%;padding:10px}
 button.primary:disabled{opacity:.6;cursor:wait}
 .row{display:flex;gap:6px;align-items:stretch}
 .row input{margin-top:0!important}
