@@ -716,7 +716,7 @@ async function shareLink() {
   }
   return location.origin + location.pathname + "#p=" + await pack(c);
 }
-// Partager : l'aperçu basse définition (avec le filigrane) et une invitation à créer sa propre affiche
+// Partager : l'aperçu basse définition (filigrane si WATERMARK) et une invitation à créer sa propre affiche
 const SITE = () => location.origin + location.pathname;
 async function onShare() {
   const box = $("share-box"), msg = $("share-msg");
@@ -925,7 +925,7 @@ async function renderPreview() {
     const info = await renderPoster(off, model, page, { onProgress: (a, b) => { busy.querySelector(".wait-step").textContent = `Morceaux de carte : ${a}/${b}`; } });
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
-    await watermark(c);
+    if (WATERMARK) await watermark(c);
     lastPage = page;
     renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
@@ -934,6 +934,9 @@ async function renderPreview() {
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
+// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
+// Passer à true pour le remettre.
+const WATERMARK = false;
 async function watermark(c) {
   const logo = await loadLogo(); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
