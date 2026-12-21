@@ -1,11 +1,11 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM } from "./config.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, loadOrientedRoute, placesForTrack, splitStages, autoRegions } from "./generate.js";
 import { buildModel, parseDate } from "./model.js";
-import { renderPoster, designToLatLon, loadFonts, drawIcon } from "./poster.js";
+import { renderPoster, designToLatLon, loadFonts, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -26,7 +26,8 @@ const blank = () => ({
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
   palette: "noir", map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
-  format: "A3", output: "jpg", dpi: 300,
+  photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
+  format: "A3", output: "jpg", dpi: 300, bleed: false,
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -246,7 +247,7 @@ function fillEditor() {
   for (const [id, get] of bindings) $(id).value = get(state) ?? "";
   $("start-coords").checked = state.start.showCoords !== false;
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
-  renderSwatches(); renderFormats(); renderRegions(); renderStages();
+  renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
   const days = state.stages.length + state.stages.filter(s => s.restAfter).length;
   $("ed-summary").textContent = [state.route?.name, state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
 }
@@ -265,7 +266,15 @@ function renderSwatches() {
     $("swatches").appendChild(b);
   }
 }
+function renderPrintTips() {
+  $("bleed-f").hidden = state.output !== "pdf";
+  $("bleed").checked = !!state.bleed;
+  const tips = PRINT_TIPS[state.format] || [];
+  $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
+    <p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour un imprimeur professionnel, choisissez PDF avec fonds perdus et traits de coupe, et demandez-lui sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
+}
 function renderFormats() {
+  renderPrintTips();
   $("formats").innerHTML = "";
   for (const [k, f] of Object.entries(FORMATS)) {
     const b = document.createElement("button");
@@ -463,6 +472,67 @@ function toIsoDate(t) {
   return "";
 }
 
+// ---------------------------------------------------------------- photo
+// L'image est gardée dans IndexedDB (trop lourde pour localStorage), jamais dans l'historique en ligne.
+let photoImg = null;
+const idb = () => new Promise((res, rej) => {
+  const r = indexedDB.open("mytrack", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("files");
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function idbDo(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => { const t = db.transaction("files", mode); const q = fn(t.objectStore("files")); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); });
+}
+const blobToImg = blob => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); });
+async function loadStoredPhoto() {
+  try { const b = await idbDo("readonly", st => st.get("photo")); photoImg = b ? await blobToImg(b) : null; } catch { photoImg = null; }
+}
+// Photo réduite à 3000 px de côté : plus de 200 ppp même en grand sur un 50 × 70 cm
+async function setPhoto(file) {
+  const img = await blobToImg(file);
+  const max = 3000, r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  try { await idbDo("readwrite", st => st.put(blob, "photo")); } catch { /* navigation privée : la photo vit le temps de la page */ }
+  photoImg = await blobToImg(blob);
+  Object.assign(state.photo, { on: true, x: null, y: null });
+}
+function withPhoto(model) {
+  if (!model.empty && state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
+  return model;
+}
+function renderPhoto() {
+  const on = !!(state.photo.on && photoImg);
+  $("photo-opts").hidden = !on;
+  for (const b of $("photo-style").children) b.setAttribute("aria-checked", b.dataset.style === state.photo.style);
+  $("photo-caption-f").hidden = state.photo.style !== "polaroid";
+  $("photo-caption").value = state.photo.caption || "";
+  $("photo-size").value = Math.round((state.photo.size || 1) * 100);
+  $("photo-size-out").textContent = $("photo-size").value + " %";
+  $("photo-status").textContent = state.photo.on && !photoImg ? "La photo n'est plus dans ce navigateur : choisissez-la à nouveau." : "";
+  if (state.photo.on && !photoImg) $("photo-opts").hidden = false;
+}
+function setupPhoto() {
+  $("photo-file").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("photo-status").textContent = "Préparation de la photo…";
+    try { await setPhoto(f); renderPhoto(); changed(); }
+    catch { $("photo-status").textContent = "Cette image n'a pas pu être lue."; }
+  });
+  for (const b of $("photo-style").children) b.addEventListener("click", () => { state.photo.style = b.dataset.style; state.photo.x = state.photo.y = null; renderPhoto(); changed(); });
+  $("photo-caption").addEventListener("input", e => { state.photo.caption = e.target.value; changed(); });
+  $("photo-size").addEventListener("input", e => { state.photo.size = +e.target.value / 100; $("photo-size-out").textContent = e.target.value + " %"; changed(); });
+  $("photo-place").addEventListener("click", () => { placing = "photo"; $("preview").classList.add("placing"); $("preview-info").textContent = "Cliquez sur la carte à l'endroit où centrer la photo."; });
+  $("photo-auto").addEventListener("click", () => { state.photo.x = state.photo.y = null; changed(); });
+  $("photo-remove").addEventListener("click", async () => {
+    state.photo.on = false; photoImg = null;
+    try { await idbDo("readwrite", st => st.delete("photo")); } catch { /* rien à effacer */ }
+    renderPhoto(); changed();
+  });
+}
+
 // ---------------------------------------------------------------- régions
 let placing = null;
 function renderRegions() {
@@ -482,6 +552,11 @@ function onPreviewClick(e) {
   const c = $("preview"), rect = c.getBoundingClientRect();
   const px = (e.clientX - rect.left) * c.width / rect.width, py = (e.clientY - rect.top) * c.height / rect.height;
   const { x, y, k } = lastPage.poster;
+  if (placing === "photo") {   // centre de la photo, en px de maquette relatifs à la carte
+    state.photo.x = Math.round((px - x) / k - LAYOUT.map.x); state.photo.y = Math.round((py - y) / k - LAYOUT.map.y);
+    placing = null; $("preview").classList.remove("placing"); $("preview-info").textContent = "";
+    changed(); return;
+  }
   const [lat, lon] = designToLatLon(lastModel, (px - x) / k, (py - y) / k);
   Object.assign(placing, { lat, lon });
   placing = null; $("preview").classList.remove("placing"); $("preview-info").textContent = "";
@@ -503,7 +578,7 @@ function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeo
 async function renderPreview() {
   if ($("editeur").hidden) return;
   const id = ++renderId;
-  const model = buildModel(state);
+  const model = withPhoto(buildModel(state));
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model);
@@ -520,9 +595,33 @@ async function renderPreview() {
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     lastPage = page;
+    renderQuality(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) $("preview-busy").hidden = true; }
+}
+// Contrôle qualité avant export (sur la base du dernier aperçu)
+let lastInfo = null;
+function qualityIssues(info) {
+  const out = [...(info?.issues || [])];
+  if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
+  if (state.photo.on && !photoImg) out.push("La photo n'est plus dans ce navigateur : choisissez-la à nouveau ou retirez-la.");
+  if (state.photo.on && photoImg) {
+    // ppp effectifs = pixels de la photo / largeur imprimée en pouces
+    const b = photoBox(state.photo), kmm = pageLayout(state.format, 1).poster.k;   // mm par px de maquette
+    const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
+    const ppp = Math.round(src * 25.4 / (b.imgW * kmm));
+    if (ppp < 100) out.push(`Photo un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez la photo d'origine ou réduisez sa taille.`);
+  }
+  return out;
+}
+function renderQuality(info) {
+  if (info) lastInfo = info;
+  const box = $("quality"), list = qualityIssues(lastInfo);
+  box.className = "quality " + (list.length ? "warn" : "ok");
+  box.innerHTML = list.length
+    ? `<b>À vérifier avant d'imprimer</b><ul>${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`
+    : "✓ Rien à signaler : textes, carte et photo sont prêts pour ce format.";
 }
 function updatePlaceholders(model) {
   if (model.empty) return;
@@ -534,7 +633,7 @@ function updatePlaceholders(model) {
 
 // ================================================================== export HD
 async function exportHD() {
-  const model = buildModel(state);
+  const model = withPhoto(buildModel(state));
   if (model.empty) return;
   const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
   const btn = $("btn-export"); btn.disabled = true;
@@ -553,11 +652,26 @@ async function exportHD() {
     if (state.output === "pdf") {
       st("Création du PDF…");
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w, f.h], compress: true });
+      // option imprimeur : page agrandie (fonds perdus + zone des traits de coupe), affiche au centre.
+      // Les bords de l'affiche sont blancs : le fond perdu blanc prolonge exactement l'image.
+      const o = state.bleed ? BLEED_MM + MARKS_MM : 0;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w + 2 * o, f.h + 2 * o], compress: true });
       pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MyTrack" });
-      pdf.addImage(jpg, "JPEG", 0, 0, f.w, f.h, undefined, "NONE");
+      pdf.addImage(jpg, "JPEG", o, o, f.w, f.h, undefined, "NONE");
+      if (state.bleed) {
+        // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
+        pdf.setDrawColor(0); pdf.setLineWidth(0.1);
+        const L = 5, g = BLEED_MM, xs = [o, o + f.w], ys = [o, o + f.h];
+        for (const x of xs) for (const y of ys) {
+          const sx = x === o ? -1 : 1, sy = y === o ? -1 : 1;
+          pdf.line(x + sx * g, y, x + sx * (g + L), y);
+          pdf.line(x, y + sy * g, x, y + sy * (g + L));
+        }
+      }
       file = { blob: pdf.output("blob"), name: name + ".pdf" };
     } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
+    const q = qualityIssues(info);
+    if (q.length) renderQuality(info);
     download(file.blob, file.name);
     st(`Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
     history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label,
@@ -590,7 +704,7 @@ function saveProject() {
 }
 async function applyProject(p) {
   state = Object.assign(blank(), p);
-  for (const k of ["start", "quote", "overrides", "map", "input"]) state[k] = Object.assign(blank()[k], p[k] || {});
+  for (const k of ["start", "quote", "overrides", "map", "input", "photo"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
   // projets d'avant le passage au noir : l'orange était la couleur par défaut, pas un choix
   if (!(p.version >= 2)) { if (!p.palette || p.palette === "orange") state.palette = "noir"; state.version = 2; }
@@ -698,6 +812,8 @@ function setup() {
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => { set(state, el.value); changed(); });
   }
   $("start-coords").addEventListener("change", e => { state.start.showCoords = e.target.checked; changed(); });
+  $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
+  $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   $("btn-goto-format").addEventListener("click", () => selectTab("format"));
   $("btn-history").addEventListener("click", () => selectTab("historique"));
@@ -728,12 +844,14 @@ function setup() {
   $("btn-export").addEventListener("click", exportHD);
   $("btn-save").addEventListener("click", saveProject);
   $("preview").addEventListener("click", onPreviewClick);
+  setupPhoto();
   window.addEventListener("resize", () => schedulePreview());
 }
 
 setup();
 (async () => {
   loadFonts();
+  await loadStoredPhoto();
   history.onChange(() => { if (!$("editeur").hidden && !document.querySelector('[data-pane="historique"]').hidden) { renderAccount(); renderHistory(); } });
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

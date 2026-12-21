@@ -77,3 +77,28 @@ export const DEFAULTS = {
   startLabel: "Kilomètre zéro",
   stagesLabel: "{n} jours",
 };
+
+// Où imprimer : offres vérifiées sur les sites le 21/12/2026 (elles peuvent changer).
+// Seuls les formats réellement listés sur la page citée sont indiqués.
+export const PRINT_TIPS = {
+  "carte-postale": [
+    { name: "Photoweb, tirage photo 10 × 15", url: "https://www.photoweb.fr/tirage-photo-classique", note: "format exact 102 × 152 mm : le labo recadre de 1 mm, sans gêne (les bords de l'affiche sont blancs). Fichier JPG." },
+  ],
+  "A4": [
+    { name: "Imprimante personnelle ou reprographie", url: "", note: "papier mat 170 g ou plus. Fichier PDF." },
+  ],
+  "A3": [
+    { name: "myposter, poster A3", url: "https://www.myposter.fr/impression-poster/poster-a3", note: "fichier JPG." },
+  ],
+  "30x40": [
+    { name: "Photoweb, poster photo 30 × 40", url: "https://www.photoweb.fr/poster-personnalise", note: "fichier JPG." },
+    { name: "CEWE, poster photo 30 × 40", url: "https://www.cewe.fr/deco-murale/poster-xxl.html", note: "fichier JPG." },
+    { name: "myposter, poster 30 × 40", url: "https://www.myposter.fr/impression-poster", note: "fichier JPG." },
+  ],
+  "50x70": [
+    { name: "Photoweb, poster photo 50 × 70", url: "https://www.photoweb.fr/poster-personnalise", note: "fichier JPG." },
+    { name: "CEWE, poster photo 50 × 70", url: "https://www.cewe.fr/deco-murale/poster-xxl.html", note: "fichier JPG." },
+    { name: "myposter, poster 50 × 70", url: "https://www.myposter.fr/impression-poster", note: "fichier JPG." },
+  ],
+};
+export const BLEED_MM = 3, MARKS_MM = 10;

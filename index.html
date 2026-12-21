@@ -126,6 +126,7 @@
       <div class="seg" role="tablist" id="tabs">
         <button type="button" role="tab" data-tab="etapes" aria-selected="true">Étapes</button>
         <button type="button" role="tab" data-tab="textes">Textes</button>
+        <button type="button" role="tab" data-tab="photo">Photo</button>
         <button type="button" role="tab" data-tab="style">Style</button>
         <button type="button" role="tab" data-tab="format">Format</button>
       </div>
@@ -163,6 +164,26 @@
         <label class="field">Pictogramme<select id="quote-icon"></select></label>
       </div>
 
+      <div class="pane" data-pane="photo" hidden>
+        <p class="strong">Photo <small class="muted">(facultative)</small></p>
+        <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas envoyée dans l'historique en ligne.</p>
+        <label class="pill ghost-b small file-btn">Choisir une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
+        <div id="photo-opts" hidden>
+          <div class="seg small" role="radiogroup" id="photo-style">
+            <button type="button" role="radio" data-style="polaroid">Polaroid</button>
+            <button type="button" role="radio" data-style="rond">Rond</button>
+          </div>
+          <label class="field" id="photo-caption-f">Légende<input id="photo-caption" placeholder="ex. Col de la Croix de Berthel"></label>
+          <label class="field">Taille <output id="photo-size-out">100 %</output><input type="range" id="photo-size" min="60" max="160" value="100"></label>
+          <div class="buttons">
+            <button type="button" class="pill ghost-b small" id="photo-place">Déplacer</button>
+            <button type="button" class="pill ghost-b small" id="photo-auto">Placement automatique</button>
+            <button type="button" class="pill ghost-b small" id="photo-remove">Retirer la photo</button>
+          </div>
+          <p class="status" id="photo-status"></p>
+        </div>
+      </div>
+
       <div class="pane" data-pane="style" hidden>
         <p class="label-s">Couleur du tracé</p>
         <div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
@@ -192,9 +213,12 @@
           <label class="field">Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
           <label class="field">Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
         </div>
+        <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur</label>
+        <div id="quality" class="quality" aria-live="polite"></div>
         <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
         <p class="status" id="export-status"></p>
         <button type="button" class="pill ghost-b small" id="btn-save">Enregistrer le projet (.json)</button>
+        <div class="print-tips" id="print-tips"></div>
       </div>
 
       <div class="pane" data-pane="historique" hidden>
