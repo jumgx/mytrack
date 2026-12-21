@@ -115,8 +115,8 @@ export async function loadChain(chain, onStatus = () => {}) {
     // aux deux bouts du voyage, on garde le chemin jusqu'à son terme s'il finit tout près
     // (Saint-Jacques : la ville est repérée à 3 km au nord, le Francés finit à la cathédrale)
     const n = r.points.length - 1;
-    if (k === 0 && distKm(r.points[0], [l.from.lat, l.from.lon]) < 6) i0 = 0;
-    if (k === chain.legs.length - 1 && distKm(r.points[n], [l.to.lat, l.to.lon]) < 6) i1 = n;
+    if (k === 0 && distKm(r.points[0], [l.from.lat, l.from.lon]) < 5) i0 = 0;
+    if (k === chain.legs.length - 1 && distKm(r.points[n], [l.to.lat, l.to.lon]) < 5) i1 = n;
     let seg = r.points.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
     if (i0 > i1) seg = seg.reverse();
     pts = pts.concat(k ? seg.slice(1) : seg);
@@ -155,7 +155,13 @@ export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
 
 // Villages le long du tronçon parcouru, avec leur km depuis le départ
 export async function placesForTrack(points, a, b, onStatus = () => {}) {
-  const ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
+  let ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
+  // un chemin qui finit tout près de l'arrivée va jusqu'à son terme (Saint-Jacques : la cathédrale)
+  const n = points.length - 1;
+  if (!isLoop(a, b) && ia < ib) {
+    if (distKm(points[0], [a.lat, a.lon]) < 5) ia = 0;
+    if (distKm(points[n], [b.lat, b.lon]) < 5) ib = n;
+  }
   const seg = withKm(isLoop(a, b) ? points : points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1));
   const sparse = [];
   let last = -Infinity;

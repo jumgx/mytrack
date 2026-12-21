@@ -158,7 +158,7 @@ function detectRoute() {
       showFound(routes[0]); foundState("ok");
       if (isLoop(a, b)) $("found-sub").textContent = `Boucle au départ ${deFr(from)}`;
       if (routes.length > 1) {
-        $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc([r.ref, r.name].filter(Boolean).join(" · "))}</option>`).join("");
+        $("found-choice").innerHTML = routes.map(r => `<option value="${r.id}">${esc(routeLabel(r))}</option>`).join("");
         $("found-choice").hidden = false;
       }
       prepare(routes[0].id);   // on prépare la suite pendant que la personne relit
@@ -177,8 +177,10 @@ const NOT_YET = {
   sub: "Nos baliseurs ont lacé leurs chaussures et sont partis la reconnaître, crédenciale en poche. Pour l'instant, on connaît les chemins de France, le Camino Francés depuis Saint-Jean-Pied-de-Port et le Camino del Norte depuis Irun. En attendant, importez vos GPX.",
 };
 const inFrance = p => /France\s*$/i.test(p?.display || "") || (!p?.display && p?.lat > 41.3 && p?.lat < 51.1 && p?.lon > -5.2 && p?.lon < 9.6);
+// « GR 65 · GR 65 puis Camiño Francés » → « GR 65 puis Camiño Francés »
+const routeLabel = r => (r.ref && !(r.name || "").startsWith(r.ref) ? [r.ref, r.name] : [r.name || r.ref]).filter(Boolean).join(" · ");
 function showFound(r) {
-  $("found-name").textContent = [r.ref, r.name].filter(Boolean).join(" · ");
+  $("found-name").textContent = routeLabel(r);
   $("found-sub").textContent = r.itinerary || "Tracé OpenStreetMap";
 }
 
@@ -257,9 +259,12 @@ async function generate(ev) {
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     state.places = places;
     state.notice = warning || "";
-    state.start = { ...state.start, name: properName(input.from, detect.a), lat: detect.a.lat, lon: detect.a.lon };
+    // départ et arrivée posés au bout du chemin quand il finit tout près (sinon le centre de la commune)
+    const snap = (p, q) => distKm(q, [p.lat, p.lon]) < 5 ? { ...p, lat: q[0], lon: q[1] } : p;
+    const A = snap(detect.a, r.points[0]), B = snap(detect.b, r.points.at(-1));
+    state.start = { ...state.start, name: properName(input.from, detect.a), lat: A.lat, lon: A.lon };
     state.startDate = input.startDate;
-    state.stages = splitStages(places, totalKm, days, { ...detect.b, name: properName(input.to, detect.b) }).map(s => ({ ...newStage(), ...s }));
+    state.stages = splitStages(places, totalKm, days, { ...B, name: properName(input.to, detect.b) }).map(s => ({ ...newStage(), ...s }));
     state.title = suggestTitle(r);
     state.quote = suggestedQuote(currentVoie());
     state.regions = structuredClone(regions);
