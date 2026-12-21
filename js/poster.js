@@ -337,55 +337,59 @@ function drawByline(ctx, quote, y, palette) {
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
 }
 
-// Pictogrammes des grandes voies, dessinés dans une boîte 120 × 96 ramenée à 46 × 36
+// Pictogrammes des grandes voies : dessin au trait, arrondi, dans une boîte 120 × 96 ramenée à 46 × 36
 const ICON_DRAW = { ane: drawDonkey, coquille: drawShell, croix: drawCross };
 
-function drawShell(ctx, x, y, accent) {
-  // coquille Saint-Jacques : éventail côtelé, charnière en bas
+function iconPen(ctx, x, y, color) {
   ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s);
-  const ink = "#1d211c", cx = 60, cy = 52, R = 44, hinge = [60, 88], n = 9;
-  const a0 = Math.PI * 1.08, a1 = Math.PI * 1.92;
+  ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = 6.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+}
+
+function drawDonkey(ctx, x, y, accent) {
+  // Modestine, l'ânesse de Stevenson, de profil
+  iconPen(ctx, x, y, accent);
+  const st = d => ctx.stroke(new Path2D(d));
+  st("M34 36 H76 Q86 36 86 46 V50 Q86 60 76 60 H34 Q24 60 24 50 V46 Q24 36 34 36 Z");   // corps
+  st("M78 38 L92 16");                                       // encolure
+  st("M90 12 Q98 8 106 18 L112 27 Q114 33 107 33 L99 31 Q93 28 92 20");                 // tête
+  st("M92 13 L86 -2 M97 11 L99 -4");                          // oreilles
+  st("M32 60 V86 M44 60 V86 M68 60 V86 M80 60 V86");          // pattes
+  st("M24 42 Q14 46 15 62");                                  // queue
+  ctx.restore();
+}
+
+function drawShell(ctx, x, y, accent) {
+  // coquille Saint-Jacques : éventail festonné et côtes qui partent de la charnière
+  iconPen(ctx, x, y, accent);
+  const cx = 60, cy = 50, R = 40, hinge = [60, 82], n = 7;
+  const a0 = Math.PI * 1.06, a1 = Math.PI * 1.94;
   const pt = (a, r = R) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   const path = new Path2D();
   path.moveTo(...hinge); path.lineTo(...pt(a0));
-  for (let i = 0; i < n; i++) {   // bord festonné
+  for (let i = 0; i < n; i++) {
     const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n;
-    path.quadraticCurveTo(...pt((a + b) / 2, R + 9), ...pt(b));
+    path.quadraticCurveTo(...pt((a + b) / 2, R + 10), ...pt(b));
   }
-  path.closePath();
-  ctx.fillStyle = ink; ctx.fill(path);
-  ctx.fill(new Path2D("M42 76 L60 88 L78 76 L82 90 L38 90 Z"));   // oreillettes
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  path.closePath(); ctx.stroke(path);
   for (let i = 1; i < n; i++) {
-    const a = a0 + (a1 - a0) * i / n; const [ex, ey] = pt(a, R - 4);
-    ctx.beginPath(); ctx.moveTo(hinge[0] + (ex - hinge[0]) * 0.2, hinge[1] + (ey - hinge[1]) * 0.2); ctx.lineTo(ex, ey); ctx.stroke();
+    const [ex, ey] = pt(a0 + (a1 - a0) * i / n, R - 2);
+    ctx.beginPath(); ctx.moveTo(hinge[0] + (ex - hinge[0]) * 0.28, hinge[1] + (ey - hinge[1]) * 0.28); ctx.lineTo(ex, ey); ctx.stroke();
   }
-  ctx.fillStyle = accent; ctx.fillRect(52, 84, 16, 5);
+  ctx.stroke(new Path2D("M44 78 L60 90 L76 78"));            // oreillettes
   ctx.restore();
 }
 
 function drawCross(ctx, x, y, accent) {
-  // croix pattée des Templiers : quatre bras évasés
-  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s); ctx.translate(60, 48);
-  const arm = new Path2D("M-5 -6 L-17 -44 Q0 -38 17 -44 L5 -6 Z");
-  ctx.fillStyle = accent;   // couleur du tracé
-  for (let i = 0; i < 4; i++) { ctx.fill(arm); ctx.rotate(Math.PI / 2); }
-  ctx.fillRect(-7, -7, 14, 14);
-  ctx.restore();
-}
-
-function drawDonkey(ctx, x, y, accent) {
-  // Modestine, l'ânesse de Stevenson (viewBox 0 -8 120 96 → 46 × 36)
-  ctx.save(); ctx.translate(x, y); const s = 46 / 120; ctx.scale(s, s); ctx.translate(0, 8);
-  const ink = "#1d211c";
-  ctx.strokeStyle = ink; ctx.lineWidth = 3.2; ctx.lineCap = "round";
-  ctx.stroke(new Path2D("M23 33 Q12 40 13 60"));
-  ctx.fillStyle = ink;
-  ["M22 36 Q21 26 32 25 L76 25 Q86 26 87 36 L87 49 Q85 57 75 57 L32 57 Q22 56 22 47 Z",
-   "M74 32 L85 13 Q89 7 95 10 L111 26 Q115 32 108 35 L101 35 Q96 32 93 28 L88 42 Z",
-   "M86 12 L81 -6 L91 9 Z M92 9 L96 -7 L97 11 Z"].forEach(d => ctx.fill(new Path2D(d)));
-  [[27, 33], [38, 31], [68, 31], [79, 33]].forEach(([lx, h]) => ctx.fillRect(lx, 52, 6.5, h));
-  ctx.fillStyle = accent; ctx.fillRect(39, 12, 30, 17); ctx.fillRect(46, 27, 4, 22);
+  // croix pattée des Templiers : contour de quatre bras évasés
+  iconPen(ctx, x, y, accent); ctx.translate(60, 46);
+  const p = new Path2D();
+  for (let i = 0; i < 4; i++) {
+    const r = (dx, dy) => { const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return [dx * c - dy * s, dx * s + dy * c]; };
+    if (i === 0) p.moveTo(...r(-6, -8)); else p.lineTo(...r(-6, -8));
+    p.lineTo(...r(-17, -42)); p.quadraticCurveTo(...r(0, -36), ...r(17, -42)); p.lineTo(...r(6, -8));
+  }
+  p.closePath(); ctx.stroke(p);
   ctx.restore();
 }
 
