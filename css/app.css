@@ -14,7 +14,7 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 details:last-child{border-bottom:0}
 summary{font:500 17px Oswald,sans-serif;cursor:pointer;padding:4px 0}
 label{display:block;margin:8px 0;font-size:13px;color:var(--muted)}
-label small{color:#8a9188}
+label small{color:#5d665c}
 input,select,textarea,button,.btn{font:inherit;color:var(--ink)}
 input:not([type=checkbox]):not([type=range]),select,textarea{display:block;width:100%;margin-top:3px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#fff}
 input[type=range]{width:100%}
