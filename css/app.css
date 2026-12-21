@@ -299,3 +299,11 @@ html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
 .stage-row.start{cursor:default;background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}
 .stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
 .stage-edit .e-other{margin:-4px 0 4px;font-size:14px}.stage-edit .e-other summary{cursor:pointer;color:var(--trail-text)}
+/* éditeur : Partager et Télécharger mis en avant, à droite (Julie, 21/12) ; sur téléphone, 1re ligne */
+.pill.ink{background:var(--ink);color:#fff}.pill.ink:hover{background:var(--trail-btn)}
+.ed-cta{display:inline-flex;gap:8px}
+.ed-right>#ed-cta{order:0}
+.ed-bar .ed-cta .pill{height:40px;padding:0 14px;font-weight:600}
+.ed-cta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#btn-dup,#btn-history{color:var(--ink2)}
+@media (min-width:980px){.ed-cta{margin-left:8px}.ed-bar .ed-cta .pill{height:42px;padding:0 20px;font-size:15px}}

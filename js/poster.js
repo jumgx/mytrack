@@ -59,7 +59,7 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// ------------------------------------------------------------------ logo MY TRACK Editions (en haut à gauche de chaque affiche)
+// ------------------------------------------------------------------ logo MY TRACK Editions (en bas à droite de chaque affiche)
 let logoReady = null;
 export function loadLogo() {
   if (!logoReady) logoReady = new Promise(resolve => {
@@ -71,7 +71,8 @@ export function loadLogo() {
   });
   return logoReady;
 }
-const LOGO = { x: 18, y: 18, w: 176, pad: 9 };   // px de maquette, relatifs à la carte
+// logo en bas à droite de l'affiche, sous la frise (Julie, 21/12) ; px de maquette
+const LOGO = { right: 72, bottom: 16, w: 132 };
 
 // ------------------------------------------------------------------ tuiles
 const tileCache = new Map();
@@ -225,9 +226,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     return { ...s, x, y };
   });
   ctx.font = font(600, L.marker.labelSize, FONTS.title);
-  const logoH = logo ? LOGO.w * logo.height / logo.width : 0;
   const reserved = [];
-  if (logo) reserved.push([LOGO.x - 4, LOGO.y - 4, LOGO.x + LOGO.w + 2 * LOGO.pad + 4, LOGO.y + logoH + 2 * LOGO.pad + 4]);
   const comp = compassGeometry(frame);
   reserved.push(comp.box);
   const free = placeLabels(ctx, stops, P, model, reserved);
@@ -306,16 +305,8 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   let photoInfo = null;
   if (model.photo?.img) { if (mono && hasFilter) ctx.filter = "grayscale(1)"; photoInfo = drawPhoto(ctx, model.photo, P, stops, free, k); ctx.filter = "none"; }
 
-  // nord et échelle (en haut à droite), logo (en haut à gauche)
+  // nord et échelle (en haut à droite)
   drawCompass(ctx, comp);
-  if (logo) {
-    ctx.save();
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
-    ctx.beginPath(); ctx.roundRect(LOGO.x, LOGO.y, LOGO.w + 2 * LOGO.pad, logoH + 2 * LOGO.pad, 10); ctx.fill();
-    if (mono && hasFilter) ctx.filter = "grayscale(1)";
-    ctx.drawImage(logo, LOGO.x + LOGO.pad, LOGO.y + LOGO.pad, LOGO.w, logoH);
-    ctx.restore();
-  }
 
   // fondu bas de carte
   const g = ctx.createLinearGradient(0, L.map.h - L.map.fade, 0, L.map.h);
@@ -340,8 +331,16 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
 
   // ---------------- crédits
   ctx.font = font(400, L.attribution.size, FONTS.body); ctx.fillStyle = COLORS.attribution;
-  ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-  ctx.fillText(model.attribution || "", DESIGN.width - L.attribution.right, DESIGN.height - L.attribution.bottom);
+  // mentions centrées en bas (Julie, 21/12)
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText(model.attribution || "", DESIGN.width / 2, DESIGN.height - L.attribution.bottom);
+  if (logo) {
+    const logoH = LOGO.w * logo.height / logo.width;
+    ctx.save();
+    if (mono && hasFilter) ctx.filter = "grayscale(1)";
+    ctx.drawImage(logo, DESIGN.width - LOGO.right - LOGO.w, DESIGN.height - LOGO.bottom - logoH, LOGO.w, logoH);
+    ctx.restore();
+  }
 
   // ---------------- titre
   ctx.textBaseline = "middle"; ctx.fillStyle = COLORS.ink;
@@ -622,13 +621,16 @@ function marker(ctx, x, yLine, i, accent) {
 
 function drawStats(ctx, model) {
   const S = L.stats;
-  ctx.save(); ctx.translate(S.x, S.y); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  // sans nom de marcheur : pas de ligne vide en tête, le bloc remonte et se centre face au profil
+  const lift = model.participants ? 0 : (28.6 + 4) / 2;
+  ctx.save(); ctx.translate(S.x, S.y - lift); ctx.textAlign = "left"; ctx.textBaseline = "middle";
   let size = 26;
   ctx.font = font(500, size, FONTS.title);
   const w = ctx.measureText(model.participants || "").width;
   if (w > S.w) size = Math.max(14, size * S.w / w);
   ctx.font = font(500, size, FONTS.title); ctx.fillStyle = COLORS.ink;
   ctx.fillText(model.participants || "", 0, 14.3);
+  if (!model.participants) ctx.translate(0, -(28.6 + 4) / 2);
   ctx.font = font(400, 14, FONTS.body); ctx.fillStyle = COLORS.muted;
   drawSpaced(ctx, model.datesText || "", 0, 28.6 + 4 + 9.1, 14 * 0.02);
   const gy = 28.6 + 4 + 18.2 + 14, colW = (S.w - 18) / 2;
@@ -663,7 +665,7 @@ function drawStages(ctx, model, accent) {
     const lines = wrap(ctx, s.name, colW - 6);
     if (lines.length > 3 || lines.some(l => ctx.measureText(l).width > colW - 2)) ISSUES.push(`Le nom « ${s.name} » dépasse de sa colonne dans la frise du bas.`);
     lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
-    y += Math.max(31 * f, 15.12 * f * Math.min(lines.length, 3)) + 2;
+    y += 15.12 * f * Math.min(lines.length, 3) + 4;   // km juste sous le nom, sans ligne vide
     ctx.font = font(400, 11.5 * f, FONTS.body); ctx.fillStyle = COLORS.ink;
     const dec = model.lang === "en" ? "." : ",";
     if (some) ctx.fillText("km " + Math.round(s.km).toLocaleString("fr-FR").replace(/\u202f/g, " "), x, y + 7.5 * f);
