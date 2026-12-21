@@ -254,9 +254,10 @@ export async function regionsAt(points) {
     if (e.type === "sep") { cur = +e.tags.i; continue; }
     if (cur < 0) continue;
     const t = e.tags || {};
-    const name = t["name:fr"] || t.name;
+    // nom dans chaque langue de l'affiche (à défaut, le nom local)
+    const names = { fr: t["name:fr"] || t.name, en: t["name:en"] || t.name, es: t["name:es"] || t.name };
     if (t.admin_level === "2") res[cur].country = t["ISO3166-1"] || t["ISO3166-1:alpha2"] || "";
-    else res[cur]["l" + t.admin_level] = name;
+    else res[cur]["l" + t.admin_level] = names;
   }
   return res.map(r => (["FR", "ES"].includes(r.country) ? r.l6 || r.l4 : r.l4 || r.l6) || null);
 }

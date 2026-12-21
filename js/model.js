@@ -3,9 +3,41 @@
 import { PALETTES, TILES, DEFAULTS } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
 
-const nf = n => Math.round(n).toLocaleString("fr-FR").replace(/\u202f/g, " ");
-const DAYS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+// Langues de l'affiche
+export const LANGS = {
+  fr: {
+    label: "Français", locale: "fr-FR", west: "O",
+    days: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."],
+    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    day1: d => d === 1 ? "1er" : String(d),
+    long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
+    one: t => "Le " + t, range: (a, b) => `Du ${a} au ${b}`,
+    stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"],
+    stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro",
+  },
+  en: {
+    label: "English", locale: "en-GB", west: "W",
+    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    day1: d => String(d),
+    long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
+    one: t => t, range: (a, b) => `${a} – ${b}`,
+    stats: ["Distance", "Elevation gain", "Stages", "Highest point"],
+    stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero",
+  },
+  es: {
+    label: "Español", locale: "es-ES", west: "O",
+    days: ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."],
+    months: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    day1: d => String(d),
+    long: (d, m, y) => `${d} de ${m}${y ? " de " + y : ""}`,
+    one: t => "El " + t, range: (a, b) => `Del ${a} al ${b}`,
+    stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"],
+    stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero",
+  },
+};
+let T = LANGS.fr;
+const nf = n => Math.round(n).toLocaleString(T.locale, { useGrouping: true }).replace(/[\u202f.,]/g, " ");
 
 export function parseDate(s) {
   if (!s) return null;
@@ -14,12 +46,13 @@ export function parseDate(s) {
 }
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 const pad = n => String(n).padStart(2, "0");
-const dayLabel = d => `${DAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-const longDate = (d, withYear) => `${d.getDate() === 1 ? "1er" : d.getDate()} ${MONTHS[d.getMonth()]}${withYear ? " " + d.getFullYear() : ""}`;
-export function datesText(a, b) {
+const dayLabel = d => `${T.days[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const longDate = (d, withYear) => T.long(T.day1(d.getDate()), T.months[d.getMonth()], withYear ? d.getFullYear() : 0);
+export function datesText(a, b, lang) {
+  if (lang) T = LANGS[lang] || LANGS.fr;
   if (!a) return "";
-  if (!b || a.getTime() === b.getTime()) return "Le " + longDate(a, true);
-  return `Du ${longDate(a, a.getFullYear() !== b.getFullYear())} au ${longDate(b, true)}`;
+  if (!b || a.getTime() === b.getTime()) return T.one(longDate(a, true));
+  return T.range(longDate(a, a.getFullYear() !== b.getFullYear()), longDate(b, true));
 }
 function dms(v, pos, neg) {
   const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60);
@@ -38,6 +71,7 @@ function nearestIndex(track, lat, lon, from = 0) {
 }
 
 export function buildModel(state) {
+  T = LANGS[state.lang] || LANGS.fr;
   const warnings = [];
   const pal = PALETTES[state.palette] || PALETTES.noir;
   const raw = state.route?.points || [];
@@ -112,31 +146,31 @@ export function buildModel(state) {
   const topEle = maxElevation(track);
   const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
   const nDays = stops.length + stops.filter(s => s.restAfter).length;
-  const stagesTxt = (ov.days || DEFAULTS.stagesLabel).replace("{n}", nDays);
+  const stagesTxt = (ov.days || T.stagesLabel).replace("{n}", nDays);
 
   const startName = state.start?.name || "";
   const endName = stops.at(-1)?.name || "";
-  const subtitle = (state.subtitle || DEFAULTS.subtitle)
+  const subtitle = (state.subtitle || T.subtitle)
     .replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
   const startEle = track[0][2];
   const coords = state.start?.showCoords === false ? "" :
-    `${dms(sp.lat, "N", "S")} · ${dms(sp.lon, "E", "O")}${startEle != null ? " · alt. " + nf(startEle) + " m" : ""}`;
+    `${dms(sp.lat, "N", "S")} · ${dms(sp.lon, "E", T.west)}${startEle != null ? " · alt. " + nf(startEle) + " m" : ""}`;
 
   const lastDate = stops.at(-1)?.date || start;
   return {
-    warnings,
+    warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops,
-    start: { name: startName, label: state.start?.label ?? DEFAULTS.startLabel, coords },
-    regions: state.regions || [],
+    start: { name: startName, label: state.start?.label ?? T.startLabel, coords },
+    regions: (state.regions || []).map(r => r.names?.[state.lang || "fr"] ? { ...r, t: r.names[state.lang || "fr"] } : r),
     quote: state.quote || {},
     title: state.title ?? DEFAULTS.title,
     subtitle,
     participants: state.participants || "",
     datesText: state.datesText || datesText(start, lastDate),
     stats: [
-      { k: "Distance", v: distanceTxt }, { k: "Dénivelé +", v: dplusTxt },
-      { k: "Étapes", v: stagesTxt }, { k: "Point culminant", v: topTxt },
+      { k: T.stats[0], v: distanceTxt }, { k: T.stats[1], v: dplusTxt },
+      { k: T.stats[2], v: stagesTxt }, { k: T.stats[3], v: topTxt },
     ],
     palette: pal,
     map: state.map || {},
