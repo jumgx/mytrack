@@ -476,6 +476,14 @@ function renderStages() {
   const list = $("stage-list"); list.innerHTML = "";
   const stops = lastModel?.stops || [];
   let j = 0;
+  // jour 0 : la ville de départ, avant la première étape (Julie, 21/12)
+  if (state.start?.name || state.stages.length) {
+    const d0 = parseDate(state.startDate);
+    const zero = document.createElement("div"); zero.className = "stage-line";
+    zero.innerHTML = `<div class="stage-row start"><span class="n">0</span><span class="t"><b></b><span>${esc(["Départ", d0 ? d0.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""].filter(Boolean).join(" · "))}</span></span><span class="km">0 km</span></div><span class="on-map"></span>`;
+    zero.querySelector("b").textContent = state.start?.name || "Ville de départ";
+    list.appendChild(zero);
+  }
   state.stages.forEach((s, i) => {
     const located = s.lat != null || s.kmTarget != null;
     const st = located ? stops[j++] : null;
@@ -506,8 +514,8 @@ let stageMsg = { i: -1, t: "" };
 function stageEditor(s, i, st) {
   const d = document.createElement("div"); d.className = "stage-edit";
   d.innerHTML = `
-    <label class="field">Village d'arrivée<input class="e-name"></label>
-    <label class="field">Ou un autre village sur le chemin<select class="e-near"><option>Chargement des villages…</option></select></label>
+    <label class="field">Village d'arrivée<select class="e-near"><option>Chargement des villages…</option></select></label>
+    <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
     <label class="check"><input type="checkbox" class="e-rest"> Jour de repos après cette étape</label>
     <div class="three-f">
       <label class="field">Km du jour <small>(auto)</small><input class="e-km" inputmode="decimal"></label>
@@ -589,13 +597,15 @@ async function fillNearby(sel, i, s) {
     const j = stopIndexOf(i), st = stops[j];
     const lo = j > 0 ? stops[j - 1].km : 0, hi = stops[j + 1]?.km ?? (lastModel?.totalKm || Infinity);
     const opts = places.map((p, k) => ({ p, k })).filter(({ p }) => p.km > lo + 0.3 && p.km < hi - 0.3);
-    if (!opts.length) { sel.innerHTML = `<option>Aucun autre village entre les étapes voisines</option>`; sel.disabled = true; return; }
-    const cur = opts.reduce((a, b) => Math.abs(b.p.km - (st?.km ?? 0)) < Math.abs(a.p.km - (st?.km ?? 0)) ? b : a);
-    sel.innerHTML = opts.map(({ p, k }) =>
-      `<option value="${k}">${esc(p.name)} · ${fmtKm(p.km - lo)} km${p.lodging ? " · hébergement" : ""}</option>`).join("");
-    sel.value = cur.p.name === s.name ? String(cur.k) : "";
-    if (sel.value === "") sel.insertAdjacentHTML("afterbegin", `<option value="" selected>Choisir…</option>`);
-  } catch (e) { sel.innerHTML = `<option>Villages indisponibles</option>`; sel.disabled = true; }
+    // les villes juste avant et juste après sur le tracé, entre l'étape précédente et la suivante
+    const here = st?.km ?? 0;
+    const label = p => `${esc(p.name)} · ${fmtKm(Math.abs(p.km - here))} km ${p.km < here ? "plus tôt" : "plus loin"} (étape de ${fmtKm(p.km - lo)} km)${p.lodging ? " · hébergement" : ""}`;
+    const before = opts.filter(o => o.p.km < here - 0.3 && o.p.name !== s.name).reverse(), after = opts.filter(o => o.p.km > here + 0.3 && o.p.name !== s.name);
+    sel.innerHTML = `<option value="" selected>${esc(s.name || "Choisir…")}${st ? ` · étape de ${fmtKm(st.computed)} km` : ""}</option>`
+      + (before.length ? `<optgroup label="Avant sur le chemin">${before.map(({ p, k }) => `<option value="${k}">${label(p)}</option>`).join("")}</optgroup>` : "")
+      + (after.length ? `<optgroup label="Après sur le chemin">${after.map(({ p, k }) => `<option value="${k}">${label(p)}</option>`).join("")}</optgroup>` : "");
+    if (!before.length && !after.length) sel.insertAdjacentHTML("beforeend", `<option disabled>Aucun autre village entre les étapes voisines</option>`);
+  } catch (e) { sel.innerHTML = `<option>${esc(s.name || "—")} · villages voisins indisponibles</option>`; sel.disabled = true; }
 }
 // Vérifie qu'un lieu existe et renvoie son nom officiel (même écriture que les autres étapes)
 const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
