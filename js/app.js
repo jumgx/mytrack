@@ -882,7 +882,7 @@ async function renderExamples() {
     const d = ex.shape.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     card.innerHTML = `<div class="shape"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path></path><circle r="2.6"></circle></svg></div>
       <div class="head"><canvas width="68" height="68" aria-hidden="true"></canvas><h2></h2></div>
-      <p class="where"></p><p class="who"></p>
+      <p class="where"></p><p class="who"></p><p class="look"><span class="dot"></span><span></span></p>
       <button type="button" class="pill primary small">Ouvrir cet exemple</button>`;
     card.querySelector("path").setAttribute("d", d);
     const xs = ex.shape.map(p => p[0]), ys = ex.shape.map(p => p[1]);
@@ -892,9 +892,12 @@ async function renderExamples() {
     card.querySelector("h2").textContent = ex.title;
     card.querySelector(".where").textContent = (ex.loop ? `Boucle au départ ${deFr(ex.from)}` : `${ex.from} → ${ex.to}`) + ` · ${ex.km} km · ${ex.days} jours`;
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
+    const pal = PALETTES[ex.palette] || PALETTES.noir;
+    card.style.setProperty("--ex", pal.accent);
+    card.querySelector(".look span:last-child").textContent = `Tracé ${pal.label.toLowerCase()} · ${(FORMATS[ex.format] || FORMATS.A3).label}`;
     const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
     cx.scale(1.4, 1.4);
-    if (!drawIcon(cx, ex.icon, 1, 1)) cv.hidden = true;
+    if (!drawIcon(cx, ex.icon, 1, 1, pal.accent)) cv.hidden = true;
     card.querySelector("button").addEventListener("click", e => openExample(ex, e.currentTarget));
     box.appendChild(card);
   }

@@ -1,0 +1,238 @@
+{
+ "version": 2,
+ "input": {
+  "from": "Calenzana",
+  "to": "Conca",
+  "startDate": "2025-06-16",
+  "endDate": "2025-06-30"
+ },
+ "route": {
+  "source": "wmt",
+  "id": 101692,
+  "name": "GR 20"
+ },
+ "start": {
+  "name": "Calenzana",
+  "lat": 42.50837,
+  "lon": 8.85529,
+  "label": "Kilomètre zéro",
+  "showCoords": true
+ },
+ "startDate": "2025-06-16",
+ "stages": [
+  {
+   "name": "Ortu di u Piobbu",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.4652,
+   "lon": 8.90688,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Carrozzu",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.42626,
+   "lon": 8.90047,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Haut-Asco",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.40351,
+   "lon": 8.92234,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Tighjettu",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.36225,
+   "lon": 8.90883,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Ciottulu di i Mori",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.33495,
+   "lon": 8.86814,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Manganu",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.21982,
+   "lon": 8.98046,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Petra Piana",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.19807,
+   "lon": 9.05245,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "L'Onda",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.15328,
+   "lon": 9.07374,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Vizzavona",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.12841,
+   "lon": 9.13364,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "E Capanelle",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.07793,
+   "lon": 9.14971,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Prati",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 42.00865,
+   "lon": 9.21828,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Usciolu",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 41.93513,
+   "lon": 9.20598,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Asinau",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 41.84148,
+   "lon": 9.21434,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "I Paliri",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 41.79416,
+   "lon": 9.25961,
+   "found": "",
+   "restAfter": false
+  },
+  {
+   "name": "Conca",
+   "km": "",
+   "date": "",
+   "side": "auto",
+   "dy": 0,
+   "lat": 41.73433,
+   "lon": 9.33584,
+   "found": "",
+   "restAfter": false
+  }
+ ],
+ "title": "GR®20 : la traversée de la Corse",
+ "subtitle": "",
+ "participants": "Léa & Paul",
+ "datesText": "",
+ "quote": {
+  "text": "Grâce à la route, je me suis mis en marche, grâce à la marche, je me maintiens en mouvement et, paradoxalement, c'est quand j'avance, devant moi, que tout s'arrête : le temps et l'obscure inquiétude de ne pas le maîtriser.",
+  "author": "Sylvain Tesson · _Petit traité sur l'immensité du monde_ · 2005",
+  "icon": "corse"
+ },
+ "overrides": {
+  "distance": "",
+  "dplus": "",
+  "days": "",
+  "top": ""
+ },
+ "palette": "bordeaux",
+ "map": {
+  "zoom": 1,
+  "dx": 0,
+  "dy": 0
+ },
+ "regions": [
+  {
+   "t": "Haute-Corse",
+   "names": {
+    "fr": "Haute-Corse",
+    "en": "Upper Corsica",
+    "es": "Alta Córcega"
+   },
+   "lat": 42.40046,
+   "lon": 8.8606,
+   "auto": true
+  },
+  {
+   "t": "Corse-du-Sud",
+   "names": {
+    "fr": "Corse-du-Sud",
+    "en": "South Corsica",
+    "es": "Córcega del Sur"
+   },
+   "lat": 41.8946,
+   "lon": 9.1766,
+   "auto": true
+  }
+ ],
+ "attribution": "",
+ "format": "A3",
+ "output": "jpg",
+ "dpi": 300
+}

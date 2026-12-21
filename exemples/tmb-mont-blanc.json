@@ -146,7 +146,7 @@
   "days": "",
   "top": ""
  },
- "palette": "noir",
+ "palette": "vert",
  "map": {
   "zoom": 1,
   "dx": 0,
@@ -199,7 +199,7 @@
   }
  ],
  "attribution": "",
- "format": "A3",
+ "format": "50x70",
  "output": "jpg",
  "dpi": 300
 }
