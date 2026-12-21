@@ -64,8 +64,10 @@ let logoReady = null;
 export function loadLogo() {
   if (!logoReady) logoReady = new Promise(resolve => {
     const img = new Image();
+    // PNG plutôt que SVG : un SVG dessiné dans un canvas peut le rendre non exportable sur certains navigateurs
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img); img.onerror = () => resolve(null);
-    img.src = new URL("../assets/logo-horizontal.svg", import.meta.url).href;
+    img.src = new URL("../assets/logo-affiche.png", import.meta.url).href;
   });
   return logoReady;
 }

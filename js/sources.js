@@ -192,7 +192,7 @@ const suggCache = new Map();
 export async function suggestPlaces(q, signal) {
   q = q.trim();
   if (suggCache.has(q)) return suggCache.get(q);
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=10&osm_tag=place&lat=46.6&lon=2.4&location_bias_scale=0.3`;
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=20&osm_tag=place&lat=46.6&lon=2.4&location_bias_scale=0.3`;
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error(`Suggestions indisponibles (${r.status})`);
   const j = await r.json();
@@ -205,8 +205,9 @@ export async function suggestPlaces(q, signal) {
     if (seen.has(key)) continue; seen.add(key);
     out.push({ name: p.name, where, type: p.osm_value || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
   }
-  suggCache.set(q, out.slice(0, 7));
-  return out.slice(0, 7);
+  const res = out.slice(0, 7);   // ordre de Photon (pertinence), déjà bon pour les communes
+  suggCache.set(q, res);
+  return res;
 }
 
 // --------------------------------------------------------------- itinéraires passant par un point
