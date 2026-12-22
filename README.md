@@ -20,7 +20,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
-**Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
+**Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi, sur la même carte. 20 cartes au plus : au-delà, on choisit laquelle supprimer pour enregistrer la nouvelle. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
 
 « Télécharger le projet (.json) » crée un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
 
@@ -70,7 +70,7 @@ Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
 1. Sur [console.firebase.google.com](https://console.firebase.google.com), créer un projet (Google Analytics inutile).
 2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `jumgx.github.io`.
 3. **Firestore Database** → Créer une base de données → mode production, région Europe (par ex. `eur3`).
-4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que ses propres cartes.
+4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que ses propres cartes, 20 au plus. **À republier à chaque changement de ce fichier, avant de mettre le site à jour.**
 5. Paramètres du projet (roue dentée) → Vos applications → icône **Web `</>`** → enregistrer l'application (sans Hosting) → copier `apiKey`, `authDomain`, `projectId`, `appId` dans [`js/firebase-config.js`](js/firebase-config.js).
 
 Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les règles de l'étape 4 qui protègent les données. L'offre gratuite (Spark) suffit largement pour un usage familial.
@@ -86,7 +86,7 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
 - **Un style ou les huit** : au téléchargement (onglet Format) comme au partage, on choisit le style affiché ou les huit, tous au même format. Huit styles : un PDF de huit pages, ou un ZIP de huit JPG (`js/zip.js`).
-- **Partager** : images de 1 200 px de large, envoyées par le menu de partage de l'appareil (ou téléchargées s'il n'existe pas). Pour le lien modifiable, le projet est compressé dans le lien lui-même (`#p=…`), rien n'est envoyé à un serveur.
+- **Partager** : images de 1 200 px de large, envoyées par le menu de partage de l'appareil (ou téléchargées s'il n'existe pas). Pour rouvrir et modifier l'affiche, un **lien court** (`#s=…`) valable 72 heures : l'affiche, sans la photo, est déposée dans Firestore (`shares/`). Il faut un compte pour créer un lien, pas pour l'ouvrir ; 20 liens valables au plus par personne. Passé 72 heures, les règles Firestore refusent la lecture ; la copie est effacée à la visite suivante de la personne ou quand quelqu'un ouvre le lien expiré (l'effacement automatique de Firestore est payant). Si les coordonnées du départ sont masquées, le lien ne contient rien du tracé à moins de 1 km du départ. Les anciens liens (`#p=…`) s'ouvrent jusqu'au 25 décembre 2026 inclus.
 - **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
 - **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
