@@ -206,6 +206,8 @@ export const STYLES = {
     colors: { rose: { label: "Rose", c: ["#FFCBDD", "#C3EBD6", "#C9D8F5"] }, menthe: { label: "Menthe", c: ["#BCE9D9", "#FBD8BC", "#FF8A6B"] } } },
   pop:       { label: "Pop", desc: "Trame de gros points, aplats vifs et contours noirs, façon pop art.", names: true,
     colors: { classique: { label: "Jaune, rouge, bleu", c: ["#FFD400", "#F0243C", "#12A5E8"] }, acide: { label: "Acide", c: ["#FF8AD1", "#6A2BE8", "#EFFF3A"] } } },
+  blocs:     { label: "Blocs", desc: "Le vrai relief construit en cubes, comme dans un jeu de construction : une maison par étape, une balise à l'arrivée.", names: true, picto: true,
+    colors: { jour: { label: "Plein jour", c: ["#6FB4F2", "#6DB33F", "#8A5F3C"] }, couchant: { label: "Automne au couchant", c: ["#5B4A9C", "#FF9E6B", "#C9A13B"] }, neige: { label: "Neige", c: ["#7F9FD6", "#F2F8FD", "#E8603C"] } } },
 };
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
 // contraste entre deux couleurs « #rrggbb » (formule WCAG, de 1 à 21) ; en dessous de DUO_MIN, les noms se lisent mal
