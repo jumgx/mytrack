@@ -198,6 +198,8 @@ export const STYLES = {
       blanc: { label: "Fond blanc", c: ["#FFFFFF", "#AEC3B4", "#D92D27"], light: true }, casse: { label: "Fond blanc cassé", c: ["#F8F4EA", "#B9C4A4", "#D2401F"], light: true }, beige: { label: "Fond beige", c: ["#E9DCC3", "#C2B48F", "#B8321C"], light: true } } },
   minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, quote: true, picto: true, names: true, free: "fond",
     colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
+  pixel:     { label: "Pixel", desc: "La carte d'un jeu d'aventure : le vrai relief en terrasses, une maison par étape, le profil comme niveau à parcourir.", names: true, picto: true,
+    colors: { ete: { label: "Été", c: ["#77BF55", "#3C8FD9", "#262457"] }, automne: { label: "Automne", c: ["#D69F4B", "#D9542B", "#4A1F33"] }, hiver: { label: "Hiver", c: ["#E6F2FC", "#A3C2E3", "#1C2D55"] }, poche: { label: "Écran de poche", c: ["#12372A", "#3C6E47", "#8DB255", "#DDE8A3"] }, nuit: { label: "Quatre tons, nuit", c: ["#1A1440", "#5A3E9E", "#F07A8C", "#FFE7B8"] } } },
 };
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
 // contraste entre deux couleurs « #rrggbb » (formule WCAG, de 1 à 21) ; en dessous de DUO_MIN, les noms se lisent mal
