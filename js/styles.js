@@ -87,6 +87,13 @@ function fit(pts, x, y, w, h) {
   return f;
 }
 
+// Flèche du nord, pour les cartes tournées de `rot`
+function nord(c, x, y, rot, col, F) {
+  const ux = Math.sin(rot), uy = -Math.cos(rot), g = Math.atan2(-uy, -ux), q = v => [x + ux * 20 + Math.cos(v) * 10, y + uy * 20 + Math.sin(v) * 10];
+  c.strokeStyle = col; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); c.moveTo(x - ux * 20, y - uy * 20); c.lineTo(x + ux * 20, y + uy * 20); c.moveTo(...q(g + .5)); c.lineTo(x + ux * 20, y + uy * 20); c.lineTo(...q(g - .5)); c.stroke();
+  txt(c, "N", x + ux * 36, y + uy * 36 + 5, `700 14px ${F}`, col, "center");
+}
+
 // Données communes aux styles, tirées du modèle
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
@@ -265,9 +272,7 @@ async function frontiere(c, d, duo) {
   const room = d.loop ? W * .5 : Math.max(240, (fs === "L" ? Math.min(...mn.slice(HH - 130)) - M : W - M - Math.max(...mx.slice(HH - 130))) - 20);
   fitTxt(c, d.title, fx, H - 92, 700, 19, F, fc, al, room); fitTxt(c, d.names, fx, H - 68, 400, 18, F, fc, al, room); fitTxt(c, d.join(d.dates, d.dist), fx, H - 45, 400, 18, F, fc, al, room);
   if (rot) {   // flèche du nord
-    const x = fs === "L" ? W - 70 : 70, y = H - 84, k = d.loop || fs === "L" ? A : B, ux = Math.sin(rot), uy = -Math.cos(rot), g = Math.atan2(-uy, -ux), q = v => [x + ux * 20 + Math.cos(v) * 10, y + uy * 20 + Math.sin(v) * 10];
-    c.strokeStyle = k; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); c.moveTo(x - ux * 20, y - uy * 20); c.lineTo(x + ux * 20, y + uy * 20); c.moveTo(...q(g + .5)); c.lineTo(x + ux * 20, y + uy * 20); c.lineTo(...q(g - .5)); c.stroke();
-    txt(c, "N", x + ux * 36, y + uy * 36 + 5, `700 14px ${F}`, k, "center");
+    nord(c, fs === "L" ? W - 70 : 70, H - 84, rot, d.loop || fs === "L" ? A : B, F);
   }
   return { sign: [fx, H - 18, fc, al], credit: [fs === "L" ? W - M : M, H - 18, d.loop ? A : fs === "L" ? A : B, fs === "L" ? "right" : "left"] };
 }
@@ -574,9 +579,14 @@ async function recit(c, d, choice) {
   const NM = d.stops.map(q => lang === "fr" ? up(q.name).replace(/^LES? /, "") : up(q.name));
   // flux de texte : une liste de [caractère, couleur]
   const flux = [...intro].map(h => [h, INK]), KN = [];
+  const DEP = lang === "fr" ? up(d.start.name || "").replace(/^LES? /, "") : up(d.start.name || ""), KD = DEP && SU.length ? SU[0].indexOf(DEP, up(d.stops[0].date || "").length ? SU[0].indexOf(",") : 0) : -1;   // nom du départ
   SU.forEach((t, i) => { const at = t.lastIndexOf(NM[i]); KN.push(at < 0 || !NM[i] ? -1 : flux.length + at); for (const h of t.split("")) flux.push([h, vil ? INK : col(i)]); });
   const size = 21, lh = 22, top = 44, R0 = Math.floor((H - top - 150) / lh);
-  const P0 = d.samp(0, d.totalKm, .1, 2.5, 4000), f = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f), V = 15;
+  // On lit de haut en bas : si le chemin ne descend pas la feuille, on tourne la carte pour que l'arrivée soit en bas
+  // (flèche du nord à l'appui). Les villes se lisent alors dans l'ordre des étapes.
+  const raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), rot = !d.loop && Math.abs(an) > Math.PI / 5 ? an : 0;
+  const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];
+  const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
   c.font = `700 ${size}px ${F}`; c.textAlign = "left";
   // intervalles occupés par le chemin sur la ligne de texte j
   const rang = j => {
@@ -588,9 +598,10 @@ async function recit(c, d, choice) {
   };
   const RG = Array.from({ length: R0 }, (_, j) => rang(j));
   // ville d'étape : au bord du chemin, sur la ligne où se trouve le point d'étape (l'arrivée d'abord)
+  const lieu = i => i < 0 ? { nom: DEP, k: intro.length + KD, km: 0, name: d.start.name, col: d.mono ? "#0A0A0A" : choice === "villes" ? RED : choice } : { nom: NM[i], k: KN[i], km: d.stops[i].km, name: d.stops[i].name, col: col(i) };
   const anc = new Map(), named = d.shown.map(s => s.n - 1).filter(i => KN[i] >= 0);
-  if (vil) [...named.slice(-1), ...named.slice(0, -1)].forEach(i => {
-    const p = f(d.at(d.stops[i].km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(NM[i]).width + 6;
+  if (vil) [...named.slice(-1), ...(d.loop || KD < 0 ? [] : [-1]), ...named.slice(0, -1)].forEach(i => {
+    const p = f(d.at(lieu(i).km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(lieu(i).nom).width + 6;
     for (const dj of [0, 1, -1, 2, -2, 3, -3]) {
       const j = j0 + dj; if (anc.has(j) || j < 0 || j >= R0) continue;
       const mg = RG[j]; let g = -1, bd = 60;
@@ -600,44 +611,56 @@ async function recit(c, d, choice) {
       if (r[1] - r[0] >= w) { anc.set(j, { i, x: r[0], side: "d", g: l[1] }); return; }
       if (l[1] - l[0] >= w) { anc.set(j, { i, x: l[1], side: "g" }); return; }
     }
-    d.issues.push(`« ${d.stops[i].name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
+    d.issues.push(`« ${lieu(i).name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
   });
   const LN = flux.length, at = q => flux[((q % LN) + LN) % LN];
   const runs = (t, cs, a, y, e) => {   // écrit une portion de ligne, couleur par couleur
     for (let q = 0; q < t.length;) { let r = q; while (r < t.length && cs[r] === cs[q]) r++; c.fillStyle = cs[q]; put(c, t.slice(q, r), a + (q ? c.measureText(t.slice(0, q)).width + e * q : 0), y, e); q = r; }
   };
-  const poser = (a, b, k, y, paint) => {   // remplit [a, b] à partir du caractère k ; renvoie le suivant
-    const cs = []; let t = "", s0 = k; while (at(s0)[0] === " ") s0++;
-    k = s0;
-    for (;;) { const h = at(k)[0]; if (t && c.measureText(t + h).width > b - a + 3) break; t += h; cs.push(paint?.(k) || at(k)[1]); k++; }
-    if (at(k)[0] !== " " && !t.endsWith(" ")) { const q = t.lastIndexOf(" "); if (q > 0 && (b - a - c.measureText(t.slice(0, q)).width) / (q - 1) < 1.7) { k -= t.length - q; t = t.slice(0, q); } }
-    t = t.trimEnd(); const n = t.length, e = n > 1 ? (b - a - c.measureText(t).width) / (n - 1) : 0;
-    runs(t, cs, a, y, Math.abs(e) < 6 ? e : 0);
-    return k;
+  // Les mots ne sont jamais coupés (sauf après un trait d'union) : la ligne est étirée pour remplir la place,
+  // et ce qui reste de vide va du côté opposé au chemin.
+  const fin = q => /[ -]/.test(at(q - 1)[0]) || at(q)[0] === " ";
+  const bloc = (s, e, a, b, y, paint, versDroite) => {
+    while (e > s && at(e - 1)[0] === " ") e--;
+    let t = "", cs = []; for (let q = s; q < e; q++) { t += at(q)[0]; cs.push(paint?.(q) || at(q)[1]); }
+    if (!t) return;
+    const w = c.measureText(t).width, g = t.length - 1, sx = clamp((b - a) / w, .94, 1.12), ls = g ? clamp(((b - a) / sx - w) / g, -.4, 3.2) : 0;
+    c.save(); c.translate(versDroite ? b - (w + ls * g) * sx : a, 0); c.scale(sx, 1); runs(t, cs, 0, y, ls); c.restore();
+  };
+  const poser = (a, b, k, y, paint, versDroite) => {   // remplit [a, b] à partir du caractère k ; renvoie le suivant
+    while (at(k)[0] === " ") k++;
+    let t = "", e = k; for (let q = k; q < k + LN; q++) { t += at(q)[0]; if (fin(q + 1)) { if (c.measureText(t.trimEnd()).width * .95 > b - a) break; e = q + 1; } }
+    bloc(k, e, a, b, y, paint, versDroite);
+    return e;
   };
   const finir = (a, b, e, y, paint) => {   // remplit [a, b] à reculons, pour finir pile au caractère e
     while (at(e - 1)[0] === " ") e--;
-    let t = "", s = e; while (c.measureText(at(s - 1)[0] + t).width <= b - a + 3) { s--; t = at(s)[0] + t; }
-    if (at(s - 1)[0] !== " ") { const q = t.indexOf(" "); if (q >= 0 && (b - a - c.measureText(t.slice(q + 1)).width) / Math.max(1, t.length - q - 2) < 3) { s += q + 1; t = t.slice(q + 1); } }
-    while (t[0] === " ") { t = t.slice(1); s++; }
-    const n = t.length, g = n > 1 ? (b - a - c.measureText(t).width) / (n - 1) : 0;
-    runs(t, [...t].map((_, q) => paint(s + q) || INK), a, y, Math.abs(g) < 6 ? g : 0);
+    let t = "", s = e; for (let q = e - 1; q > e - LN; q--) { t = at(q)[0] + t; if (at(q - 1)[0] === " " || at(q - 1)[0] === "-") { if (c.measureText(t).width * .95 > b - a) break; s = q; } }
+    bloc(s, e, a, b, y, paint, true);
   };
   let k = 0;
   if (LN > 20) for (let j = 0; j < R0; j++) {
     const y = top + (j + 1) * lh - 3, segs = []; let x = M;
     for (const v of RG[j]) { if (v[0] - x > 14) segs.push([x, v[0]]); x = v[1]; }
     if (W - M - x > 14) segs.push([x, W - M]);
-    const A = anc.get(j), K = A && KN[A.i], N = A && NM[A.i].length, paint = q => A && q >= K && q < K + N ? col(A.i) : null;
+    const A = anc.get(j), L = A && lieu(A.i), K = L?.k, N = L?.nom.length, paint = q => A && q >= K && q < K + N ? L.col : null;
     for (const [a, b] of segs) {
       if (A?.side === "d" && Math.abs(b - A.g) < 1) { finir(a, b, K, y, paint); k = K; }
       else if (A?.side === "g" && Math.abs(b - A.x) < 1) { finir(a, b, K + N, y, paint); k = K + N; }
       else if (A?.side === "d" && Math.abs(a - A.x) < 1) k = poser(a, b, K, y, paint);
-      else k = poser(a, b, k, y);
+      else k = poser(a, b, k, y, null, b < W - M - 1);
     }
   }
   [P[0], P.at(-1)].slice(d.loop ? 1 : 0).forEach(p => { c.fillStyle = RED; c.beginPath(); c.arc(p[0], p[1], 11, 0, 7); c.fill(); });
-  fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M);
+  // numéro de chaque étape nommée, dans le blanc du chemin, à côté de sa ville : l'ordre se lit quel que soit le tracé
+  const pris = d.loop ? [] : [P[0]]; c.textBaseline = "middle";
+  [...d.shown].reverse().forEach((s, q) => {
+    const p = q ? f(d.at(s.km)) : P.at(-1); if (pris.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < 17)) return;
+    pris.push(p); txt(c, `${s.n}`, p[0], p[1] + 1, `700 ${q ? 23 : 17}px ${F}`, q ? col(s.n - 1) : "#fff", "center");
+  });
+  c.textBaseline = "alphabetic";
+  if (rot) nord(c, W - M - 22, H - 92, rot, INK, F);
+  fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M - (rot ? 80 : 0));
   const who = d.join(d.names, d.dates);
   fitTxt(c, [who && who + ".", d.dist + ".", T.white].filter(Boolean).join(" "), M, H - 50, 500, 23, F, d.mono ? "#333333" : INK, "left", W - 2 * M);
   return { sign: [M, H - 17, INK, "left"], credit: [W - M, H - 17, INK, "right"] };
