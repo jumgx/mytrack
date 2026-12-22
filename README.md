@@ -18,9 +18,9 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
-**Historique** : les réglages de chaque affiche téléchargée (pas les images) sont gardés, pour la rouvrir, la modifier ou la recréer. Connecté avec un compte Google, l'historique est personnel et suit la personne sur tous ses appareils (Firebase). Sans connexion, il reste dans le navigateur.
+**Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
 
-« Enregistrer le projet » télécharge un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
+« Télécharger le projet (.json) » crée un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
 
 ## Données utilisées
 
@@ -59,14 +59,14 @@ Les crédits sont imprimés en bas de chaque affiche.
 
 Dans les réglages du dépôt : **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**. Le site est alors en ligne à l'adresse `https://<compte>.github.io/mytrack/`.
 
-## Activer l'historique personnel (Firebase)
+## Activer la connexion Google et les cartes en ligne (Firebase)
 
-Sans cette configuration, l'outil marche et garde l'historique dans le navigateur.
+Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
 
 1. Sur [console.firebase.google.com](https://console.firebase.google.com), créer un projet (Google Analytics inutile).
 2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `jumgx.github.io`.
 3. **Firestore Database** → Créer une base de données → mode production, région Europe (par ex. `eur3`).
-4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que son propre historique.
+4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que ses propres cartes.
 5. Paramètres du projet (roue dentée) → Vos applications → icône **Web `</>`** → enregistrer l'application (sans Hosting) → copier `apiKey`, `authDomain`, `projectId`, `appId` dans [`js/firebase-config.js`](js/firebase-config.js).
 
 Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les règles de l'étape 4 qui protègent les données. L'offre gratuite (Spark) suffit largement pour un usage familial.
@@ -78,11 +78,11 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 ## Fonctions de l'éditeur
 
-- **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni l'historique en ligne ni les liens de partage ne la contiennent.
+- **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni le compte en ligne ni les liens de partage ne la contiennent.
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
 - **Partager** : le projet est compressé dans le lien lui-même (`#p=…`), rien n'est envoyé à un serveur.
-- **Dupliquer** : l'original est rangé dans l'historique, on continue sur la copie.
+- **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
 - **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
 - **PDF pour imprimeur** : fonds perdus de 3 mm et traits de coupe.
