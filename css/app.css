@@ -224,6 +224,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .quality{margin:12px 0;font-size:13px;border-radius:12px;padding:10px 12px;background:#fff}
 .quality.ok{color:#1d6b34}.quality.warn{background:#fff6e5;color:#7a4b00}
 .quality ul{margin:6px 0 0;padding-left:18px}
+#custom-format{margin-bottom:16px}#custom-format.on input{border-color:var(--blue);background:var(--trail-tint)}#custom-msg:empty{display:none}
 .print-tips{margin-top:18px;font-size:13px;color:var(--ink2)}
 .print-tips h3{font-size:14px;margin:0 0 6px}.print-tips ul{margin:0;padding-left:18px}.print-tips li{margin:3px 0}
 .print-tips .muted{font-size:12px}

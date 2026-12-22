@@ -84,4 +84,5 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
 - **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
 - **PDF pour imprimeur** : fonds perdus de 3 mm et traits de coupe.
+- **Taille de cadre libre**, et **feuille A** : pour un imprimeur qui n'a que des feuilles A4, A3, A2…, l'affiche est posée à sa taille exacte sur la plus petite feuille A qui la contient, avec traits de coupe (`js/print.js`).
 - **Où l'imprimer** : liens vérifiés le 21/12/2026 (`PRINT_TIPS` dans `js/config.js`), à revoir de temps en temps.

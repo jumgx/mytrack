@@ -64,8 +64,24 @@ export const FORMATS = {
   "A4":            { label: "A4 21 × 29,7 cm",          w: 210, h: 297, margin: 0, dpi: 300 },
   "A3":            { label: "A3 29,7 × 42 cm",          w: 297, h: 420, margin: 0, dpi: 300 },
   "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
+  "38x48":         { label: "38 × 48 cm",               w: 380, h: 480, margin: 0, dpi: 300 },
   "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 15, dpi: 200 },
 };
+// Cadre d'une autre taille : la clé contient les dimensions en cm (« 40x50 », « 24.5x30 »).
+export const CUSTOM_CM = { min: 8, maxW: 100, maxH: 140 };
+export function customKey(a, b) {
+  const [w, h] = [a, b].map(v => Math.round(parseFloat(String(v).replace(",", ".")) * 10) / 10).sort((x, y) => x - y);   // portrait
+  return w >= CUSTOM_CM.min && w <= CUSTOM_CM.maxW && h <= CUSTOM_CM.maxH ? `${w}x${h}` : null;
+}
+export function formatOf(key) {
+  if (Object.hasOwn(FORMATS, key)) return FORMATS[key];
+  const m = /^(\d+(?:\.\d)?)x(\d+(?:\.\d)?)$/.exec(key || "");
+  if (!m || customKey(m[1], m[2]) !== key) return FORMATS.A3;
+  const w = Math.round(m[1] * 10), h = Math.round(m[2] * 10);
+  // résolution : la plus haute qui garde une image d'au plus 30 millions de pixels (limite des navigateurs)
+  const dpi = [300, 200].find(d => (w * d / 25.4) * (h * d / 25.4) <= 30e6) || 150;
+  return { label: `${m[1]} × ${m[2]} cm`.replaceAll(".", ","), w, h, margin: 0, dpi, custom: true };
+}
 
 // Fonds de carte. {z}/{x}/{y} sont remplacés. Le serveur doit autoriser CORS.
 export const TILES = {
