@@ -3,9 +3,9 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
-import { parseGpx, mergeTracks, distKm } from "./gpx.js";
+import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
-import { isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
+import { nearest, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
@@ -183,18 +183,25 @@ function foundState(st) {
   if (st !== "ok") drawMinimap(null);
   updateDays();
 }
-// Mini-carte du tracé, dans la colonne de droite, dès que le chemin est prêt
+// Tracé trouvé, dès que le chemin est prêt : grande mini-carte sur téléphone et tablette,
+// petite vignette dans l'encadré « On a trouvé » sur ordinateur (Julie, 22/12)
 function drawMinimap(points) {
-  const cv = $("minimap-canvas"), box = $("minimap"), ctx = cv.getContext("2d");
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  const box = $("minimap");
   box.classList.toggle("empty", !points);
   $("minimap-msg").textContent = points ? "" : "Le tracé apparaîtra ici dès qu'on a trouvé votre chemin.";
   $("minimap-msg").hidden = !!points;
+  document.querySelector("#form-infos .found").classList.toggle("mapped", !!points?.length);
+  drawTrace($("minimap-canvas"), points, { pad: 56, line: 5, halo: 12, dot: 13 });
+  drawTrace($("found-map"), points, { pad: 26, line: 5, halo: 9, dot: 11 });
+}
+function drawTrace(cv, points, { pad, line, halo, dot: radius }) {
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
   if (!points?.length) return;
   const k = Math.cos(points.reduce((s, p) => s + p[0], 0) / points.length * Math.PI / 180);
   const xs = points.map(p => p[1] * k), ys = points.map(p => -p[0]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const pad = 56, W = cv.width - 2 * pad, sc = W / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const W = cv.width - 2 * pad, sc = W / Math.max(x1 - x0, y1 - y0, 1e-6);
   const ox = pad + (W - (x1 - x0) * sc) / 2, oy = pad + (W - (y1 - y0) * sc) / 2;
   const P = i => [ox + (xs[i] - x0) * sc, oy + (ys[i] - y0) * sc];
   const step = Math.max(1, Math.floor(points.length / 3000));
@@ -202,9 +209,9 @@ function drawMinimap(points) {
   ctx.beginPath();
   for (let i = 0; i < points.length; i += step) { const [x, y] = P(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   const [ex, ey] = P(points.length - 1); ctx.lineTo(ex, ey);
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 12; ctx.stroke();
-  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = 5; ctx.stroke();
-  const dot = (i, fill) => { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke(); };
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = halo; ctx.stroke();
+  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = line; ctx.stroke();
+  const dot = (i, fill) => { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, radius, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = line; ctx.strokeStyle = "#fff"; ctx.stroke(); };
   dot(points.length - 1, "#1a1c19"); dot(0, "#2a9d55");
 }
 let detect = { a: null, b: null, routes: [], key: "" }, detecting = null;
@@ -660,18 +667,39 @@ function onCustomFormat() {
 }
 
 // ---------------------------------------------------------------- étapes
+const DAY0 = "depart";   // valeur de openStage quand le jour 0 est déplié
 let openStage = -1, lastModel = null;
 function renderStages() {
-  const list = $("stage-list"); list.innerHTML = "";
+  const list = $("stage-list");
+  // la liste est reconstruite après chaque aperçu : on rend la main au champ en cours de saisie
+  const act = list.contains(document.activeElement) ? document.activeElement : null;
+  if (act?.validity?.badInput) return;   // nombre en cours de frappe (« - »)
+  const back = act?.dataset.k, typed = act?.matches("input:not([type=checkbox])") ? act.value : null;
+  const caret = typed != null && act.selectionStart != null ? [act.selectionStart, act.selectionEnd] : null;
+  buildStages(list);
+  const el = back && list.querySelector(`[data-k="${back}"]`);
+  if (!el) return;
+  if (typed != null) el.value = typed;
+  el.focus({ preventScroll: true });
+  if (caret) el.setSelectionRange(...caret);
+}
+function buildStages(list) {
+  list.innerHTML = "";
   const stops = lastModel?.stops || [];
   let j = 0;
   // jour 0 : la ville de départ, avant la première étape (Julie, 21/12)
   if (state.start?.name || state.stages.length) {
     const d0 = parseDate(state.startDate);
     const zero = document.createElement("div"); zero.className = "stage-line";
-    zero.innerHTML = `<div class="stage-row start"><span class="n">0</span><span class="t"><b></b><span>${esc(["Départ", d0 ? d0.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""].filter(Boolean).join(" · "))}</span></span><span class="km">0 km</span></div><span class="on-map"></span>`;
+    const named = STYLES[styleOf(state.style)].names;   // les autres styles n'écrivent pas le départ sur la carte
+    zero.innerHTML = `<button type="button" class="stage-row start" data-k="row0" aria-expanded="${openStage === DAY0}"><span class="n">0</span><span class="t"><b></b><span>${esc(["Départ", d0 ? d0.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }) : ""].filter(Boolean).join(" · "))}</span></span><span class="km">0 km</span></button>`
+      + (named ? `<label class="on-map" title="Nom du départ sur la carte"><input type="checkbox" data-k="map0" aria-label="Afficher le nom du départ sur la carte"><span>Carte</span></label>` : `<span class="on-map"></span>`);
     zero.querySelector("b").textContent = state.start?.name || "Ville de départ";
+    zero.querySelector("button").addEventListener("click", () => { openStage = openStage === DAY0 ? -1 : DAY0; renderStages(); });
+    const box = zero.querySelector("input");
+    if (box) { box.checked = state.start.onMap !== false; box.addEventListener("change", () => { state.start.onMap = box.checked; changed(); }); }
     list.appendChild(zero);
+    if (openStage === DAY0) list.appendChild(startEditor());
   }
   state.stages.forEach((s, i) => {
     const located = s.lat != null || s.kmTarget != null;
@@ -680,11 +708,11 @@ function renderStages() {
     // case « sur la carte » : par défaut, le choix fait par le modèle (quelques grandes villes quand il y a beaucoup d'étapes)
     const on = typeof s.onMap === "boolean" ? s.onMap : st ? st.onMap !== false : true;
     const box = document.createElement("label"); box.className = "on-map"; box.title = "Numéro et nom sur la carte";
-    box.innerHTML = `<input type="checkbox" aria-label="Afficher ${esc(s.name || "cette étape")} sur la carte"><span>Carte</span>`;
+    box.innerHTML = `<input type="checkbox" data-k="map${i + 1}" aria-label="Afficher ${esc(s.name || "cette étape")} sur la carte"><span>Carte</span>`;
     box.querySelector("input").checked = on;
     box.querySelector("input").addEventListener("change", e => { s.onMap = e.target.checked; changed(); });
     const row = document.createElement("button");
-    row.type = "button"; row.className = "stage-row" + (s.restAfter ? " rest" : "") + (on ? "" : " dot");
+    row.type = "button"; row.dataset.k = "row" + (i + 1); row.className = "stage-row" + (s.restAfter ? " rest" : "") + (on ? "" : " dot");
     row.setAttribute("aria-expanded", openStage === i);
     const sub = [st?.dayLabel, st?.dplus != null ? `D+ ${Math.round(st.dplus)} m` : null, located ? null : "non localisée"].filter(Boolean).join(" · ");
     row.innerHTML = `<span class="n">${i + 1}</span><span class="t"><b></b><span>${esc(sub)}</span></span><span class="km">${st ? fmtKm(st.dist) + " km" : ""}</span>`;
@@ -700,20 +728,120 @@ function renderStages() {
     : "Ajoutez la ville d'arrivée de chaque jour.";
 }
 let stageMsg = { i: -1, t: "" };
+// Côté et décalage du nom sur la carte (étapes et départ)
+function labelField() {
+  const st = STYLES[styleOf(state.style)];
+  if (!st.names) return `<p class="muted small">Le style « ${esc(st.label)} » n'a pas d'étiquette à déplacer sur la carte. Le réglage existe pour ${Object.values(STYLES).filter(v => v.names).map(v => `«\u00a0${esc(v.label)}\u00a0»`).join(", ")}.</p>`;
+  return `<div class="field">Étiquette sur la carte
+      <div style="display:flex;gap:10px;align-items:center"><span class="seg-s e-side"><button type="button" data-v="auto" data-k="side-auto">Auto</button><button type="button" data-v="L" data-k="side-L">Gauche</button><button type="button" data-v="R" data-k="side-R">Droite</button></span>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center" title="Vers le bas ; un nombre négatif fait monter le nom">Décalage <input type="number" step="5" class="e-dy" data-k="dy" style="width:70px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 6px"></label></div>
+    </div>`;
+}
+function bindLabel(d, s) {
+  const dy = d.querySelector(".e-dy"); if (!dy) return;
+  dy.value = s.dy || 0;
+  dy.addEventListener("input", () => { s.dy = +dy.value || 0; changed(); });
+  d.querySelectorAll(".e-side button").forEach(b => { b.setAttribute("aria-pressed", (s.side || "auto") === b.dataset.v); b.addEventListener("click", () => { s.side = b.dataset.v; renderStages(); changed(); }); });
+}
+// ------------------------------------------------ jour 0 : lieu, date et étiquette du départ
+let fullKm = { of: null, pts: [] };   // tracé avec ses km cumulés, calculé une fois
+function kmOnRoute(p) {
+  const raw = state.route.points;
+  if (fullKm.of !== raw) fullKm = { of: raw, pts: withKm(raw) };
+  return fullKm.pts[nearest(fullKm.pts, p.lat, p.lon).i][3];
+}
+const startKm = () => state.start.lat != null ? kmOnRoute(state.start) : 0;
+function firstStageKm() {
+  const s = state.stages.find(s => s.lat != null || s.kmTarget != null);
+  return !s ? Infinity : s.lat != null ? kmOnRoute(s) : startKm() + s.kmTarget;
+}
+function moveStart(p) {
+  const from = startKm(), to = kmOnRoute(p), first = firstStageKm();
+  if (to >= first - 0.3 && first > from) return `${p.name} est après la première étape sur le chemin : changez ou supprimez d'abord l'étape 1.`;
+  Object.assign(state.start, { name: p.name, lat: p.lat, lon: p.lon });
+  state.input.from = p.name; $("start-name").value = p.name;
+  for (const s of state.stages) if (s.kmTarget != null) s.kmTarget = Math.max(0, s.kmTarget + from - to);   // étapes posées à un km : elles ne bougent pas
+  if (state.stages[0]) state.stages[0].km = "";   // km du premier jour recalculés
+  state.places = placesPending = null;            // les km des villages sont comptés depuis le départ
+  changed();
+  return "";
+}
+function startEditor() {
+  const d = document.createElement("div"); d.className = "stage-edit";
+  d.innerHTML = `
+    <label class="field">Lieu de départ<select class="e-near" data-k="near"><option>Chargement des villages…</option></select></label>
+    <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
+    <label class="field">Date de départ<input type="date" class="e-date"></label>
+    ${labelField()}
+    <p class="status e-status"></p>`;
+  const q = c => d.querySelector(c), say = t => { stageMsg = { i: DAY0, t }; const el = $("stage-list").querySelector(".e-status"); if (el && openStage === DAY0) el.textContent = t; };
+  if (stageMsg.i === DAY0) q(".e-status").textContent = stageMsg.t;
+  q(".e-name").value = state.start.name || "";
+  q(".e-date").value = state.startDate || "";
+  bindLabel(d, state.start);
+  q(".e-name").addEventListener("change", async e => {
+    const typed = e.target.value.trim(), previous = state.start.name || "", owner = state;
+    if (!typed) { e.target.value = previous; return; }
+    say("Vérification du lieu…");
+    try {
+      const p = await checkPlace(typed);
+      if (owner !== state) return;
+      const no = p ? moveStart(p) : `« ${typed} » est introuvable. Vérifiez l'orthographe.`;
+      if (no) { e.target.value = previous; say(no); return; }
+      e.target.value = p.name;
+      say(p.d > 3 ? `${p.name} est à ${fmtKm(p.d)} km du tracé.` : `${p.name} : trouvé sur le chemin.`);
+    } catch (err) { e.target.value = previous; say(err.message); }
+  });
+  // toute la randonnée se décale avec le départ : les dates des étapes repassent en calcul automatique
+  q(".e-date").addEventListener("change", e => {
+    if (!e.target.value) { e.target.value = state.startDate || ""; return; }
+    state.startDate = state.input.startDate = e.target.value;
+    state.stages.forEach(s => { s.date = ""; });
+    say(""); changed();
+  });
+  fillStartPlaces(q(".e-near"), say);
+  return d;
+}
+// Villages où l'on peut partir : jusqu'à 30 km avant le départ actuel, et après lui jusqu'à la première étape
+let startPlaces = { key: "", job: null };
+async function fillStartPlaces(sel, say) {
+  const name = state.start.name || "Choisir…";
+  try {
+    const here = startKm(), pts = fullKm.of === state.route.points ? fullKm.pts : withKm(state.route.points), first = Math.min(firstStageKm(), pts.at(-1)[3]);
+    let places;
+    if (here < 1) places = (await ensurePlaces()).map(p => ({ ...p, at: p.km + here }));
+    else {
+      const a = pts.find(p => p[3] >= here - 30), b = pts.findLast(p => p[3] <= first), key = [state.route.id, pts.length, a[3], b[3]].join();
+      if (startPlaces.key !== key) startPlaces = { key, job: placesForTrack(pts, { lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) };
+      const job = startPlaces, r = await job.job;
+      if (r.warning) { if (startPlaces === job) startPlaces = { key: "", job: null }; throw new Error(r.warning); }
+      places = r.places.map(p => ({ ...p, at: kmOnRoute(p) }));
+    }
+    places = places.filter(p => p.at < first - 0.3 && Math.abs(p.at - here) > 0.3 && p.name !== state.start.name);
+    const opt = p => `<option value="${places.indexOf(p)}">${esc(p.name)} · ${fmtKm(Math.abs(p.at - here))} km ${p.at < here ? "plus tôt" : "plus loin"} (étape 1 de ${fmtKm(first - p.at)} km)${p.lodging ? " · hébergement" : ""}</option>`;
+    const before = places.filter(p => p.at < here).reverse(), after = places.filter(p => p.at > here);
+    sel.innerHTML = `<option value="" selected>${esc(name)}</option>`
+      + (before.length ? `<optgroup label="Avant sur le chemin">${before.map(opt).join("")}</optgroup>` : "")
+      + (after.length ? `<optgroup label="Après sur le chemin">${after.map(opt).join("")}</optgroup>` : "")
+      + (places.length ? "" : `<option disabled>Aucun autre village avant l'étape 1</option>`);
+    sel.addEventListener("change", () => {
+      const p = places[+sel.value]; if (!p || sel.value === "") return;
+      const no = moveStart(p); if (no) sel.value = "";
+      say(no || (p.lodging ? "Hébergement à proximité." : ""));
+    });
+  } catch { sel.innerHTML = `<option>${esc(name)} · villages voisins indisponibles</option>`; sel.disabled = true; }
+}
 function stageEditor(s, i, st) {
   const d = document.createElement("div"); d.className = "stage-edit";
   d.innerHTML = `
-    <label class="field">Village d'arrivée<select class="e-near"><option>Chargement des villages…</option></select></label>
+    <label class="field">Village d'arrivée<select class="e-near" data-k="near"><option>Chargement des villages…</option></select></label>
     <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
-    <label class="check"><input type="checkbox" class="e-rest"> Jour de repos après cette étape</label>
+    <label class="check"><input type="checkbox" class="e-rest" data-k="rest"> Jour de repos après cette étape</label>
     <div class="three-f">
-      <label class="field">Km du jour<input class="e-km" inputmode="decimal" title="Calculé automatiquement ; tapez une valeur pour la remplacer"></label>
+      <label class="field">Km du jour<input class="e-km" data-k="km" inputmode="decimal" title="Calculé automatiquement ; tapez une valeur pour la remplacer"></label>
       <label class="field">Date<input type="date" class="e-date"></label>
     </div>
-    <div class="field">Étiquette sur la carte
-      <div style="display:flex;gap:10px;align-items:center"><span class="seg-s e-side"><button type="button" data-v="auto">Auto</button><button type="button" data-v="L">Gauche</button><button type="button" data-v="R">Droite</button></span>
-      <label class="small muted" style="display:flex;gap:6px;align-items:center">Décalage <input type="number" step="5" class="e-dy" style="width:70px;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 6px"></label></div>
-    </div>
+    ${labelField()}
     <button type="button" class="link-danger e-del">Supprimer cette étape</button>
     <p class="status e-status"></p>`;
   const q = c => d.querySelector(c);
@@ -723,8 +851,7 @@ function stageEditor(s, i, st) {
   q(".e-km").value = s.km ?? ""; q(".e-km").placeholder = st ? fmtKm(st.computed) : "";
   q(".e-date").value = s.date || (st?.date ? isoDate(st.date) : "");
   q(".e-rest").checked = !!s.restAfter;
-  q(".e-dy").value = s.dy || 0;
-  d.querySelectorAll(".e-side button").forEach(b => { b.setAttribute("aria-pressed", (s.side || "auto") === b.dataset.v); b.addEventListener("click", () => { s.side = b.dataset.v; renderStages(); changed(); }); });
+  bindLabel(d, s);
   q(".e-name").addEventListener("change", async e => {
     const typed = e.target.value.trim(), previous = s.name, status = q(".e-status");
     if (!typed) { e.target.value = previous; return; }
@@ -754,7 +881,6 @@ function stageEditor(s, i, st) {
     changed();
   });
   q(".e-rest").addEventListener("change", e => { s.restAfter = e.target.checked; changed(); fillEditorSummary(); });
-  q(".e-dy").addEventListener("input", e => { s.dy = +e.target.value || 0; changed(); });
   q(".e-del").addEventListener("click", () => { state.stages.splice(i, 1); openStage = -1; renderStages(); changed(); });
   return d;
 }
@@ -772,7 +898,8 @@ async function ensurePlaces(statusEl) {
     placesPending = placesForTrack(pts, a, b).finally(() => { placesPending = null; });
   }
   statusEl && (statusEl.textContent = "Recherche des villages le long du tracé…");
-  const { places, warning } = await placesPending;
+  const { lat, lon } = state.start, { places, warning } = await placesPending;
+  if (state.start.lat !== lat || state.start.lon !== lon) return ensurePlaces(statusEl);   // départ changé entre-temps
   statusEl && (statusEl.textContent = warning || "");
   if (warning) throw new Error(warning);
   state.places = places;
@@ -881,11 +1008,11 @@ function recordUndo() {
   undo.last = snap; undo.future = []; updUndo();
 }
 function restoreSnap(snap) {
-  const pts = state.route?.points, places = state.places;
+  const pts = state.route?.points, places = state.places, before = state.start, same = (a, b) => a?.lat === b?.lat && a?.lon === b?.lon;
   state = JSON.parse(snap);
   if (state.route && pts) state.route.points = pts;
-  state.places = places;
-  undo.last = snap; undo.owner = state;
+  state.places = places && same(before, state.start) ? places : null;   // leurs km sont comptés depuis le départ
+  undo.last = snap; undo.owner = state; stageMsg = { i: -1, t: "" };
   fillEditor(); save(); schedulePreview(); updUndo();
 }
 function doUndo() { if (!undo.past.length) return; clearTimeout(saveTimer); undo.future.push(undo.last); restoreSnap(undo.past.pop()); }

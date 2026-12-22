@@ -6,7 +6,7 @@ import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
 
-function nearest(track, lat, lon) {
+export function nearest(track, lat, lon) {
   let best = 0, bd = Infinity;
   const c = Math.cos(lat * Math.PI / 180);
   for (let i = 0; i < track.length; i++) {

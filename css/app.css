@@ -314,7 +314,7 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#gen-wait:not([hidden]),#preview-busy{animation:none}}
 /* jour 0 : la ville de départ en tête de la liste des étapes */
-.stage-row.start{cursor:default;background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}
+.stage-row.start{background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}.stage-row.start[aria-expanded=true]{border-color:var(--blue)}
 .stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
 .stage-edit .e-other{margin:-4px 0 4px;font-size:14px}.stage-edit .e-other summary{cursor:pointer;color:var(--trail-text)}
 /* éditeur : Partager et Télécharger mis en avant, à droite (Julie, 21/12) ; sur téléphone, 1re ligne */
@@ -339,6 +339,24 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .pick-row{display:flex;gap:4px;overflow-x:auto;margin:0 -8px;padding:4px 8px 10px;scrollbar-width:thin}
 #pick-desc{margin:4px 0 0}
 @media (min-width:560px){.pick-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;overflow:visible}.pick-row .style-card{width:auto;padding:4px 4px 7px;font-size:11px}}
+
+/* étape 1 sur ordinateur (Julie, 22/12) : infos à gauche, styles et bouton à droite, le tout visible sans défiler ;
+   la hauteur des vignettes suit celle de la fenêtre */
+#form-infos .col{display:contents}#form-infos .gpx-alt{order:1}#found-map{display:none}
+@media (min-width:980px){
+  #infos .hero.compact{padding:22px 24px 0;gap:4px}#infos .hero.compact h1{font-size:36px}#infos .hero.compact .lead{font-size:17px}
+  .infos{flex-direction:column;align-items:center;padding:18px 24px 24px;gap:12px}
+  #form-infos{--ph:clamp(112px,calc((100vh - 456px)/2),250px);width:min(1280px,100%);display:grid;grid-template-columns:minmax(360px,1fr) auto;gap:36px;padding:24px 28px}
+  #form-infos .col{display:flex;flex-direction:column;gap:20px;min-width:0}
+  #form-infos .found{margin-top:0}
+  .found.mapped .badge{display:none}
+  .found.mapped #found-map{display:block;flex:none;width:76px;height:76px;border-radius:12px;background:var(--paper,#f6f5f1)}
+  #infos .side{display:none}
+  #form-infos .pick-row{grid-template-columns:repeat(4,calc(var(--ph)*.709 + 12px));gap:6px 10px;margin:0;padding:0}
+  #form-infos .pick-row .style-card{padding:5px 5px 7px;font-size:12px}
+  #form-infos .col:last-child{gap:10px}#form-infos #pick-desc{margin:8px 0 0}
+  #form-infos #gen-status{margin:0}
+}
 
 /* galeries : accueil et comparaison dans l'éditeur */
 .gallery{max-width:1200px;margin:72px auto 0;padding:0 16px;scroll-margin-top:80px}

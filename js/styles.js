@@ -87,6 +87,13 @@ function fit(pts, x, y, w, h) {
   return f;
 }
 
+// Flèche du nord, pour les cartes tournées de `rot`
+function nord(c, x, y, rot, col, F) {
+  const ux = Math.sin(rot), uy = -Math.cos(rot), g = Math.atan2(-uy, -ux), q = v => [x + ux * 20 + Math.cos(v) * 10, y + uy * 20 + Math.sin(v) * 10];
+  c.strokeStyle = col; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); c.moveTo(x - ux * 20, y - uy * 20); c.lineTo(x + ux * 20, y + uy * 20); c.moveTo(...q(g + .5)); c.lineTo(x + ux * 20, y + uy * 20); c.lineTo(...q(g - .5)); c.stroke();
+  txt(c, "N", x + ux * 36, y + uy * 36 + 5, `700 14px ${F}`, col, "center");
+}
+
 // Données communes aux styles, tirées du modèle
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
@@ -130,6 +137,11 @@ function prepare(model, page, opts) {
   d.stops = model.stops.map((s, i) => ({ ...s, n: i + 1, when: s.date, date: s.dayLabel || `${T.day} ${i + 1}`, kmTxt: `${num(s.dist, 1)} km` }));
   d.many = d.stops.some(s => s.onMap === false);   // beaucoup d'étapes : seules quelques-unes sont nommées
   d.shown = d.many ? d.stops.filter(s => s.onMap !== false) : d.stops;
+  // départ sur la carte : nom vide si la case « Carte » du jour 0 est décochée
+  d.zero = { name: model.start.onMap === false ? "" : model.start.name, km: 0, n: 0, side: model.start.side, dy: model.start.dy };
+  // les étiquettes réglées à la main se placent d'abord : les autres s'écartent d'elles
+  d.byHand = t => t.side === "L" || t.side === "R" || !!t.dy;
+  d.handFirst = (a, get = t => t) => [...a.filter(t => d.byHand(get(t))), ...a.filter(t => !d.byHand(get(t)))];
   // légende d'une étape : date et km du jour, ou km depuis le départ quand on ne montre que quelques étapes
   d.info = s => d.many ? `km ${num(Math.round(s.km))}` : `${s.date}, ${s.kmTxt}`;
   d.join = (...t) => t.filter(Boolean).join(", ");
@@ -184,7 +196,7 @@ async function frontiere(c, d, duo) {
     for (let k = 0; k <= q; k++) { const y = Math.round(a[1] + (b[1] - a[1]) * k / q), x = a[0] + (b[0] - a[0]) * k / q; if (y >= 0 && y < HH) { mn[y] = Math.min(mn[y], x); mx[y] = Math.max(mx[y], x); } }
   }
   const pos = t => ({ ...t, p: f(R(d.at(t.km))) });
-  const items = [{ name: d.start.name, km: 0, n: 0 }, ...d.shown].slice(d.loop ? 1 : 0).map(pos);
+  const items = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(pos);
   const apT = P.reduce((a, b) => b[1] < a[1] ? b : a), apB = P.reduce((a, b) => b[1] > a[1] ? b : a);
   // cherche une place pour un nom à partir de y0 ; S = corps du texte
   const lay = (name, side, y0, S) => {
@@ -211,12 +223,12 @@ async function frontiere(c, d, duo) {
   if (rot) used[fs === "L" ? "R" : "L"].push([H - 135, H - 40]);   // flèche du nord
   const free = (sd, r) => !used[sd].some(u => r.y0 < u[1] + 14 && r.y0 + r.h > u[0] - 14), out = [], fail = [];
   if (d.loop) {
-    // chaque étape du côté où elle se trouve, dans l'ordre vertical, puis on écarte ce qui se touche
-    for (const sd of ["L", "R"]) {
-      const g = items.filter(t => { const y = clamp(Math.round(t.p[1]), 0, HH - 1); return (Math.abs(t.p[0] - mn[y]) <= Math.abs(t.p[0] - mx[y])) === (sd === "L"); }).sort((a, b) => a.p[1] - b.p[1]);
+    // chaque étape du côté où elle se trouve (ou du côté choisi), dans l'ordre vertical, puis on écarte ce qui se touche
+    const place = hand => { for (const sd of ["L", "R"]) {
+      const g = items.filter(t => { if (hand && (t.side === "L" || t.side === "R")) return t.side === sd; const y = clamp(Math.round(t.p[1]), 0, HH - 1); return (Math.abs(t.p[0] - mn[y]) <= Math.abs(t.p[0] - mx[y])) === (sd === "L"); }).sort((a, b) => a.p[1] + dyOf(a) - b.p[1] - dyOf(b));
       let best = null;
       for (const S of [66, 58, 50, 44, 38, 32, 26]) {
-        let ys = g.map(t => t.p[1] - S * .8), ok = null;
+        let ys = g.map(t => t.p[1] - S * .8 + dyOf(t)), ok = null;
         for (let it = 0; it < 60; it++) {
           const rs = g.map((t, i) => { for (let q = 0; q <= 260; q += 6) for (const s of [1, -1]) { const r = lay(t.name, sd, ys[i] + q * s, S); if (r && (sd !== fs || r.y0 + r.h < H - 142)) return r; } return null; });
           if (rs.some(r => !r)) break;
@@ -228,20 +240,36 @@ async function frontiere(c, d, duo) {
       }
       if (!best) { fail.push(...g); continue; }
       g.forEach((t, i) => out.push([t, best[i]]));
+    } };
+    let dyOf = t => t.dy || 0;
+    place(true);
+    if (fail.length && items.some(d.byHand)) {   // réglages impossibles à tenir : placement automatique, et on le dit
+      out.length = fail.length = 0; dyOf = () => 0; place(false);
+      d.issues.push("Les côtés ou décalages choisis ne laissent pas assez de place aux noms : placement automatique.");
     }
   } else {
     let last = "R";
-    for (const t of items) {
-      if (!t.name) continue;
+    const seek = (t, sides, dys) => {
       let b = null;
       for (const S of [66, 56, 46, 38, 30]) {
         if (S < 38 && b) break;
-        for (const sd of ["L", "R"]) for (let dy = -190; dy <= 190; dy += 4) {
+        for (const sd of sides) for (const dy of dys) {
           const r = lay(t.name, sd, t.p[1] - S * .8 + dy, S);
           if (!r || !free(sd, r)) continue;
           const co = Math.abs(dy) + (sd === last ? 30 : 0) + r.li.length * 12 + Math.abs(r.e - t.p[0]) * .45 + (66 - S) * 3;
           if (!b || co < b.co) b = { ...r, co };
         }
+      }
+      return b;
+    };
+    const auto = Array.from({ length: 96 }, (_, i) => -190 + i * 4);
+    for (const t of d.handFirst(items)) {
+      if (!t.name) continue;
+      const side = t.side === "L" || t.side === "R" ? [t.side] : ["L", "R"];
+      let b = seek(t, side, t.dy ? [t.dy] : auto);
+      if (!b && d.byHand(t)) {
+        b = seek(t, ["L", "R"], auto);
+        if (b) d.issues.push(`« ${t.name} » ne tient pas à la place choisie : placement automatique. Essayez l'autre côté ou un autre décalage.`);
       }
       if (!b) { fail.push(t); continue; }
       last = b.side; used[b.side].push([b.y0, b.y0 + b.h]); out.push([t, b]);
@@ -265,9 +293,7 @@ async function frontiere(c, d, duo) {
   const room = d.loop ? W * .5 : Math.max(240, (fs === "L" ? Math.min(...mn.slice(HH - 130)) - M : W - M - Math.max(...mx.slice(HH - 130))) - 20);
   fitTxt(c, d.title, fx, H - 92, 700, 19, F, fc, al, room); fitTxt(c, d.names, fx, H - 68, 400, 18, F, fc, al, room); fitTxt(c, d.join(d.dates, d.dist), fx, H - 45, 400, 18, F, fc, al, room);
   if (rot) {   // flèche du nord
-    const x = fs === "L" ? W - 70 : 70, y = H - 84, k = d.loop || fs === "L" ? A : B, ux = Math.sin(rot), uy = -Math.cos(rot), g = Math.atan2(-uy, -ux), q = v => [x + ux * 20 + Math.cos(v) * 10, y + uy * 20 + Math.sin(v) * 10];
-    c.strokeStyle = k; c.lineWidth = 2.5; c.lineCap = "round"; c.beginPath(); c.moveTo(x - ux * 20, y - uy * 20); c.lineTo(x + ux * 20, y + uy * 20); c.moveTo(...q(g + .5)); c.lineTo(x + ux * 20, y + uy * 20); c.lineTo(...q(g - .5)); c.stroke();
-    txt(c, "N", x + ux * 36, y + uy * 36 + 5, `700 14px ${F}`, k, "center");
+    nord(c, fs === "L" ? W - 70 : 70, H - 84, rot, d.loop || fs === "L" ? A : B, F);
   }
   return { sign: [fx, H - 18, fc, al], credit: [fs === "L" ? W - M : M, H - 18, d.loop ? A : fs === "L" ? A : B, fs === "L" ? "right" : "left"] };
 }
@@ -534,12 +560,19 @@ async function minimal(c, d, choice) {
   const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
   // étapes et noms, sans chevaucher le chemin ni les autres noms
   if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
-  const it = [{ name: d.start.name, km: 0 }, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S = it.length > 13 ? 17 : 20, pris = it.map(({ p }) => [p[0] - 11, p[1] - 11, 22, 22]);
+  const it = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S = it.length > 13 ? 17 : 20, pris = it.map(({ p }) => [p[0] - 11, p[1] - 11, 22, 22]);
   const seuil = P.filter((_, i) => i % 3 === 0);
   const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > BAS - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of seuil) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
-  it.forEach(({ s, p }) => {
+  d.handFirst(it, o => o.s).forEach(({ s, p }) => {
     c.font = `600 ${S}px ${F}`; const w = c.measureText(s.name).width, h = S; let b = null;
-    if (s.name) for (let R = 22; R <= 170 && !b; R += 6) for (const sd of [1, -1]) for (const dy of [0, -.35, .35, -.7, .7, -1, 1]) { const cx = p[0] + sd * R * Math.sqrt(1 - dy * dy * .98), y = p[1] + dy * R - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = Math.abs(dy) * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R }; }
+    // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
+    const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
+    const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
+    if (s.name) for (let R = 22; R <= 170 && !b; R += 6) for (const [sd, dx, dy, v] of lieux(R)) { const cx = p[0] + dx, y = p[1] + dy - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = v * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R: Math.max(R, Math.abs(s.dy || 0)) }; }
+    if (!b && s.name && d.byHand(s)) {   // aucune place libre : le choix de la personne l'emporte, et on le signale
+      const sd = cotes[0], x = clamp(sd > 0 ? p[0] + 22 : p[0] - 22 - w, 30, W - 30 - w), y = clamp(p[1] + (s.dy || 0) - h / 2, 40, BAS - 10 - h);
+      b = { x, y, sd, R: Math.abs(s.dy || 0) }; d.issues.push(`Le nom « ${s.name} » touche le chemin, un autre nom ou le bord : essayez l'autre côté ou un autre décalage dans Étapes.`);
+    }
     c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
     if (!b) { if (s.name) d.issues.push(`Pas de place libre pour « ${s.name} » : décochez « Carte » pour une étape voisine, ou raccourcissez le nom.`); return; }
     pris.push([b.x, b.y, w, h]);
@@ -574,9 +607,14 @@ async function recit(c, d, choice) {
   const NM = d.stops.map(q => lang === "fr" ? up(q.name).replace(/^LES? /, "") : up(q.name));
   // flux de texte : une liste de [caractère, couleur]
   const flux = [...intro].map(h => [h, INK]), KN = [];
+  const DEP = lang === "fr" ? up(d.start.name || "").replace(/^LES? /, "") : up(d.start.name || ""), KD = DEP && SU.length ? SU[0].indexOf(DEP, up(d.stops[0].date || "").length ? SU[0].indexOf(",") : 0) : -1;   // nom du départ
   SU.forEach((t, i) => { const at = t.lastIndexOf(NM[i]); KN.push(at < 0 || !NM[i] ? -1 : flux.length + at); for (const h of t.split("")) flux.push([h, vil ? INK : col(i)]); });
   const size = 21, lh = 22, top = 44, R0 = Math.floor((H - top - 150) / lh);
-  const P0 = d.samp(0, d.totalKm, .1, 2.5, 4000), f = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f), V = 15;
+  // On lit de haut en bas : si le chemin ne descend pas la feuille, on tourne la carte pour que l'arrivée soit en bas
+  // (flèche du nord à l'appui). Les villes se lisent alors dans l'ordre des étapes.
+  const raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), rot = !d.loop && Math.abs(an) > Math.PI / 5 ? an : 0;
+  const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];
+  const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
   c.font = `700 ${size}px ${F}`; c.textAlign = "left";
   // intervalles occupés par le chemin sur la ligne de texte j
   const rang = j => {
@@ -588,9 +626,10 @@ async function recit(c, d, choice) {
   };
   const RG = Array.from({ length: R0 }, (_, j) => rang(j));
   // ville d'étape : au bord du chemin, sur la ligne où se trouve le point d'étape (l'arrivée d'abord)
+  const lieu = i => i < 0 ? { nom: DEP, k: intro.length + KD, km: 0, name: d.start.name, col: d.mono ? "#0A0A0A" : choice === "villes" ? RED : choice } : { nom: NM[i], k: KN[i], km: d.stops[i].km, name: d.stops[i].name, col: col(i) };
   const anc = new Map(), named = d.shown.map(s => s.n - 1).filter(i => KN[i] >= 0);
-  if (vil) [...named.slice(-1), ...named.slice(0, -1)].forEach(i => {
-    const p = f(d.at(d.stops[i].km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(NM[i]).width + 6;
+  if (vil) [...named.slice(-1), ...(d.loop || KD < 0 ? [] : [-1]), ...named.slice(0, -1)].forEach(i => {
+    const p = f(d.at(lieu(i).km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(lieu(i).nom).width + 6;
     for (const dj of [0, 1, -1, 2, -2, 3, -3]) {
       const j = j0 + dj; if (anc.has(j) || j < 0 || j >= R0) continue;
       const mg = RG[j]; let g = -1, bd = 60;
@@ -600,44 +639,56 @@ async function recit(c, d, choice) {
       if (r[1] - r[0] >= w) { anc.set(j, { i, x: r[0], side: "d", g: l[1] }); return; }
       if (l[1] - l[0] >= w) { anc.set(j, { i, x: l[1], side: "g" }); return; }
     }
-    d.issues.push(`« ${d.stops[i].name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
+    d.issues.push(`« ${lieu(i).name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
   });
   const LN = flux.length, at = q => flux[((q % LN) + LN) % LN];
   const runs = (t, cs, a, y, e) => {   // écrit une portion de ligne, couleur par couleur
     for (let q = 0; q < t.length;) { let r = q; while (r < t.length && cs[r] === cs[q]) r++; c.fillStyle = cs[q]; put(c, t.slice(q, r), a + (q ? c.measureText(t.slice(0, q)).width + e * q : 0), y, e); q = r; }
   };
-  const poser = (a, b, k, y, paint) => {   // remplit [a, b] à partir du caractère k ; renvoie le suivant
-    const cs = []; let t = "", s0 = k; while (at(s0)[0] === " ") s0++;
-    k = s0;
-    for (;;) { const h = at(k)[0]; if (t && c.measureText(t + h).width > b - a + 3) break; t += h; cs.push(paint?.(k) || at(k)[1]); k++; }
-    if (at(k)[0] !== " " && !t.endsWith(" ")) { const q = t.lastIndexOf(" "); if (q > 0 && (b - a - c.measureText(t.slice(0, q)).width) / (q - 1) < 1.7) { k -= t.length - q; t = t.slice(0, q); } }
-    t = t.trimEnd(); const n = t.length, e = n > 1 ? (b - a - c.measureText(t).width) / (n - 1) : 0;
-    runs(t, cs, a, y, Math.abs(e) < 6 ? e : 0);
-    return k;
+  // Les mots ne sont jamais coupés (sauf après un trait d'union) : la ligne est étirée pour remplir la place,
+  // et ce qui reste de vide va du côté opposé au chemin.
+  const fin = q => /[ -]/.test(at(q - 1)[0]) || at(q)[0] === " ";
+  const bloc = (s, e, a, b, y, paint, versDroite) => {
+    while (e > s && at(e - 1)[0] === " ") e--;
+    let t = "", cs = []; for (let q = s; q < e; q++) { t += at(q)[0]; cs.push(paint?.(q) || at(q)[1]); }
+    if (!t) return;
+    const w = c.measureText(t).width, g = t.length - 1, sx = clamp((b - a) / w, .94, 1.12), ls = g ? clamp(((b - a) / sx - w) / g, -.4, 3.2) : 0;
+    c.save(); c.translate(versDroite ? b - (w + ls * g) * sx : a, 0); c.scale(sx, 1); runs(t, cs, 0, y, ls); c.restore();
+  };
+  const poser = (a, b, k, y, paint, versDroite) => {   // remplit [a, b] à partir du caractère k ; renvoie le suivant
+    while (at(k)[0] === " ") k++;
+    let t = "", e = k; for (let q = k; q < k + LN; q++) { t += at(q)[0]; if (fin(q + 1)) { if (c.measureText(t.trimEnd()).width * .95 > b - a) break; e = q + 1; } }
+    bloc(k, e, a, b, y, paint, versDroite);
+    return e;
   };
   const finir = (a, b, e, y, paint) => {   // remplit [a, b] à reculons, pour finir pile au caractère e
     while (at(e - 1)[0] === " ") e--;
-    let t = "", s = e; while (c.measureText(at(s - 1)[0] + t).width <= b - a + 3) { s--; t = at(s)[0] + t; }
-    if (at(s - 1)[0] !== " ") { const q = t.indexOf(" "); if (q >= 0 && (b - a - c.measureText(t.slice(q + 1)).width) / Math.max(1, t.length - q - 2) < 3) { s += q + 1; t = t.slice(q + 1); } }
-    while (t[0] === " ") { t = t.slice(1); s++; }
-    const n = t.length, g = n > 1 ? (b - a - c.measureText(t).width) / (n - 1) : 0;
-    runs(t, [...t].map((_, q) => paint(s + q) || INK), a, y, Math.abs(g) < 6 ? g : 0);
+    let t = "", s = e; for (let q = e - 1; q > e - LN; q--) { t = at(q)[0] + t; if (at(q - 1)[0] === " " || at(q - 1)[0] === "-") { if (c.measureText(t).width * .95 > b - a) break; s = q; } }
+    bloc(s, e, a, b, y, paint, true);
   };
   let k = 0;
   if (LN > 20) for (let j = 0; j < R0; j++) {
     const y = top + (j + 1) * lh - 3, segs = []; let x = M;
     for (const v of RG[j]) { if (v[0] - x > 14) segs.push([x, v[0]]); x = v[1]; }
     if (W - M - x > 14) segs.push([x, W - M]);
-    const A = anc.get(j), K = A && KN[A.i], N = A && NM[A.i].length, paint = q => A && q >= K && q < K + N ? col(A.i) : null;
+    const A = anc.get(j), L = A && lieu(A.i), K = L?.k, N = L?.nom.length, paint = q => A && q >= K && q < K + N ? L.col : null;
     for (const [a, b] of segs) {
       if (A?.side === "d" && Math.abs(b - A.g) < 1) { finir(a, b, K, y, paint); k = K; }
       else if (A?.side === "g" && Math.abs(b - A.x) < 1) { finir(a, b, K + N, y, paint); k = K + N; }
       else if (A?.side === "d" && Math.abs(a - A.x) < 1) k = poser(a, b, K, y, paint);
-      else k = poser(a, b, k, y);
+      else k = poser(a, b, k, y, null, b < W - M - 1);
     }
   }
   [P[0], P.at(-1)].slice(d.loop ? 1 : 0).forEach(p => { c.fillStyle = RED; c.beginPath(); c.arc(p[0], p[1], 11, 0, 7); c.fill(); });
-  fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M);
+  // numéro de chaque étape nommée, dans le blanc du chemin, à côté de sa ville : l'ordre se lit quel que soit le tracé
+  const pris = d.loop ? [] : [P[0]]; c.textBaseline = "middle";
+  [...d.shown].reverse().forEach((s, q) => {
+    const p = q ? f(d.at(s.km)) : P.at(-1); if (pris.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < 17)) return;
+    pris.push(p); txt(c, `${s.n}`, p[0], p[1] + 1, `700 ${q ? 23 : 17}px ${F}`, q ? col(s.n - 1) : "#fff", "center");
+  });
+  c.textBaseline = "alphabetic";
+  if (rot) nord(c, W - M - 22, H - 92, rot, INK, F);
+  fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M - (rot ? 80 : 0));
   const who = d.join(d.names, d.dates);
   fitTxt(c, [who && who + ".", d.dist + ".", T.white].filter(Boolean).join(" "), M, H - 50, 500, 23, F, d.mono ? "#333333" : INK, "left", W - 2 * M);
   return { sign: [M, H - 17, INK, "left"], credit: [W - M, H - 17, INK, "right"] };
