@@ -82,10 +82,10 @@ async function outils(c, d, { fit }) {
   o.sous = s => s.sub || d.info(s);
   o.gens = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean);
   // colonnes d'étapes à la largeur de leur contenu
-  o.colonnes = (x0, x1, cols, fNom, fSous, retrait) => { const l = o.liste, n = Math.ceil(l.length / cols), g = []; for (let i = 0; i < l.length; i += n) g.push(l.slice(i, i + n)); const w = g.map(a => retrait + Math.max(...a.map(s => Math.max(o.larg(s.name, fNom), o.larg(o.sous(s), fSous))))), e = g.length > 1 ? (x1 - x0 - w.reduce((a, v) => a + v, 0)) / (g.length - 1) : 0; let x = x0; if (e < 10) return null; return { n, xs: w.map(v => { const r = x; x += v + Math.min(e, 90); return r; }), w }; };
+  o.colonnes = (x0, x1, cols, fNom, fSous, retrait, seule) => { const l = o.liste, n = Math.ceil(l.length / cols), g = []; for (let i = 0; i < l.length; i += n) g.push(l.slice(i, i + n)); const w = g.map(a => retrait + Math.max(...a.map(s => Math.max(o.larg(s.name, fNom), o.larg(o.sous(s), fSous))))), e = g.length > 1 ? (x1 - x0 - w.reduce((a, v) => a + v, 0)) / (g.length - 1) : 0; let x = x0; if (seule ? w[0] > x1 - x0 : e < 10) return null; return { n, xs: w.map(v => { const r = x; x += v + Math.min(e, 90); return r; }), w }; };
   // la liste ne dépasse jamais sa part de l'affiche : sinon, texte plus petit ou plus de colonnes
   const haut = d.H * (d.large ? .42 : .27);
-  o.etapes = (x0, x1, max, z, fam, poids, retrait) => { for (let q = z; ; q -= .5) for (let co = max; co >= (q > z - 5 ? max : 1); co--) { const r = o.colonnes(x0, x1, co, `${poids} ${q}px ${fam}`, `${poids} ${q * .82}px ${fam}`, retrait * Math.min(1, q / 15)); if (r && r.n * q * 2.4 < haut || q < 6) return { ...(r || { n: o.liste.length, xs: [x0], w: [x1 - x0] }), z: q }; } };
+  o.etapes = (x0, x1, max, z, fam, poids, retrait, limite = haut) => { for (let q = z; ; q -= .5) for (let co = max; co >= (q > z - 5 ? max : 1); co--) { const r = o.colonnes(x0, x1, co, `${poids} ${q}px ${fam}`, `${poids} ${q * .82}px ${fam}`, retrait * Math.min(1, q / 15), max === 1); if (r && r.n * q * 2.4 < limite || q < 6) return { ...(r || { n: o.liste.length, xs: [x0], w: [x1 - x0] }), z: q }; } };
   return o;
 }
 
@@ -233,13 +233,16 @@ const POPS = {
 export async function pop(c, d, choix, aide) {
   const o = await outils(c, d, aide), { W, H } = d, A = POPS[choix] || POPS.classique, N = "#0E0E12", BA = "Bangers", LU = '"Luckiest Guy"', tx = z => `700 ${z}px "Comic Neue"`, LG = 9;
   const eclat = (x, y, r1, r0, n, ry = 1) => { const P = []; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, r = (i & 1 ? r0 : r1 * (.88 + .12 * hash(i, n))); P.push([x + Math.cos(a) * r, y + Math.sin(a) * r * ry]); } return P; };
-  const gd = d.large, X1 = gd ? W * .42 : W, e = o.etapes(44, X1 - 44, d.small || gd ? 2 : 3, d.small ? 27 : 21, '"Comic Neue"', 700, 42), LH = e.z * 2.3, hL = e.n * LH + 62, yL = H - hL, hV = X1 / 4, yV = yL - hV, hT = gd ? yV : H * .165, cX = gd ? X1 : 0, cY = gd ? 0 : hT, cH = gd ? H : yV - hT, cB = cY + cH;
+  // la carte occupe au moins les deux tiers de l'affiche ; le titre puis les étapes se partagent le reste, dessous (à gauche en paysage)
+  const gd = d.large, X1 = gd ? W / 3 : W, liste = (max, q) => o.etapes(44, X1 - 34, max, q, '"Comic Neue"', 700, 42, gd ? H * .6 - 62 : H * .2 - 62), q0 = d.small ? 27 : 21;
+  let e = gd ? liste(1, q0) : liste(d.small && o.liste.length <= 8 ? 2 : 3, q0); if (gd && e.z < 15) e = liste(2, q0);
+  const LH = e.z * 2.3, hL = e.n * LH + 62, yL = H - hL, hT = gd ? yL : Math.min(H * .165, H / 3 - hL), yT = yL - hT, cX = gd ? X1 : 0, cH = gd ? H : yT;
   // ---- carte
-  c.save(); c.beginPath(); c.rect(cX, cY, W - cX, cH); c.clip();
-  const k = await o.carte(cX, cY, W - cX, cH, [.22, 96], 4, 38); k.aplats(A.sol, A.mer, [N, 3.2]);
-  o.trame(cX, cY, W, cB, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
-  o.trame(cX, cY, W, cB, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
-  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = cY + 20; y < cB; y += 44) for (let x = cX + 20 + (Math.round((y - cY) / 44) % 2) * 40; x < W; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
+  c.save(); c.beginPath(); c.rect(cX, 0, W - cX, cH); c.clip();
+  const k = await o.carte(cX, 0, W - cX, cH, [.22, 96], 4, 38); k.aplats(A.sol, A.mer, [N, 3.2]);
+  o.trame(cX, 0, W, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
+  o.trame(cX, 0, W, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
+  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < W; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
   const n = k.noms(s => [o.larg(s.name.toUpperCase(), `27px ${BA}`) + 28, 40], 36, 24);
   let re = 31; k.its.forEach((a, i) => k.its.slice(i + 1).forEach(b => { re = Math.min(re, Math.max(21, Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * .62)); }));   // étapes proches : étoiles plus petites
   const P2 = k.P.map(p => [p[0] + 6, p[1] + 8]); o.trait(P2, N, 27); o.trait(k.P, N, 27); o.trait(k.P, A.trace, 15);
@@ -249,16 +252,18 @@ export async function pop(c, d, choix, aide) {
   for (const b of n) { const [x, y] = b.bx; c.fillStyle = N; c.fillRect(x + 5, y + 6, b.bw, b.bh); c.fillStyle = "#FFFFFF"; c.fillRect(x, y, b.bw, b.bh); c.strokeStyle = N; c.lineWidth = 4; c.lineJoin = "miter"; c.strokeRect(x, y, b.bw, b.bh); o.t(b.s.name.toUpperCase(), x + b.bw / 2, y + 30, `27px ${BA}`, N, { al: "center" }); }
   c.restore();
   // ---- titre
-  c.save(); c.beginPath(); c.rect(0, 0, X1, hT); c.clip(); c.fillStyle = A.haut; c.fillRect(0, 0, X1, hT); o.trame(0, 0, X1, hT, 15, A.hautP, (x, y) => clamp(.62 - (gd ? y / hT : x / X1) * .7, 0, .6));
-  { const T = (d.rest ? d.ref : d.title).toUpperCase() + "!", z = o.taille(T, d.rest ? 172 : 130, 40, z => `${z}px ${LU}`, gd ? X1 - 120 : d.rest ? W * .5 : W - 120), w = o.larg(T, `${z}px ${LU}`), x = 52, y = gd ? Math.min(hT * .3, 60 + z * .5) + z * .36 : hT / 2 + z * .36; c.save(); c.translate(x, y); c.transform(1, -.05, -.14, 1, 0, 0); c.lineJoin = "round"; c.font = `${z}px ${LU}`; for (let i = 14; i > 0; i--) { c.strokeStyle = c.fillStyle = N; c.lineWidth = 14; c.strokeText(T, i, i); } c.restore(); c.save(); c.translate(x, y); c.transform(1, -.05, -.14, 1, 0, 0); o.t(T, 0, 0, `${z}px ${LU}`, A.titre, { bords: [[N, 14]] }); c.restore();
-    if (d.rest || gd) { const xg = gd ? 44 : x + w + 58, wr = X1 - xg - (gd ? 52 : 40), lig = [[d.rest.toUpperCase(), 48, 1], [d.names, 25], [d.dates, 23], [d.dist, 23]].filter(l => l[0]).map(([t, m, b]) => { const q = z => b ? `${z}px ${BA}` : tx(z); return [t, o.taille(t, m, 10, q, wr - 44), q]; }), hh = lig.reduce((a, l) => a + l[1] * 1.22, 0) + 34, y0 = gd ? y + (hT - y - hh) / 2 : (hT - hh) / 2; c.fillStyle = N; c.fillRect(xg + 8, y0 + 9, wr, hh); c.fillStyle = "#FFFFFF"; c.fillRect(xg, y0, wr, hh); c.strokeStyle = N; c.lineWidth = 6; c.strokeRect(xg, y0, wr, hh); let yy = y0 + 12; for (const [t, z, q] of lig) { yy += z * 1.18; o.t(t, xg + 22, yy - z * .18, q(z), N); } } }
+  c.save(); c.translate(0, yT); c.beginPath(); c.rect(0, 0, X1, hT); c.clip(); c.fillStyle = A.haut; c.fillRect(0, 0, X1, hT); o.trame(0, 0, X1, hT, 15, A.hautP, (x, y) => clamp(.62 - (gd ? y / hT : x / X1) * .7, 0, .6));
+  { const T = (d.rest ? d.ref : d.title).toUpperCase() + "!", mots = T.split(" ");
+    // colonne étroite et titre sans sigle : deux lignes équilibrées
+    const li = gd && !d.rest && mots.length > 1 ? mots.slice(1).map((_, i) => [mots.slice(0, i + 1).join(" "), mots.slice(i + 1).join(" ")]).sort((a, b) => Math.max(...a.map(t => t.length)) - Math.max(...b.map(t => t.length)))[0] : [T];
+    const z = Math.min(...li.map(t => o.taille(t, Math.min(d.rest ? 172 : 130, hT * .74), 30, z => `${z}px ${LU}`, gd ? X1 - 104 : d.rest ? W * .5 : W - 120))), w = o.larg(li[0], `${z}px ${LU}`), x = 52, y1 = gd ? Math.min(hT * .3, 60 + z * .5) + z * .36 : hT / 2 + z * .36, y = y1 + (li.length - 1) * z * 1.12;
+    c.save(); c.translate(x, y1); c.transform(1, -.05, -.14, 1, 0, 0); c.lineJoin = "round"; c.font = `${z}px ${LU}`; c.strokeStyle = c.fillStyle = N; c.lineWidth = 14; for (let i = 14; i > 0; i--) li.forEach((t, l) => c.strokeText(t, i, i + l * z * 1.12)); li.forEach((t, l) => o.t(t, 0, l * z * 1.12, `${z}px ${LU}`, A.titre, { bords: [[N, 14]] })); c.restore();
+    if (d.rest || gd) { const xg = gd ? 44 : x + w + 58, wr = X1 - xg - (gd ? 52 : 40), txt = [[d.rest.toUpperCase(), 48, 1], [d.names, 25], [d.dates, 23], [d.dist, 23]].filter(l => l[0]), red = Math.min(1, (hT - 78) / txt.reduce((a, l) => a + l[1] * 1.22, 0)), lig = txt.map(([t, m, b]) => { const q = z => b ? `${z}px ${BA}` : tx(z); return [t, o.taille(t, m * red, 10, q, wr - 44), q]; }), hh = lig.reduce((a, l) => a + l[1] * 1.22, 0) + 34, y0 = gd ? y + (hT - y - hh) / 2 : (hT - hh) / 2; c.fillStyle = N; c.fillRect(xg + 8, y0 + 9, wr, hh); c.fillStyle = "#FFFFFF"; c.fillRect(xg, y0, wr, hh); c.strokeStyle = N; c.lineWidth = 6; c.strokeRect(xg, y0, wr, hh); let yy = y0 + 12; for (const [t, z, q] of lig) { yy += z * 1.18; o.t(t, xg + 22, yy - z * .18, q(z), N); } } }
   c.restore();
-  // ---- la même trace, quatre fois : façon sérigraphie, couleurs décalées
-  A.duos.forEach(([fd, tr, om], i) => { const x = i * hV; c.save(); c.beginPath(); c.rect(x, yV, hV + 1, hV); c.clip(); c.fillStyle = fd; c.fillRect(x, yV, hV + 1, hV); o.trame(x, yV, x + hV, yV + hV, 13, om, (a, b) => clamp((b - yV) / hV * .5, 0, .5)); const f = aide.fit(d.samp(0, d.totalKm, .2, 3, 1500), x + 44, yV + 30, hV - 88, hV - 60), P = d.samp(0, d.totalKm, .2, 3, 1500).map(f); o.trait(P.map(p => [p[0] + 9, p[1] + 7]), om, 19); o.trait(P, N, 21); o.trait(P.map(p => [p[0] - 2, p[1] - 2]), tr, 12); c.restore(); });
   // ---- étapes
   c.fillStyle = "#FFFFFF"; c.fillRect(0, yL, X1, hL);
   o.liste.forEach((s, i) => { const x = e.xs[Math.floor(i / e.n)], y = yL + 24 + (i % e.n) * LH; if (!d.day) o.t(String(s.n), x + 14, y + e.z * 1.45, `${e.z * 1.5}px ${LU}`, A.etoile, { al: "center", bords: [] }); o.t(s.name, x + 42, y + e.z * .86, tx(e.z), N); o.t(o.sous(s), x + 42, y + e.z * 1.76, tx(e.z * .84), "#44444A"); });
   if (!d.rest && !gd) o.t(d.join(d.names, d.dates, d.dist), W - 44, H - 17, tx(17), N, { al: "right" });
-  c.strokeStyle = N; c.lineWidth = LG; for (const y of [hT, yV, yL]) { c.beginPath(); c.moveTo(0, y); c.lineTo(X1, y); c.stroke(); } if (gd) { c.beginPath(); c.moveTo(X1, 0); c.lineTo(X1, H); c.stroke(); } for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * hV, yV); c.lineTo(i * hV, yL); c.stroke(); }
+  c.strokeStyle = N; c.lineWidth = LG; for (const y of gd ? [yL] : [yT, yL]) { c.beginPath(); c.moveTo(0, y); c.lineTo(X1, y); c.stroke(); } if (gd) { c.beginPath(); c.moveTo(X1, 0); c.lineTo(X1, H); c.stroke(); }
   return { sign: [44, H - 16, N, "left"] };
 }
