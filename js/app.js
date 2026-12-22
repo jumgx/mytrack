@@ -3,6 +3,7 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
+import { createZoom } from "./zoom.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { nearest, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
@@ -98,8 +99,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=33";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=33")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=34";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=34")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -111,7 +112,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=33`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=34`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -521,7 +522,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=33`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=34`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1258,6 +1259,17 @@ async function onDuplicate() {
   } catch (e) { $("preview-info").textContent = "Duplication impossible : " + e.message; }
 }
 
+// ---------------------------------------------------------------- zoom sur l'aperçu
+// Version nette : 2 500 px de petit côté (≈ 9 Mpx en A3, sous la limite de 16,7 Mpx des canvas sur iPhone), calculée à l'ouverture seulement.
+const ZOOM_PX = 2500;
+const zoom = createZoom(
+  { box: $("zoom"), stage: $("zoom-stage"), canvas: $("zoom-canvas"), out: $("zoom-level"), minus: $("zoom-minus"), plus: $("zoom-plus"), fit: $("zoom-fit"), close: $("zoom-close"), status: $("zoom-status") },
+  { render: async canvas => {
+    const f = sizeOf(state), px = Math.min(ZOOM_PX / Math.min(f.w, f.h), Math.sqrt(15e6 / (f.w * f.h)));   // px par mm
+    await renderPoster(canvas, withPhoto(buildModel(state)), pageLayout(state, px), {});
+    if (WATERMARK) await watermark(canvas);
+  } });
+
 // ---------------------------------------------------------------- aperçu au mur
 let wallFrame = "noir";
 function openWall() {
@@ -1368,8 +1380,9 @@ function renderRegions() {
   });
 }
 function onPreviewClick(e) {
-  if (!placing || !lastPage || !lastModel || lastModel.empty) return;
+  if (!lastPage || !lastModel || lastModel.empty) return;
   const c = $("preview"), rect = c.getBoundingClientRect();
+  if (!placing) { zoom.open(c, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height); return; }
   const px = (e.clientX - rect.left) * c.width / rect.width, py = (e.clientY - rect.top) * c.height / rect.height;
   const { x, y, k } = lastPage.poster;
   if (placing === "photo") {   // centre de la photo, en px de maquette relatifs à la carte
@@ -1418,7 +1431,7 @@ async function renderPreview() {
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     if (WATERMARK) await watermark(c);
-    lastPage = page;
+    lastPage = page; zoom.refresh(c);
     renderQuality(info); renderTurn(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
@@ -1676,7 +1689,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=33")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=34")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1905,6 +1918,7 @@ function setup() {
   for (const b of $("share-scope").children) b.addEventListener("click", () => { setShareScope(b.dataset.scope); b.focus(); });
   for (const b of $("export-scope").children) b.addEventListener("click", () => { exportScope = b.dataset.scope; renderScope(); b.focus(); });
   $("btn-dup").addEventListener("click", onDuplicate);
+  $("btn-zoom").addEventListener("click", () => { if (lastPage) zoom.open($("preview")); });
   $("btn-wall").addEventListener("click", openWall);
   $("wall-close").addEventListener("click", () => { $("wall").hidden = true; });
   $("wall").addEventListener("click", e => { if (e.target.id === "wall") $("wall").hidden = true; });
