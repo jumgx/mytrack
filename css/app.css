@@ -416,3 +416,8 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
   .canvas-wrap,.canvas-wrap.wide{width:min(100%,calc((100vh - 300px) * var(--ar,.707)))}
 }
 #style-colors .swatch{border-radius:18px}
+.text-size{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;font-size:14px;font-weight:500;color:var(--ink2)}
+.text-size input{width:180px;accent-color:var(--trail-btn)}.text-size output{min-width:46px;font-variant-numeric:tabular-nums}
+.link-b{border:0;background:none;padding:6px 4px;font-size:14px;font-weight:500;color:var(--trail-btn);text-decoration:underline;cursor:pointer}
+#story{line-height:1.45}
+.only-story .buttons{margin:0 0 18px}.only-story .file-btn{display:inline-flex;align-items:center;margin:0}

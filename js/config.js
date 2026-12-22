@@ -107,7 +107,7 @@ export const LAYOUT = {
   profile:  { x: 72, y: 1236, w: 640, h: 150, top: 34 },
   stats:    { x: 770, y: 1238, w: 290 },
   stages:   { x: 72, y: 1414, w: 979 },
-  attribution: { right: 72, bottom: 22, size: 8 },
+  attribution: { right: 15, bottom: 44, size: 7 },   // à la verticale, le long du bord droit (Julie, 22/12)
   track:    { halo: 8, width: 3.8 },
   marker:   { r: 11, labelDx: 58, labelSize: 16.5 },
 };
@@ -120,6 +120,27 @@ export const LAYOUT_PAYSAGE = {
   column:   { x: 1128, top: 44, w: 387, bottom: 926 },
   stages:   { x: 72, y: 954, w: 1443 },
 };
+
+// Taille des textes, réglée style par style (state.textSize). La maquette rétrécit et s'agrandit à l'impression :
+// textes et repères grossissent ensemble, et chaque bloc se recompose dans la place qui reste.
+export const TEXT_SIZE = { min: 0.8, max: 1.4 };
+export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +v || 1));
+
+// Mise en page du style « Carte » pour un sens de feuille, une taille de texte et une rando à la journée
+// (sans frise des étapes : la carte et le profil prennent la place).
+export function layoutFor({ landscape, textScale = 1, day = false }) {
+  const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = landscape ? DESIGN.width : DESIGN.height;
+  const FW = w0 / s, FH = h0 / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
+  const more = day ? (landscape ? 76 : 62) : 0, high = day ? (landscape ? 24 : 40) : 0;   // place rendue par la frise
+  const L = { ...B, map: { ...B.map, w: B.map.w + dx, h: B.map.h + dy + more }, profile: { ...B.profile, y: B.profile.y + dy + more, w: B.profile.w + dx, h: B.profile.h + high },
+    stages: day ? null : { ...B.stages, y: B.stages.y + dy, w: B.stages.w + dx } };
+  if (landscape) L.column = { ...B.column, x: B.column.x + dx, bottom: B.column.bottom + dy + more };
+  else {
+    for (const k of ["quote", "title", "subtitle"]) L[k] = { ...B[k], top: B[k].top + dy + more };
+    L.stats = { ...B.stats, x: B.stats.x + dx, y: B.stats.y + dy + more + high / 2 };
+  }
+  return { L, FW, FH };
+}
 
 // Textes par défaut (modifiables dans le formulaire)
 export const DEFAULTS = {
@@ -158,21 +179,24 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // « carte » : l'affiche d'origine (js/poster.js). Les autres sont dessinés par js/styles.js.
 // colors : palettes au choix ; free : couleur libre possible ; photo : le style peut recevoir la photo.
 // names : les noms des étapes sont écrits sur la carte, et le côté de l'étiquette se règle (stage.side, stage.dy)
+// mono : le style a ses propres palettes en noir et blanc ; story : texte du récit ; quote, picto : citation et pictogramme affichés
 // turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
 export const STYLES = {
-  carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true },
-  recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin.", free: "villes d'étape",
-    colors: { "#E8590C": { label: "Villes en orange", c: ["#E8590C"] }, villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
-  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true,
+  carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true, quote: true, picto: true },
+  recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin. Le texte se modifie dans l'onglet Textes.", story: true, quote: true, picto: true, free: "titre, points et villes d'étape",
+    colors: { ...Object.fromEntries([["Orange", "#E8590C"], ["Bleu", "#2447E0"], ["Vert", "#0B7A43"], ["Framboise", "#C81E78"], ["Violet", "#7C33C4"], ["Noir", "#14150F"]].map(([label, c]) => [c, { label, c: [c] }])), villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
+  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true, mono: true,
     colors: { bleu: { label: "Bleu et rose", c: ["#1F2FBF", "#FF9DB5"] }, rouge: { label: "Rouge et bleu pâle", c: ["#BF1F0C", "#C9E8F6"] }, vert: { label: "Vert et lilas", c: ["#0B5240", "#D8B9FF"] }, noir: { label: "Noir et jaune", c: ["#17150F", "#FFD21F"] } } },
-  horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape." },
-  cahier:    { label: "Écrit à pied", desc: "Une page d'écriture : une ligne par jour, tirée des vrais détours du chemin." },
-  mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.",
+  horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape. En plusieurs couleurs, ou d'une seule.", free: "une seule couleur",
+    colors: { multi: { label: "Plusieurs couleurs", c: ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#0C5A43"] }, ...Object.fromEntries([["Bleu", "#2B4C9B"], ["Vert", "#1F7A6C"], ["Terre", "#B4472A"], ["Rose", "#D9668A"], ["Ocre", "#D9982B"], ["Violet", "#6B4BB5"], ["Gris", "#5F6670"]].map(([label, c]) => [c, { label, c: [c] }])) } },
+  cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", free: "encre",
+    colors: { bleu: { label: "Encre bleue, titre rouge", c: ["#1B2C8A", "#D92B45"] }, noir: { label: "Encre noire, titre rouge", c: ["#1B1D22", "#D92B45"] }, vert: { label: "Encre verte", c: ["#0B6B4A"] }, violet: { label: "Encre violette", c: ["#5B2E9E"] }, brique: { label: "Encre brique", c: ["#B0401F"] } } },
+  mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.", names: true, mono: true, free: "relief",
     colors: { vert: { label: "Vert et orange", c: ["#22675A", "#AACCB0", "#FF4A1C"] }, bleu: { label: "Bleu et jaune", c: ["#2B4089", "#AFBDDF", "#FFC21A"] }, terre: { label: "Terre et bleu", c: ["#8A4040", "#E6B99A", "#1238D6"] } } },
-  crete:     { label: "La ligne de crête", desc: "La carte, puis le récapitulatif ; entre les deux, le profil d'altitude.", photo: true,
+  crete:     { label: "La ligne de crête", desc: "La carte, puis le récapitulatif ; entre les deux, le profil d'altitude.", photo: true, mono: true, free: "fond du récapitulatif",
     colors: { encre: { label: "Encre", c: ["#1B1D1A", "#CBD6C2", "#D92D27"] }, foret: { label: "Forêt", c: ["#113A2F", "#BFD6C4", "#F0501A"] }, nuit: { label: "Nuit", c: ["#16224F", "#BCCDE3", "#F2482E"] }, vin: { label: "Vin", c: ["#571A2B", "#E6C9B2", "#1C49D1"] },
       blanc: { label: "Fond blanc", c: ["#FFFFFF", "#AEC3B4", "#D92D27"], light: true }, casse: { label: "Fond blanc cassé", c: ["#F8F4EA", "#B9C4A4", "#D2401F"], light: true }, beige: { label: "Fond beige", c: ["#E9DCC3", "#C2B48F", "#B8321C"], light: true } } },
-  minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, names: true, free: "fond",
+  minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, quote: true, picto: true, names: true, free: "fond",
     colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
 };
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
@@ -187,6 +211,17 @@ export function styleColor(key, choice) {
   const s = STYLES[styleOf(key)];
   if (!s.colors) return "";
   return Object.hasOwn(s.colors, choice || "") || (s.free && /^#[0-9a-f]{6}$/i.test(choice || "")) || (s.pair && PAIR.test(choice || "")) ? choice : Object.keys(s.colors)[0];
+}
+
+// Teintes : « #rrggbb » → [teinte 0-1, saturation, clarté], et retour
+export function hsl(h) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), a = Math.max(r, g, b), i = Math.min(r, g, b), l = (a + i) / 2, d = a - i;
+  if (!d) return [0, 0, l];
+  return [((a === r ? (g - b) / d + 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) / 6, d / (1 - Math.abs(2 * l - 1)), l];
+}
+export function hex(h, s, l) {
+  const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
 }
 
 // Relief des styles (horizons, mosaïque, ligne de crête, minimaliste) : jeu « Terrain Tiles », AWS Open Data.

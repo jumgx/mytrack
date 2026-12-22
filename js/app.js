@@ -1,6 +1,6 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
@@ -8,6 +8,7 @@ import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { nearest, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
+import { WAIT_LINES } from "./recit.js";
 import * as history from "./history.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -27,6 +28,8 @@ const blank = () => ({
   title: "", subtitle: "", participants: "", datesText: "",
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
+  story: "", storySeed: 0,   // texte du récit : vide = texte proposé (js/recit.js) ; storySeed : tirage des blagues
+  textSize: {},   // taille des textes, par style (1 = normale)
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
@@ -95,8 +98,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=32";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=32")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=33";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=33")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -108,7 +111,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=32`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=33`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -151,7 +154,9 @@ async function renderGallery() {
 
 // ================================================================== 2. les quatre infos
 // Nouvelle affiche : champs vides. Retour depuis l'éditeur : les infos de l'affiche en cours.
+let sameTrip = false;   // « Modifier les quatre infos » : même rando, on garde les marcheurs
 function fillInfos(keep) {
+  sameTrip = keep;
   if (keep) picked = { style: styleOf(state.style), colors: { ...state.styleColors } };
   renderPick();
   $("in-start").value = keep ? state.input.startDate || state.startDate || "" : "";
@@ -304,12 +309,6 @@ function prepare(id) {
 }
 const chosenId = () => $("found-choice").hidden ? detect.routes[0]?.id : $("found-choice").value;
 
-// Phrases d'attente, façon marcheur, pendant qu'on va chercher la carte
-const WAIT_LINES = [
-  "On lace les chaussures…", "On déplie la carte (dans le bon sens)…", "On remplit la gourde…",
-  "On cherche la prochaine balise…", "On demande le chemin à un berger…", "Encore une petite côte…",
-  "On vérifie la météo des cols…", "On compte les ampoules…", "On tamponne la crédenciale…", "Pause casse-croûte, on repart…",
-];
 function waiting(box, on) {
   clearInterval(box._t);
   if (box.id === "gen-wait") box.hidden = !on;
@@ -341,8 +340,8 @@ async function generate(ev) {
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank(); setKept(null);
-    // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format et les participants
-    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants, ...pickedStyle() });
+    // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (Julie, 22/12)
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     followElevation(r);
@@ -492,6 +491,7 @@ function pickQuote() {
 function fillEditor() {
   renderQuotes();
   for (const [id, get] of bindings) $(id).value = get(state) ?? "";
+  $("story").value = state.story || lastModel?.storyAuto || "";
   $("start-coords").checked = state.start.showCoords !== false;
   $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
@@ -509,7 +509,7 @@ function updateSummary(model) {
   const located = model?.stops;
   const days = located ? located.length + located.filter(s => s.restAfter).length
     : state.stages.length + state.stages.filter(s => s.restAfter).length;
-  $("ed-summary").textContent = [routeLabel(), state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + " jours" : ""].filter(Boolean).join(" · ");
+  $("ed-summary").textContent = [routeLabel(), state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + (days > 1 ? " jours" : " jour") : ""].filter(Boolean).join(" · ");
 }
 function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
@@ -521,11 +521,14 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=32`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=33`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
+  for (const e of document.querySelectorAll(".only-story")) e.hidden = !s.story;
+  $("style-notes").hidden = cur === "carte"; $("style-notes").textContent = `Le style « ${s.label} » n'affiche pas ${[!s.quote && "la citation", !s.picto && "le pictogramme", "le sous-titre", "la mention au départ"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " ni $1")}.`;
+  renderTextSize();
   $("style-photo-note").hidden = !!s.photo;
   $("style-colors-box").hidden = !s.colors;
   renderPair();
@@ -554,6 +557,34 @@ function renderStyles() {
   $("style-color-name").textContent = s.colors[val]?.label || (s.pair ? "Vos deux couleurs" : "Couleur personnalisée");
   radioKeys(colors);
 }
+// Taille des textes : un réglage par style (Julie, 22/12)
+function renderTextSize() {
+  const v = Math.round(textSizeOf(state.textSize?.[styleOf(state.style)]) * 100);
+  $("text-size").value = v; $("text-size-out").textContent = v + " %"; $("text-size-reset").hidden = v === 100;
+}
+function setTextSize(v) {
+  const k = styleOf(state.style), old = textSizeOf(state.textSize?.[k]), t = textSizeOf(v);
+  state.textSize = { ...state.textSize, [k]: t };
+  if (state.photo.x != null) { state.photo.x = Math.round(state.photo.x * old / t); state.photo.y = Math.round(state.photo.y * old / t); }   // la photo reste au même endroit
+  renderTextSize(); changed();
+}
+// Texte du récit : tant qu'il n'a pas été modifié, le champ suit le texte proposé
+function renderStory() {
+  const el = $("story"), auto = !String(state.story || "").trim();
+  if (auto && document.activeElement !== el) el.value = lastModel?.storyAuto || "";
+  $("story-auto").hidden = auto; $("story-more").hidden = !auto;
+  $("story-help").textContent = auto ? "Texte proposé, avec les données de votre rando. Modifiez-le ou remplacez-le entièrement." : "Votre texte. S'il est court, il est répété pour remplir la feuille.";
+}
+async function loadStory(f) {
+  if (!f) return;
+  const t = f.size > 200000 ? null : new TextDecoder("utf-8", { fatal: true });
+  try {
+    if (!t) throw 0;
+    const buf = await f.arrayBuffer(); let v; try { v = t.decode(buf); } catch { v = new TextDecoder("windows-1252").decode(buf); }   // vieux fichiers Windows
+    if (!v.trim() || v.includes("\0")) throw 0;
+    state.story = v.replace(/^\uFEFF/, "").trim(); $("story").value = state.story; renderStory(); changed();
+  } catch { $("story-help").textContent = "Ce fichier n'a pas pu être lu : choisissez un fichier texte (.txt), ou copiez et collez votre texte."; }
+}
 // La frontière : deux couleurs libres, une par côté. Les sélecteurs partent du duo affiché.
 const pairColors = () => { const v = styleColor("frontiere", state.styleColors?.frontiere); return STYLES.frontiere.colors[v]?.c || v.split("-"); };
 function renderPair() {
@@ -569,7 +600,7 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, state.stages.map(s => s.name + s.km).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.textSize, state.styleColors, state.story]), state.stages.map(s => s.name + s.km).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {
@@ -725,7 +756,7 @@ function buildStages(list) {
     if (openStage === i) list.appendChild(stageEditor(s, i, st));
   });
   const n = state.stages.length, max = maxNamed(state.format, styleOf(state.style), n);
-  $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.`
+  $("stages-intro").textContent = n ? `${n} étape${n > 1 ? "s" : ""}${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.`
     + (n > max ? ` Pour rester lisible, seules ${max} étapes sont nommées : la plus grande ville de chaque tronçon (d'après OpenStreetMap) et l'arrivée. Les autres sont un simple point. Cochez « Carte » pour choisir les vôtres.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
     : "Ajoutez la ville d'arrivée de chaque jour.";
 }
@@ -1370,7 +1401,8 @@ async function renderPreview() {
   const model = withPhoto(buildModel(state));
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
-  renderStages(); updatePlaceholders(model);
+  renderStages(); updatePlaceholders(model); renderStory();
+  $("ov-days-f").hidden = !!model.day;   // rando à la journée : pas de nombre d'étapes
   if (!model.empty) { updateSummary(model); renderPair(); }
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
@@ -1434,7 +1466,7 @@ function qualityIssues(info, style = styleOf(state.style)) {
   if (state.photo.on && photoImg && !STYLES[style].photo) out.push(`Le style « ${STYLES[style].label} » n'affiche pas la photo.`);
   else if (state.photo.on && photoImg) {
     // ppp effectifs = pixels de la photo / largeur imprimée en pouces
-    const b = photoBox(state.photo), kmm = pageLayout(state, 1).poster.k;   // mm par px de maquette
+    const b = photoBox(state.photo), kmm = pageLayout(state, 1).poster.k * textSizeOf(state.textSize?.[style]);   // mm par px de maquette
     const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
     const ppp = Math.round(src * 25.4 / (b.imgW * kmm));
     if (ppp < 100) out.push(`Photo un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez la photo d'origine ou réduisez sa taille.`);
@@ -1644,7 +1676,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=32")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=33")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1789,6 +1821,14 @@ function setup() {
     $("start-label").value = state.start.label;
     changed();
   });
+  $("text-size").min = TEXT_SIZE.min * 100; $("text-size").max = TEXT_SIZE.max * 100;
+  $("text-size").addEventListener("input", e => setTextSize(e.target.value / 100));
+  $("text-size-reset").addEventListener("click", () => { setTextSize(1); $("text-size").focus(); });
+  $("story").addEventListener("input", e => { state.story = e.target.value === lastModel?.storyAuto ? "" : e.target.value; renderStory(); changed(); });
+  $("story").addEventListener("blur", renderStory);
+  $("story-more").addEventListener("click", () => { state.storySeed = (+state.storySeed || 0) + 1; changed(); });
+  $("story-auto").addEventListener("click", () => { state.story = ""; $("story").value = lastModel?.storyAuto || ""; renderStory(); $("story").focus(); changed(); });
+  $("story-file").addEventListener("change", e => { loadStory(e.target.files[0]); e.target.value = ""; });
   $("pair-a").addEventListener("input", e => choosePair(e.target.value, pairColors()[1]));
   $("pair-b").addEventListener("input", e => choosePair(pairColors()[0], e.target.value));
   $("pair-swap").addEventListener("click", () => { const [a, b] = pairColors(); choosePair(b, a); });

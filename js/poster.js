@@ -2,15 +2,14 @@
 // Le même code sert à l'aperçu (basse définition) et à l'export (haute définition) :
 // seule l'échelle change, et les tuiles de carte sont prises au zoom adapté.
 
-import { DESIGN, COLORS, FONTS, TILES, LAYOUT, LAYOUT_PAYSAGE } from "./config.js";
+import { DESIGN, COLORS, FONTS, TILES, LAYOUT, layoutFor } from "./config.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
 
-// Mise en page en cours : portrait ou paysage. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
+// Mise en page en cours : portrait ou paysage, taille des textes, rando à la journée. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
 // (deux affiches peuvent se calculer en même temps, l'aperçu et le fichier HD par exemple).
 let L = LAYOUT, FW = DESIGN.width, FH = DESIGN.height;
 function mettreEnPage(model) {
-  const p = !!model.landscape;
-  L = p ? LAYOUT_PAYSAGE : LAYOUT; FW = p ? DESIGN.height : DESIGN.width; FH = p ? DESIGN.width : DESIGN.height;
+  ({ L, FW, FH } = layoutFor(model));
 }
 
 const R = 6378137, HALF = Math.PI * R;
@@ -162,6 +161,9 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   canvas.width = page.wPx; canvas.height = page.hPx;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");
+  // page.base : cadre de l'affiche à la taille de texte normale ; page.poster : cadre utilisé, pour situer un clic sur l'aperçu
+  page.base ??= page.poster;
+  page.poster = { ...page.base, k: page.base.k * (model.textScale || 1) };
   const { x: OX, y: OY, k } = page.poster;
   const accent = model.palette.accent, accentDark = model.palette.accentDark;
 
@@ -283,9 +285,14 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     ctx.beginPath(); ctx.arc(s.x, s.y, L.marker.r, 0, Math.PI * 2);
     ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.font = font(600, 13, FONTS.title); ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(String(i + 1), s.x, s.y + 4.6);
+    if (model.day) { ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = accent; ctx.fill(); }
+    else ctx.fillText(String(i + 1), s.x, s.y + 4.6);
     ctx.font = font(600, L.marker.labelSize, FONTS.title);
     if (s._label) haloText(ctx, s.name, s._label.lx, s._label.ly + 5.5, { align: s._label.dir < 0 ? "right" : "left" });
+    if (s._label && s.gps) {   // rando à la journée : coordonnées de l'arrivée
+      ctx.font = font(500, 11.5, FONTS.body);
+      haloText(ctx, s.gps, s._label.lx, s._label.ly + 21, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align: s._label.dir < 0 ? "right" : "left" });
+    }
   });
   ctx.textAlign = "left";
 
@@ -345,10 +352,15 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   }
 
   // ---------------- crédits
-  ctx.font = font(400, L.attribution.size, FONTS.body); ctx.fillStyle = COLORS.attribution;
-  // mentions centrées en bas (Julie, 21/12)
-  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-  ctx.fillText(model.attribution || "", FW / 2, FH - L.attribution.bottom);
+  // en tout petit, à la verticale, dans la marge droite (Julie, 22/12)
+  {
+    const A = L.attribution, room = FH - 2 * A.bottom; let z = A.size;
+    ctx.font = font(400, z, FONTS.body);
+    const w = ctx.measureText(model.attribution || "").width; if (w > room) z = Math.max(4.5, z * room / w);
+    ctx.save(); ctx.translate(FW - A.right, FH - A.bottom); ctx.rotate(-Math.PI / 2);
+    ctx.font = font(400, z, FONTS.body); ctx.fillStyle = COLORS.attribution; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(model.attribution || "", 0, 0); ctx.restore();
+  }
   if (logo) {
     const logoH = LOGO.w * logo.height / logo.width;
     ctx.save();
@@ -372,7 +384,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   if (!L.column) drawStats(ctx, model, L.stats);
 
   // ---------------- bandeau des étapes
-  drawStages(ctx, model, accent);
+  if (L.stages) drawStages(ctx, model, accent);
 
   device();
   return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES };
@@ -468,13 +480,14 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
     // étape posée sur le départ (boucle, ou étape 1 = ville de départ) : le nom est déjà écrit au départ
     if (s.onMap === false) { s._label = null; continue; }
     if (start && Math.hypot(s.x - P[0][0], s.y - P[0][1]) < 2 * L.marker.r && (s.km < 1 || norm(s.name) === norm(model.start.name))) { s._label = null; continue; }
-    const w = ctx.measureText(s.name).width;
+    let w = ctx.measureText(s.name).width; const low = s.gps ? 26 : 11;
+    if (s.gps) { ctx.save(); ctx.font = font(500, 11.5, FONTS.body); w = Math.max(w, spacedWidth(ctx, s.gps, 11.5 * 0.06)); ctx.restore(); }
     const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
     const dyList = s.dy ? [s.dy] : dys;
     let best = null;
     for (const dir of dirs) for (const dx of dxs) for (const dy of dyList) {
       const lx = s.x + dir * dx, ly = s.y + dy;
-      const box = dir > 0 ? [lx - 4, ly - 11, lx + w + 4, ly + 11] : [lx - w - 4, ly - 11, lx + 4, ly + 11];
+      const box = dir > 0 ? [lx - 4, ly - 11, lx + w + 4, ly + low] : [lx - w - 4, ly - 11, lx + 4, ly + low];
       let cost = Math.abs(dy) / 16 + (dx - L.marker.labelDx) / 20 + (dir === dirs[0] ? 0 : 0.5);
       if (edge(box)) cost += 1000;
       if (hitsTrack(...box)) cost += 500;
@@ -676,11 +689,11 @@ function drawProfile(ctx, model, accent) {
       const x = px(Math.min(s.km, total));
       const near = prof.reduce((a, b) => Math.abs(b[0] - s.km) < Math.abs(a[0] - s.km) ? b : a);
       if (s.onMap === false) { ctx.beginPath(); ctx.arc(x, py(near[1]) - 1, 2.6, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); return; }
-      marker(ctx, x, py(near[1]) - 4, i, accent);
+      if (!model.day) marker(ctx, x, py(near[1]) - 4, i, accent);
     });
   } else {
     ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(PW, base); ctx.stroke();
-    model.stops.forEach((s, i) => s.onMap !== false && marker(ctx, px(Math.min(s.km, total)), base - 2, i, accent));
+    model.stops.forEach((s, i) => !model.day && s.onMap !== false && marker(ctx, px(Math.min(s.km, total)), base - 2, i, accent));
   }
   ctx.restore();
 }
@@ -707,7 +720,7 @@ function drawStats(ctx, model, S) {
   ctx.font = font(400, 14, FONTS.body); ctx.fillStyle = COLORS.muted;
   drawSpaced(ctx, model.datesText || "", 0, 28.6 + 4 + 9.1, 14 * 0.02);
   const gy = 28.6 + 4 + 18.2 + 14, colW = (S.w - 18) / 2;
-  (model.stats || []).slice(0, 4).forEach((st, i) => {
+  (model.stats || []).slice(0, 4).filter(st => st.v !== "").forEach((st, i) => {
     const x = (i % 2) * (colW + 18), y = gy + Math.floor(i / 2) * (40.75 + 12);
     ctx.font = font(400, 11, FONTS.body); ctx.fillStyle = COLORS.muted;
     drawSpaced(ctx, st.k.toUpperCase(), x, y + 7.15, 11 * 0.06);
@@ -735,7 +748,8 @@ function drawStages(ctx, model, accent) {
     ctx.font = font(400, 10.5 * f, FONTS.body); ctx.fillStyle = COLORS.muted;
     drawSpaced(ctx, (s.dayLabel || "").toUpperCase(), x, y + 6.8 * f, 10.5 * 0.04 * f); y += 13.65 * f + 5;
     ctx.font = font(500, 13.5 * f, FONTS.title); ctx.fillStyle = COLORS.ink;
-    const lines = wrap(ctx, s.name, colW - 6);
+    let lines = wrap(ctx, s.name, colW - 6);
+    for (let z = 13.5 * f; z > 8.5 && (lines.length > 3 || lines.some(l => ctx.measureText(l).width > colW - 4)); lines = wrap(ctx, s.name, colW - 6)) ctx.font = font(500, z -= .5, FONTS.title);   // nom trop long : il rétrécit
     if (lines.length > 3 || lines.some(l => ctx.measureText(l).width > colW - 2)) ISSUES.push(`Le nom « ${s.name} » dépasse de sa colonne dans la frise du bas.`);
     lines.slice(0, 3).forEach((ln, j) => ctx.fillText(ln, x, y + 15.12 * f * (j + 0.5)));
     y += 15.12 * f * Math.min(lines.length, 3) + 4;   // km juste sous le nom, sans ligne vide

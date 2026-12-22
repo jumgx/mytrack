@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=32">
+<link rel="stylesheet" href="css/app.css?v=33">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=32" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=32" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=32" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=33" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=33" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=33" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
     <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
@@ -235,6 +235,7 @@
           <span class="muted small" id="style-color-name" aria-live="polite"></span>
         </div>
         <div class="sb-colors only-carte"><div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div></div>
+        <div class="text-size"><label for="text-size">Taille des textes</label><input type="range" id="text-size" min="80" max="140" step="5" value="100"><output id="text-size-out" for="text-size">100 %</output><button type="button" class="link-b" id="text-size-reset" hidden>Taille normale</button></div>
         <p class="sb-warn" id="pair-warn" role="status" hidden>Ces deux couleurs se ressemblent : les noms seront difficiles à lire. Choisissez-en une nettement plus foncée que l'autre.</p>
       </div>
       <div id="warnings"></div>
@@ -269,17 +270,26 @@
       </div>
 
       <div class="pane" data-pane="textes" hidden>
-        <p class="muted small not-carte" hidden>Le style choisi affiche le titre, les marcheurs, les dates et les étapes. Le sous-titre, la mention au départ, les coordonnées, la citation et le pictogramme n'apparaissent que dans le style « Carte ».</p>
+        <p class="muted small" id="style-notes" hidden></p>
+        <div class="only-story" hidden>
+          <label class="field">Texte du récit<textarea id="story" rows="12" spellcheck="true"></textarea></label>
+          <p class="muted small" id="story-help"></p>
+          <div class="buttons">
+            <button type="button" class="pill ghost-b small" id="story-more">D'autres phrases</button>
+            <button type="button" class="pill ghost-b small" id="story-auto" hidden>Revenir au texte proposé</button>
+            <label class="pill ghost-b small file-btn">Charger un fichier texte<input type="file" id="story-file" accept=".txt,.md,text/plain" hidden></label>
+          </div>
+        </div>
         <label class="field">Langue de l'affiche<select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
         <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
         <label class="field">Sous-titre <small>(facultatif ; touchez le champ pour partir de la proposition)</small><input id="subtitle"></label>
-        <label class="field">Marcheurs<input id="participants" placeholder="ex. Nadou &amp; Fafa"></label>
+        <label class="field">Marcheurs<input id="participants" placeholder="Prénoms des marcheurs (et de l'âne)"></label>
         <label class="field">Dates <small>(vide = automatique)</small><input id="dates-text"></label>
         <div class="two">
           <label class="field">Nom du départ<input id="start-name"></label>
           <label class="field">Mention au départ <small>(facultative)</small><input id="start-label" placeholder="ex. Kilomètre zéro"></label>
         </div>
-        <label class="check"><input type="checkbox" id="start-coords" checked> Coordonnées GPS du départ</label>
+        <label class="check"><input type="checkbox" id="start-coords" checked> Coordonnées GPS du départ (et de l'arrivée, pour une rando à la journée)</label>
         <label class="field">Citations proposées <small id="quote-voie"></small><select id="quote-pick"></select></label>
         <label class="field">Citation<textarea id="quote-text" rows="3"></textarea></label>
         <label class="field">Auteur de la citation <small>(_texte_ en italique)</small><input id="quote-author"></label>
@@ -325,7 +335,7 @@
         <div class="two">
           <label class="field">Distance<input id="ov-distance"></label>
           <label class="field">Dénivelé +<input id="ov-dplus"></label>
-          <label class="field">Étapes<input id="ov-days"></label>
+          <label class="field" id="ov-days-f">Étapes<input id="ov-days"></label>
           <label class="field">Point culminant<input id="ov-top"></label>
         </div>
         <label class="field">Crédits <small>(vide = automatique)</small><input id="attribution"></label>
@@ -369,23 +379,24 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=32",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=32",
-  "./js/generate.js": "./js/generate.js?v=32",
-  "./js/gpx.js": "./js/gpx.js?v=32",
-  "./js/history.js": "./js/history.js?v=32",
-  "./js/model.js": "./js/model.js?v=32",
-  "./js/pictos.js": "./js/pictos.js?v=32",
-  "./js/poster.js": "./js/poster.js?v=32",
-  "./js/print.js": "./js/print.js?v=32",
-  "./js/relief.js": "./js/relief.js?v=32",
-  "./js/sources.js": "./js/sources.js?v=32",
-  "./js/styles.js": "./js/styles.js?v=32",
-  "./js/voies.js": "./js/voies.js?v=32",
-  "./js/zip.js": "./js/zip.js?v=32"
+  "./js/config.js": "./js/config.js?v=33",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=33",
+  "./js/generate.js": "./js/generate.js?v=33",
+  "./js/gpx.js": "./js/gpx.js?v=33",
+  "./js/history.js": "./js/history.js?v=33",
+  "./js/model.js": "./js/model.js?v=33",
+  "./js/pictos.js": "./js/pictos.js?v=33",
+  "./js/poster.js": "./js/poster.js?v=33",
+  "./js/print.js": "./js/print.js?v=33",
+  "./js/recit.js": "./js/recit.js?v=33",
+  "./js/relief.js": "./js/relief.js?v=33",
+  "./js/sources.js": "./js/sources.js?v=33",
+  "./js/styles.js": "./js/styles.js?v=33",
+  "./js/voies.js": "./js/voies.js?v=33",
+  "./js/zip.js": "./js/zip.js?v=33"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=32"></script>
+<script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>
