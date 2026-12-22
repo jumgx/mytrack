@@ -5,7 +5,7 @@ import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
-import { nearest, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
+import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import { WAIT_LINES } from "./recit.js";
@@ -98,8 +98,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=33";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=33")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=34";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=34")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -111,7 +111,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=33`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=34`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -347,8 +347,9 @@ async function generate(ev) {
     followElevation(r);
     state.places = places;
     state.notice = warning || "";
-    // départ et arrivée posés au bout du chemin quand il finit tout près (sinon le centre de la commune)
-    const snap = (p, q) => distKm(q, [p.lat, p.lon]) < 5 ? { ...p, lat: q[0], lon: q[1] } : p;
+    // départ et arrivée posés au bout du chemin s'ils sont à l'écart du tracé (voir goesToEnd) ; une boucle finit toujours à son départ
+    const loop = isLoop(detect.a, detect.b);
+    const snap = (p, q) => (loop ? distKm(q, [p.lat, p.lon]) < 5 : goesToEnd(r.points, q, p)) ? { ...p, lat: q[0], lon: q[1] } : p;
     const A = snap(detect.a, r.points[0]), B = snap(detect.b, r.points.at(-1));
     state.start = { ...state.start, name: properName(input.from, detect.a), lat: A.lat, lon: A.lon };
     state.startDate = input.startDate;
@@ -521,7 +522,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=33`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=34`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -934,7 +935,7 @@ async function fillStartPlaces(sel, say) {
       if (r.warning) { if (startPlaces === job) startPlaces = { key: "", job: null }; throw new Error(r.warning); }
       places = r.places.map(p => ({ ...p, at: kmOnRoute(p) }));
     }
-    places = places.filter(p => p.at < first - 0.3 && Math.abs(p.at - here) > 0.3 && p.name !== state.start.name);
+    places = places.filter(p => p.at < first - 0.3 && Math.abs(p.at - here) > 0.3);   // le lieu du départ y figure s'il est ailleurs que le point de départ (cartes d'avant la v34)
     const opt = p => `<option value="${places.indexOf(p)}">${esc(p.name)} · ${fmtKm(Math.abs(p.at - here))} km ${p.at < here ? "plus tôt" : "plus loin"} (étape 1 de ${fmtKm(first - p.at)} km)${p.lodging ? " · hébergement" : ""}</option>`;
     const before = places.filter(p => p.at < here).reverse(), after = places.filter(p => p.at > here);
     sel.innerHTML = `<option value="" selected>${esc(name)}</option>`
@@ -1032,7 +1033,7 @@ async function fillNearby(sel, i, s) {
     // les villes juste avant et juste après sur le tracé, entre l'étape précédente et la suivante
     const here = st?.km ?? 0;
     const label = p => `${esc(p.name)} · ${fmtKm(Math.abs(p.km - here))} km ${p.km < here ? "plus tôt" : "plus loin"} (étape de ${fmtKm(p.km - lo)} km)${p.lodging ? " · hébergement" : ""}`;
-    const before = opts.filter(o => o.p.km < here - 0.3 && o.p.name !== s.name).reverse(), after = opts.filter(o => o.p.km > here + 0.3 && o.p.name !== s.name);
+    const before = opts.filter(o => o.p.km < here - 0.3).reverse(), after = opts.filter(o => o.p.km > here + 0.3);
     sel.innerHTML = `<option value="" selected>${esc(s.name || "Choisir…")}${st ? ` · étape de ${fmtKm(st.computed)} km` : ""}</option>`
       + (before.length ? `<optgroup label="Avant sur le chemin">${before.map(({ p, k }) => `<option value="${k}">${label(p)}</option>`).join("")}</optgroup>` : "")
       + (after.length ? `<optgroup label="Après sur le chemin">${after.map(({ p, k }) => `<option value="${k}">${label(p)}</option>`).join("")}</optgroup>` : "");
@@ -1676,7 +1677,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=33")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=34")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
