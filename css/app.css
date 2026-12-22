@@ -376,6 +376,7 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 @keyframes gal-wait{to{background:var(--grey)}}
 #compare .wall-inner{padding:18px;max-width:1240px}#compare h2{margin:0;font-size:22px}#compare .wall-bar{position:sticky;top:-18px;z-index:1;background:#fff;padding:10px 0;margin-top:-10px}#compare .gal-grid{margin:14px 4px 8px}
 @media (min-width:760px){.gal-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 26px;margin-top:40px}.gallery{padding:0 24px}}
+@media (min-width:1100px){.gal-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:34px 22px}}
 @media (prefers-reduced-motion:reduce){.gal-card img,.gal-img{transition:none}.gal-img.busy{animation:none}}
 
 /* choix du style sur la page Exemples */

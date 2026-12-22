@@ -198,6 +198,16 @@ export const STYLES = {
       blanc: { label: "Fond blanc", c: ["#FFFFFF", "#AEC3B4", "#D92D27"], light: true }, casse: { label: "Fond blanc cassé", c: ["#F8F4EA", "#B9C4A4", "#D2401F"], light: true }, beige: { label: "Fond beige", c: ["#E9DCC3", "#C2B48F", "#B8321C"], light: true } } },
   minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, quote: true, picto: true, names: true, free: "fond",
     colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
+  pixel:     { label: "Pixel", desc: "La carte d'un jeu d'aventure : le vrai relief en terrasses, une maison par étape, le profil comme niveau à parcourir.", names: true, picto: true,
+    colors: { ete: { label: "Été", c: ["#77BF55", "#3C8FD9", "#262457"] }, automne: { label: "Automne", c: ["#D69F4B", "#D9542B", "#4A1F33"] }, hiver: { label: "Hiver", c: ["#E6F2FC", "#A3C2E3", "#1C2D55"] }, poche: { label: "Écran de poche", c: ["#12372A", "#3C6E47", "#8DB255", "#DDE8A3"] }, nuit: { label: "Quatre tons, nuit", c: ["#1A1440", "#5A3E9E", "#F07A8C", "#FFE7B8"] } } },
+  blocs:     { label: "Blocs", desc: "Le vrai relief construit en cubes, comme dans un jeu de construction : une maison par étape, une balise à l'arrivée.", names: true, picto: true,
+    colors: { jour: { label: "Plein jour", c: ["#6FB4F2", "#6DB33F", "#8A5F3C"] }, couchant: { label: "Automne au couchant", c: ["#5B4A9C", "#FF9E6B", "#C9A13B"] }, neige: { label: "Neige", c: ["#7F9FD6", "#F2F8FD", "#E8603C"] } } },
+  manga:     { label: "Manga", desc: "Une planche en noir et blanc : la carte à l'encre et à la trame, les étapes dans des bulles.", names: true,
+    colors: { noir: { label: "Noir et blanc", c: ["#FFFFFF", "#0B0B0D"] }, rouge: { label: "Noir, blanc et rouge", c: ["#FFFFFF", "#0B0B0D", "#E4002B"] } } },
+  kawaii:    { label: "Kawaii", desc: "Couleurs pastel, montagnes souriantes et un cœur par étape.", names: true,
+    colors: { rose: { label: "Rose", c: ["#FFCBDD", "#C3EBD6", "#C9D8F5"] }, menthe: { label: "Menthe", c: ["#BCE9D9", "#FBD8BC", "#FF8A6B"] } } },
+  pop:       { label: "Pop", desc: "Trame de gros points, aplats vifs et contours noirs, façon pop art.", names: true,
+    colors: { classique: { label: "Jaune, rouge, bleu", c: ["#FFD400", "#F0243C", "#12A5E8"] }, acide: { label: "Acide", c: ["#FF8AD1", "#6A2BE8", "#EFFF3A"] } } },
 };
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
 // contraste entre deux couleurs « #rrggbb » (formule WCAG, de 1 à 21) ; en dessous de DUO_MIN, les noms se lisent mal
