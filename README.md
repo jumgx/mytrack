@@ -10,7 +10,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 
 1. **Accueil** : la page explique l'outil. « Commencer » ouvre la saisie.
 2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX.
-3. **Première version** : « Générer » télécharge le tracé, ses altitudes, puis les villages le long du chemin, et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
+3. **Première version** : « Générer » télécharge le tracé, puis les villages le long du chemin (les altitudes arrivent ensuite et complètent le profil et le dénivelé), et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : renommer un village, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette, ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
