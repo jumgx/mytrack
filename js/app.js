@@ -62,7 +62,7 @@ function followElevation(r) {
 }
 
 // ================================================================== navigation
-const SCREENS = ["accueil", "exemples", "infos", "editeur"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (s === "comment") { show("accueil"); return; }
@@ -83,6 +83,7 @@ function show(s, { keep = false } = {}) {
   if (s === "infos") fillInfos(keep);
   if (s === "accueil") { $("link-resume").hidden = !state.route; renderGallery(); }
   if (s === "exemples") renderExamples();
+  if (s === "mes-cartes") renderCards();
   if (s !== "accueil" || !["#comment", "#styles-galerie"].includes(location.hash)) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -93,8 +94,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=27";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=27")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=28";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=28")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -106,7 +107,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=27`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=28`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -331,7 +332,7 @@ async function generate(ev) {
     const { r, places, totalKm, warning, regions } = await prepare(chosen.id);
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
-    state = blank();
+    state = blank(); setKept(null);
     // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format et les participants
     Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants, ...pickedStyle() });
     state.input = input;
@@ -415,7 +416,7 @@ async function importGpx(files) {
       await fillElevationOpenMeteo(pts, (a, b) => st(`Altitudes ${a}/${b}…`));
       pts.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
     }
-    const keep = state; state = blank();
+    const keep = state; state = blank(); setKept(null);
     Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
     state.route = { source: "gpx", name: parsed.map(p => p.name).filter(Boolean)[0] || files[0].name, points: pts };
     state.start = { ...state.start, name: $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
@@ -505,14 +506,13 @@ function updateSummary(model) {
 function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
   for (const p of document.querySelectorAll(".pane")) p.hidden = p.dataset.pane !== t;
-  if (t === "historique") { renderAccount(); renderHistory(); }
 }
 // Style de l'affiche : vignettes à côté de l'aperçu, couleurs juste au-dessus de l'aperçu
 let own = null;   // vignettes calculées avec le chemin de la personne (voir openCompare)
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=27`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=28`);
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
@@ -943,7 +943,7 @@ async function openShared(t) {
     await applyProject(p);
     window.history.replaceState(null, "", "#editeur");
     show("editeur");
-    $("preview-info").textContent = "Affiche ouverte depuis un lien de partage. Votre affiche précédente est dans l'Historique.";
+    $("preview-info").textContent = "Affiche ouverte depuis un lien de partage. Votre affiche précédente est dans Mes cartes.";
   } catch (e) {
     window.history.replaceState(null, "", "#accueil"); show("accueil");
     alert("Ce lien de partage est incomplet ou abîmé.");
@@ -951,16 +951,17 @@ async function openShared(t) {
 }
 
 // ---------------------------------------------------------------- dupliquer
-// L'original est rangé dans l'historique ; on continue sur la copie.
-async function keepCopy(note) {
+// L'original est rangé dans Mes cartes ; on continue sur la copie.
+async function keepCopy(note, replaces) {
   const m = buildModel(state), f = formatOf(state.format);
-  await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
-    output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() });
+  return history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
+    output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() }, replaces);
 }
 async function onDuplicate() {
   try {
     await keepCopy("Copie avant variante");
-    $("preview-info").textContent = "L'original est rangé dans l'Historique. Vous modifiez maintenant une copie : changez l'année, les marcheurs…";
+    setKept(null);
+    $("preview-info").textContent = "L'original est rangé dans Mes cartes. Vous modifiez maintenant une copie : changez l'année, les marcheurs…";
   } catch (e) { $("preview-info").textContent = "Duplication impossible : " + e.message; }
 }
 
@@ -999,7 +1000,7 @@ function drawWall() {
 }
 
 // ---------------------------------------------------------------- photo
-// L'image est gardée dans IndexedDB (trop lourde pour localStorage), jamais dans l'historique en ligne.
+// L'image est gardée dans IndexedDB (trop lourde pour localStorage), jamais dans le compte.
 let photoImg = null;
 const idb = () => new Promise((res, rej) => {
   const r = indexedDB.open("mytrack", 1);
@@ -1243,13 +1244,14 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-// ================================================================== projets et historique
+// ================================================================== projets
 function saveProject() {
   // altitudes pas encore arrivées : projet enregistré sans le tracé, retéléchargé complet à l'ouverture
   download(new Blob([JSON.stringify(elevPending() ? projectCopy() : state)], { type: "application/json" }),
     (slug((state.title || "").split(":")[0]) || "affiche") + "-" + (slug(state.participants) || "projet") + ".mytrack.json");
 }
 async function applyProject(p) {
+  setKept(null);
   state = Object.assign(blank(), p);
   for (const k of ["start", "quote", "overrides", "map", "input", "photo"]) state[k] = Object.assign(blank()[k], p[k] || {});
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
@@ -1326,44 +1328,120 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=27")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=28")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
   finally { btn.disabled = false; }
   btn.textContent = txt;
 }
-function renderAccount() {
-  const box = $("account");
-  if (!history.cloudAvailable()) { box.innerHTML = `<p class="muted small">Historique gardé dans ce navigateur.</p>`; return; }
-  const u = history.currentUser();
-  box.innerHTML = u
-    ? `<p class="muted small">Historique de <b></b>, sur tous vos appareils. <button type="button" class="pill ghost-b small" id="btn-signout">Se déconnecter</button></p>`
-    : `<p class="muted small">Connectez-vous pour retrouver votre historique sur tous vos appareils. Sans connexion, il reste dans ce navigateur.</p><button type="button" class="pill primary small" id="btn-signin">Se connecter avec Google</button>`;
-  if (u) { box.querySelector("b").textContent = u.displayName || u.email || "vous"; $("btn-signout").addEventListener("click", () => history.signOut()); }
-  else $("btn-signin").addEventListener("click", () => history.signIn().catch(e => alert("Connexion impossible : " + e.message)));
+
+// ================================================================== compte et cartes enregistrées
+// Carte enregistrée correspondant à l'affiche en cours : « Enregistrer » la remplace au lieu d'en ajouter une.
+const KEEP = "mytrack:carte";
+let kept = null;                       // { id, uid, json }
+const ownerId = () => history.currentUser()?.uid || "";
+function setKept(id) {
+  kept = id ? { id, uid: ownerId(), json: JSON.stringify(projectCopy()) } : null;
+  try { kept ? localStorage.setItem(KEEP, JSON.stringify({ id: kept.id, uid: kept.uid })) : localStorage.removeItem(KEEP); } catch { /* sans gravité : une copie de plus */ }
 }
-async function renderHistory() {
-  const box = $("history");
-  let items = [];
-  try { items = await history.list(); } catch (e) { box.innerHTML = `<p class="muted small">Historique indisponible : ${esc(e.message)}</p>`; return; }
-  if (!items.length) { box.innerHTML = `<p class="muted small">Aucune affiche téléchargée pour l'instant.</p>`; return; }
-  box.innerHTML = "";
+const isCard = e => e.output === "brouillon";
+
+// Bouton du compte, dans l'en-tête de chaque page
+function renderAccounts() {
+  const u = history.currentUser(), st = history.authStatus();
+  for (const box of document.querySelectorAll(".acct")) {
+    box.innerHTML = `<a href="#mes-cartes"><span class="who" aria-hidden="true"></span><span class="txt"></span></a>`;
+    const link = box.firstChild, name = u?.displayName || u?.email || "";
+    link.querySelector(".txt").textContent = u || st === "off" ? "Mes cartes" : "Se connecter";
+    link.setAttribute("aria-label", u ? `Mes cartes, connecté : ${name}` : link.textContent.trim());
+    const who = link.querySelector(".who");
+    if (u) who.textContent = (name.trim()[0] || "•").toUpperCase();
+    else who.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>`;
+    link.classList.toggle("on", !!u);
+    box.style.visibility = st === "loading" ? "hidden" : "";   // évite de montrer « Se connecter » à quelqu'un qui l'est déjà
+  }
+}
+
+let cardsRun = 0;
+async function renderCards() {
+  const run = ++cardsRun, u = history.currentUser(), st = history.authStatus();
+  const lead = $("cards-lead"), box = $("cards-list");
+  $("signin").hidden = !!u || st === "off" || st === "loading";
+  if (u) {
+    lead.innerHTML = `Connecté avec <b></b>. <button type="button" class="link">Se déconnecter</button>`;
+    lead.querySelector("b").textContent = u.email || u.displayName || "Google";
+    lead.querySelector("button").addEventListener("click", () => history.signOut());
+  } else lead.textContent = st === "loading" ? "" : "Rouvrez une carte pour la modifier ou la télécharger à nouveau.";
+  const n = u ? history.localCount() : 0, imp = $("import-local");
+  imp.hidden = !n;
+  if (n) imp.querySelector("p").textContent = n > 1 ? `${n} cartes sont gardées seulement dans ce navigateur.` : "Une carte est gardée seulement dans ce navigateur.";
+  imp.querySelector("button").textContent = n > 1 ? "Les ajouter à mon compte" : "L'ajouter à mon compte";
+  if (st === "loading") { box.innerHTML = `<p class="muted">Chargement…</p>`; return; }
+  let items;
+  try { items = await history.list(); }
+  catch (e) { if (run === cardsRun) box.innerHTML = `<p class="muted">Vos cartes n'ont pas pu être chargées : ${esc(e.message)}</p>`; return; }
+  if (run !== cardsRun) return;   // compte changé entre-temps
+  if (!items.length) {
+    box.innerHTML = `<p class="muted">${u ? "Aucune carte dans votre compte pour l'instant." : "Aucune carte dans ce navigateur pour l'instant."} Dans l'éditeur, touchez « Enregistrer » : elle apparaîtra ici.</p><p><a class="pill primary small" href="#infos">Créer mon affiche</a></p>`;
+    return;
+  }
+  box.innerHTML = u ? "" : `<p class="muted small">Gardées dans ce navigateur seulement.</p>`;
   for (const e of items) {
-    const d = document.createElement("div"); d.className = "item";
-    const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
-    d.innerHTML = `<div class="meta"><b></b><br><span></span></div><div class="actions"><button type="button" class="pill ghost-b small open">Rouvrir</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
-    d.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ");
-    d.querySelector("span").textContent = e.output === "brouillon"
-      ? `${when} · ${e.fileName || "Copie enregistrée"}`
-      : `${when} · ${e.format} · ${String(e.output).toUpperCase()} ${e.dpi} dpi`;
-    d.querySelector(".open").addEventListener("click", async () => {
-      if (!confirm("Remplacer l'affiche en cours par celle-ci ?")) return;
-      await applyProject(history.projectOf(e)); fillEditor(); selectTab("etapes"); renderPreview();
+    let p = {}; try { p = history.projectOf(e); } catch { /* entrée abîmée : on peut encore la supprimer */ }
+    const d = document.createElement("article"); d.className = "saved-card";
+    d.innerHTML = `<div class="meta"><h2></h2><p class="what"></p><p class="muted small when"></p></div><div class="actions"><button type="button" class="pill primary small open">Ouvrir</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
+    const title = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    d.querySelector("h2").textContent = title;
+    d.querySelector(".what").textContent = [e.dates, STYLES[styleOf(p.style)].label, e.format].filter(Boolean).join(" · ");
+    const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+    d.querySelector(".when").textContent = isCard(e) ? `${e.fileName || "Enregistrée"} le ${when}` : `Téléchargée en ${String(e.output).toUpperCase()} le ${when}`;
+    const open = d.querySelector(".open"), del = d.querySelector(".del");
+    open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
+    open.addEventListener("click", async () => {
+      const unsaved = state.route && kept?.json !== JSON.stringify(projectCopy());
+      if (unsaved && !confirm("Votre affiche en cours n'est pas enregistrée. La remplacer par celle-ci ?")) return;
+      open.disabled = true; open.textContent = "Ouverture…";
+      try { await applyProject(history.projectOf(e)); setKept(isCard(e) ? e.id : null); go("editeur"); }
+      catch (err) { alert("Cette carte n'a pas pu être ouverte : " + err.message); }
+      finally { open.disabled = false; open.textContent = "Ouvrir"; }
     });
-    d.querySelector(".del").addEventListener("click", async () => { if (confirm("Supprimer cette entrée de l'historique ?")) { await history.remove(e.id); renderHistory(); } });
+    del.addEventListener("click", async () => {
+      if (!confirm(`Supprimer définitivement « ${title} » ?`)) return;
+      del.disabled = true;
+      try { await history.remove(e.id); if (kept?.id === e.id) setKept(null); renderCards(); }
+      catch (err) { del.disabled = false; alert("Suppression impossible : " + err.message); }
+    });
     box.appendChild(d);
   }
+}
+
+async function keepCard() {
+  const btn = $("btn-keep"), info = $("preview-info");
+  if (!state.route) return;
+  btn.disabled = true; btn.textContent = "Enregistrement…";
+  try {
+    const mine = kept && kept.uid === ownerId() ? kept.id : null;
+    setKept(await keepCopy("Enregistrée", mine));
+    btn.textContent = "Enregistrée ✓";
+    info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
+      + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
+  } catch (e) { btn.textContent = "Enregistrer"; info.textContent = "Carte non enregistrée : " + e.message; }
+  finally { btn.disabled = false; setTimeout(() => { if (!btn.disabled) btn.textContent = "Enregistrer"; }, 2500); }
+}
+function onKeep() {
+  if (history.currentUser() || history.authStatus() !== "ready") return keepCard();
+  $("ask-signin").hidden = false; $("ask-signin").querySelector(".google").focus();
+}
+function closeAsk() { if ($("ask-signin").hidden) return; $("ask-signin").hidden = true; $("btn-keep").focus(); }
+async function onSignIn(btn) {
+  const box = btn.closest(".signin"), msg = box.querySelector("[data-signin-msg]");
+  msg.textContent = ""; btn.disabled = true;
+  try {
+    if (!await history.signIn()) return;
+    if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
+  } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
+  finally { btn.disabled = false; }
 }
 
 // ================================================================== branchements
@@ -1413,7 +1491,17 @@ function setup() {
   $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   $("btn-goto-format").addEventListener("click", () => selectTab("format"));
-  $("btn-history").addEventListener("click", () => selectTab("historique"));
+  $("btn-keep").addEventListener("click", onKeep);
+  for (const b of document.querySelectorAll("[data-signin]")) b.addEventListener("click", () => onSignIn(b));
+  $("ask-local").addEventListener("click", () => { closeAsk(); keepCard(); });
+  $("ask-cancel").addEventListener("click", closeAsk);
+  $("ask-signin").addEventListener("click", e => { if (e.target.id === "ask-signin") closeAsk(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeAsk(); });
+  $("import-local").querySelector("button").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Ajout en cours…";
+    try { await history.importLocal(); } catch (err) { alert("Certaines cartes n'ont pas pu être ajoutées : " + err.message); }
+    finally { b.disabled = false; renderCards(); }
+  });
   $("btn-stage-add").addEventListener("click", () => { state.stages.push(newStage()); openStage = state.stages.length - 1; renderStages(); });
   $("btn-resplit").addEventListener("click", resplit);
   $("btn-stage-paste").addEventListener("click", () => { $("paste-box").hidden = !$("paste-box").hidden; });
@@ -1467,10 +1555,16 @@ setup();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { if (!$("editeur").hidden && !document.querySelector('[data-pane="historique"]').hidden) { renderAccount(); renderHistory(); } });
+  history.onChange(() => { renderAccounts(); if (!$("mes-cartes").hidden) renderCards(); });
+  renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;
   try { p = JSON.parse(localStorage.getItem(STORE)); } catch { p = null; }
-  if (p && p.route) { try { await applyProject(p); } catch { state = blank(); } }
+  let k = null;
+  try { k = JSON.parse(localStorage.getItem(KEEP)); } catch { k = null; }
+  if (p && p.route) {
+    try { await applyProject(p); if (k?.id) { setKept(k.id); kept.uid = k.uid; kept.json = ""; localStorage.setItem(KEEP, JSON.stringify(k)); } }
+    catch { state = blank(); }
+  }
   route();
 })();

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=27">
+<link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body>
 
@@ -17,7 +17,7 @@
 <section class="screen" id="accueil">
   <nav class="bar">
     <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
-    <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a></div>
+    <div class="bar-links"><a href="#comment">Comment ça marche</a><a href="#exemples">Exemples</a><div class="acct"></div></div>
   </nav>
   <header class="hero">
     <p class="eyebrow">Pour les marcheurs au long cours</p>
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=27" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=27" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=27" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=28" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=28" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=28" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
     <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
@@ -45,14 +45,14 @@
     <div class="card"><span class="num">2</span><h2>Une première version</h2><p>Le chemin, les étapes jour par jour, les villages d'arrivée, le dénivelé : tout est proposé.</p></div>
     <div class="card"><span class="num">3</span><h2>Vos retouches</h2><p>Changez une étape, un nom, une couleur. Téléchargez en JPG ou PDF, de la carte postale au 50 × 70.</p></div>
   </div>
-  <p class="foot">Gratuit, sans inscription. Connexion Google facultative pour retrouver votre historique.</p>
+  <p class="foot">Gratuit en version Beta. Imaginé en France with Love &lt;3</p>
 </section>
 
 <!-- =============================================================== EXEMPLES -->
 <section class="screen grey" id="exemples" hidden>
   <nav class="bar">
     <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
-    <a class="muted" href="#infos">Créer mon affiche ›</a>
+    <div class="bar-links"><a class="muted wide" href="#infos">Créer mon affiche ›</a><div class="acct"></div></div>
   </nav>
   <header class="hero compact">
     <h1>Cinq chemins, huit styles.</h1>
@@ -63,11 +63,34 @@
   <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.</p>
 </section>
 
+<!-- =============================================================== MES CARTES -->
+<section class="screen grey" id="mes-cartes" hidden>
+  <nav class="bar">
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
+    <div class="bar-links"><a class="muted wide" href="#infos">Créer mon affiche ›</a><div class="acct"></div></div>
+  </nav>
+  <header class="hero compact">
+    <h1>Mes cartes</h1>
+    <p class="lead" id="cards-lead"></p>
+  </header>
+  <div class="cards">
+    <div class="sheet signin" id="signin" hidden>
+      <h2>Enregistrez vos cartes dans votre compte</h2>
+      <p>Connectez-vous avec Google (Gmail) pour les retrouver sur votre téléphone comme sur votre ordinateur. Les autres personnes qui utilisent le site ne les voient pas.</p>
+      <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
+      <p class="status err" data-signin-msg role="alert"></p>
+      <p class="muted small">Google nous transmet votre nom, votre adresse e-mail et votre photo de profil. Vos cartes contiennent les réglages de l'affiche : lieux, dates, noms des marcheurs. Vos photos restent sur votre appareil.</p>
+    </div>
+    <div class="sheet import" id="import-local" hidden><p></p><button type="button" class="pill primary small">Les ajouter à mon compte</button></div>
+    <div class="sheet" id="cards-list" aria-live="polite"></div>
+  </div>
+</section>
+
 <!-- =============================================================== 2. LES QUATRE INFOS -->
 <section class="screen grey" id="infos" hidden>
   <nav class="bar">
     <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
-    <span class="muted">Étape 1 sur 2</span>
+    <div class="bar-links"><span class="muted wide">Étape 1 sur 2</span><div class="acct"></div></div>
   </nav>
   <header class="hero compact">
     <h1>Racontez-nous votre marche.</h1>
@@ -139,6 +162,17 @@
   </div>
 </div>
 
+<div class="wall" id="ask-signin" hidden role="dialog" aria-modal="true" aria-labelledby="ask-title">
+  <div class="wall-inner signin">
+    <h2 id="ask-title">Où enregistrer cette carte&nbsp;?</h2>
+    <p>Dans votre compte Google, vous la retrouverez sur tous vos appareils. Dans ce navigateur, elle ne sera visible qu'ici.</p>
+    <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
+    <p class="status err" data-signin-msg role="alert"></p>
+    <button type="button" class="pill ghost-b small" id="ask-local">Garder seulement dans ce navigateur</button>
+    <button type="button" class="pill ghost small" id="ask-cancel">Annuler</button>
+  </div>
+</div>
+
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
@@ -147,11 +181,12 @@
       <span class="muted" id="ed-summary"></span>
     </div>
     <div class="ed-right">
-      <span class="saved" id="ed-saved">● Enregistré</span>
+      <span class="saved" id="ed-saved" title="Votre travail en cours est gardé dans ce navigateur">● Brouillon à jour</span>
       <button type="button" class="icon-b" id="btn-undo" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
       <button type="button" class="icon-b" id="btn-redo" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
       <button type="button" class="pill ghost small" id="btn-dup">Dupliquer</button>
-      <button type="button" class="pill ghost small" id="btn-history">Historique</button>
+      <a class="pill ghost small" id="btn-history" href="#mes-cartes">Mes cartes</a>
+      <button type="button" class="pill ghost-b small" id="btn-keep">Enregistrer</button>
       <span class="ed-cta" id="ed-cta">
         <button type="button" class="pill ink small" id="btn-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
         <button type="button" class="pill primary small" id="btn-goto-format"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Télécharger</button>
@@ -235,7 +270,7 @@
       <div class="pane" data-pane="photo" hidden>
         <p class="muted small" id="style-photo-note" hidden>Le style choisi n'affiche pas la photo. Elle apparaît dans les styles « Carte », « La ligne de crête » et « Minimaliste ».</p>
         <p class="strong">Photo <small class="muted">(facultative)</small></p>
-        <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas envoyée dans l'historique en ligne.</p>
+        <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas enregistrée dans votre compte.</p>
         <label class="pill ghost-b small file-btn">Choisir une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
         <div id="photo-opts" hidden>
           <div class="seg small" role="radiogroup" id="photo-style">
@@ -297,16 +332,10 @@
         <div id="quality" class="quality" aria-live="polite"></div>
         <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
         <p class="status" id="export-status"></p>
-        <button type="button" class="pill ghost-b small" id="btn-save">Enregistrer le projet (.json)</button>
+        <button type="button" class="pill ghost-b small" id="btn-save">Télécharger le projet (.json)</button>
         <div class="print-tips" id="print-tips"></div>
       </div>
 
-      <div class="pane" data-pane="historique" hidden>
-        <p class="strong">Historique</p>
-        <p class="muted small">Les réglages de chaque affiche téléchargée (pas les images) : rouvrez-en une pour la modifier ou la recréer.</p>
-        <div id="account"></div>
-        <div id="history"></div>
-      </div>
     </aside>
   </div>
 </section>
@@ -315,22 +344,22 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=27",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=27",
-  "./js/generate.js": "./js/generate.js?v=27",
-  "./js/gpx.js": "./js/gpx.js?v=27",
-  "./js/history.js": "./js/history.js?v=27",
-  "./js/model.js": "./js/model.js?v=27",
-  "./js/pictos.js": "./js/pictos.js?v=27",
-  "./js/poster.js": "./js/poster.js?v=27",
-  "./js/print.js": "./js/print.js?v=27",
-  "./js/relief.js": "./js/relief.js?v=27",
-  "./js/sources.js": "./js/sources.js?v=27",
-  "./js/styles.js": "./js/styles.js?v=27",
-  "./js/voies.js": "./js/voies.js?v=27"
+  "./js/config.js": "./js/config.js?v=28",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=28",
+  "./js/generate.js": "./js/generate.js?v=28",
+  "./js/gpx.js": "./js/gpx.js?v=28",
+  "./js/history.js": "./js/history.js?v=28",
+  "./js/model.js": "./js/model.js?v=28",
+  "./js/pictos.js": "./js/pictos.js?v=28",
+  "./js/poster.js": "./js/poster.js?v=28",
+  "./js/print.js": "./js/print.js?v=28",
+  "./js/relief.js": "./js/relief.js?v=28",
+  "./js/sources.js": "./js/sources.js?v=28",
+  "./js/styles.js": "./js/styles.js?v=28",
+  "./js/voies.js": "./js/voies.js?v=28"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=27"></script>
+<script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>
