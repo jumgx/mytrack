@@ -12,7 +12,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX.
 3. **Première version** : « Générer » télécharge le tracé, puis les villages le long du chemin (les altitudes arrivent ensuite et complètent le profil et le dénivelé), et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
 4. **Affiner** dans l'éditeur :
-   - **Étapes** : renommer un village, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette (styles Carte, La frontière et Minimaliste), changer le lieu ou la date de départ (jour 0), ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
+   - **Étapes** : choisir un village de la liste ou taper un autre lieu (station, refuge, col, hébergement…) parmi ceux trouvés dans OpenStreetMap le long du chemin, garder un nom non vérifié si le lieu est introuvable, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette (styles Carte, La frontière et Minimaliste), changer le lieu ou la date de départ (jour 0), ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
    - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs sont juste au-dessus de l'aperçu (pour la frontière, deux couleurs au choix) ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
@@ -31,7 +31,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Départements traversés | Overpass (limites administratives OpenStreetMap) | ODbL |
 | Position des villes | [Nominatim](https://nominatim.org) (OpenStreetMap) | 1 requête par seconde au plus |
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
-| Villages et hébergements le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
+| Villages, hébergements, stations, cols et autres lieux nommés le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
 | Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 

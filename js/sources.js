@@ -273,15 +273,20 @@ async function overpassFetch(q) {
   throw new Error(`Service de cartes OpenStreetMap indisponible (${last})`);
 }
 
-export async function placesAlong(points) {
-  // Requête par petites boîtes le long du tracé : bien plus rapide qu'un « around » sur une longue polyligne.
-  // Le tri fin (distance au tracé) est fait ensuite dans le navigateur.
+// Petites boîtes le long du tracé : bien plus rapide qu'un « around » sur une longue polyligne.
+// Le tri fin (distance au tracé) est fait ensuite dans le navigateur.
+function boxesAlong(points) {
   const pad = 0.02, boxes = [];
   for (let i = 0; i < points.length; i += 12) {
     const chunk = points.slice(i, i + 13);
     const la = chunk.map(p => p[0]), lo = chunk.map(p => p[1]);
     boxes.push([Math.min(...la) - pad, Math.min(...lo) - pad, Math.max(...la) + pad, Math.max(...lo) + pad].map(v => v.toFixed(3)).join(","));
   }
+  return boxes;
+}
+
+export async function placesAlong(points) {
+  const boxes = boxesAlong(points);
   const q = `[out:json][timeout:60];
 (${boxes.map(b => `node["place"~"^(city|town|village|hamlet)$"]["name"](${b});`).join("")})->.p;
 .p out;
@@ -296,6 +301,31 @@ out center;`;
     else lodging.push([lat, lon]);
   }
   return { places, lodging };
+}
+
+// Tous les lieux nommés où l'on peut s'arrêter (saisie d'une étape hors de la liste des villages) :
+// hébergements, stations de ski, cols, abris, gares, lieux-dits… avec leur nature en clair.
+const SPOTS = [
+  ['node["place"~"^(city|town|village|hamlet|isolated_dwelling|locality|farm)$"]', t => t.place && ({ city: "ville", town: "ville", village: "village", hamlet: "hameau" }[t.place] || "lieu-dit")],
+  ['nwr["tourism"~"^(hotel|guest_house|hostel|alpine_hut|chalet|camp_site|wilderness_hut|apartment|motel)$"]', t => ({ hotel: "hôtel", motel: "hôtel", guest_house: "gîte ou chambre d'hôtes", hostel: "gîte d'étape", alpine_hut: "refuge", wilderness_hut: "cabane", chalet: "gîte", apartment: "gîte", camp_site: "camping" })[t.tourism]],
+  ['nwr["landuse"="winter_sports"]', t => t.landuse === "winter_sports" && "station de ski"],
+  ['node["natural"~"^(saddle|peak)$"]', t => ({ saddle: "col", peak: "sommet" })[t.natural]],
+  ['node["mountain_pass"="yes"]', t => t.mountain_pass === "yes" && "col"],
+  ['nwr["amenity"~"^(shelter|monastery)$"]', t => ({ shelter: "abri", monastery: "monastère" })[t.amenity]],
+  ['nwr["railway"~"^(station|halt)$"]', t => /^(station|halt)$/.test(t.railway || "") && "gare"],
+  ['node["tourism"="information"]["information"!~"^(board|map|route_marker)$"]', t => t.tourism === "information" && "point repère"],
+];
+export async function spotsAlong(points) {
+  const boxes = boxesAlong(points);
+  const j = await overpass(`[out:json][timeout:60];(${SPOTS.map(([f]) => boxes.map(b => `${f}["name"](${b});`).join("")).join("")});out center;`);
+  const out = [];
+  for (const e of j.elements || []) {
+    const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags || {};
+    const rank = SPOTS.findIndex(([, kind]) => kind(t));
+    if (lat == null || !t.name || rank < 0) continue;
+    out.push({ name: t.name.replace(/\s+/g, " ").trim(), kind: SPOTS[rank][1](t), rank, type: t.place || "", pop: +t.population || 0, wd: t.wikidata ? 1 : 0, lat, lon });
+  }
+  return out;
 }
 
 // --------------------------------------------------------------- régions traversées

@@ -316,7 +316,8 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 /* jour 0 : la ville de départ en tête de la liste des étapes */
 .stage-row.start{background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}.stage-row.start[aria-expanded=true]{border-color:var(--blue)}
 .stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
-.stage-edit .e-other{margin:-4px 0 4px;font-size:14px}.stage-edit .e-other summary{cursor:pointer;color:var(--trail-text)}
+.stage-edit .e-other{position:relative}.stage-edit .e-other .sugg{top:100%;margin-top:-6px}
+.stage-edit .e-other .act{border-top:1px solid var(--line2);border-radius:0 0 10px 10px}.stage-edit .e-other .act b{font-weight:500;font-size:14px;color:var(--trail-text)}
 /* éditeur : Partager et Télécharger mis en avant, à droite (Julie, 21/12) ; sur téléphone, 1re ligne */
 .pill.ink{background:var(--ink);color:#fff}.pill.ink:hover{background:var(--trail-btn)}
 .ed-cta{display:inline-flex;gap:8px}
