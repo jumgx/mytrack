@@ -173,6 +173,13 @@ export function buildModel(state) {
   if (stops[0] && stops[0].km < 1 && stops.length > 1)
     warnings.push(`L'étape 1 « ${stops[0].name} » est au point de départ (0 km). Une étape, c'est le lieu où l'on arrive le soir : supprimez-la si c'est le départ.`);
 
+  // étiquette du départ ; sur une boucle, départ et arrivée partagent le même nom sur la carte, donc le même réglage
+  const mark = { side: state.start?.side || "auto", dy: +state.start?.dy || 0, onMap: state.start?.onMap !== false }, end = stops.at(-1);
+  if (end && end.km > 5 && distKm(track[0], [end.lat, end.lon]) < 2) {
+    if (end.side === "auto") end.side = mark.side; else if (mark.side === "auto") mark.side = end.side;
+    if (!end.dy) end.dy = mark.dy; else if (!mark.dy) mark.dy = end.dy;
+  }
+
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
   if (!prof.length) warnings.push(NO_ELEVATION);
@@ -206,7 +213,7 @@ export function buildModel(state) {
   return {
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops,
-    start: { name: startName, label: startLabel, coords },
+    start: { name: startName, label: startLabel, coords, ...mark },
     regions: (state.regions || []).map(r => r.names?.[state.lang || "fr"] ? { ...r, t: r.names[state.lang || "fr"] } : r),
     quote: state.quote || {},
     title: state.title ?? DEFAULTS.title,

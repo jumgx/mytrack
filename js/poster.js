@@ -280,27 +280,29 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.textAlign = "left";
 
   // départ : épingle + libellés
-  {
+  if (P.length) {
     const [x, y] = P[0];
     const pin = new Path2D(`M${x} ${y} C${x - 3} ${y - 7} ${x - 11} ${y - 14} ${x - 11} ${y - 22} A11 11 0 1 1 ${x + 11} ${y - 22} C${x + 11} ${y - 14} ${x + 3} ${y - 7} ${x} ${y} Z`);
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.stroke(pin);
     ctx.fillStyle = accent; ctx.fill(pin);
     ctx.beginPath(); ctx.arc(x, y - 22, 4.2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
     const st = free.start;
-    const lx = st.lx, ly = st.ly, align = st.dir > 0 ? "left" : "right";
-    if (st.leader) {
-      ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x + st.dir * 6, y - 4); ctx.lineTo(lx - st.dir * 4, ly - 4); ctx.stroke();
-    }
-    if (model.start.label) {
-      ctx.font = font(600, 11.5, FONTS.body);
-      haloText(ctx, model.start.label.toUpperCase(), lx, ly - 30, { halo: 3.5, color: accentDark, spacing: 11.5 * 0.08, align });
-    }
-    ctx.font = font(600, 19, FONTS.title);
-    haloText(ctx, model.start.name, lx, ly - 10, { halo: 4, align });
-    if (model.start.coords) {
-      ctx.font = font(500, 11.5, FONTS.body);
-      haloText(ctx, model.start.coords.toUpperCase(), lx, ly + 6, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align });
+    if (st) {
+      const lx = st.lx, ly = st.ly, align = st.dir > 0 ? "left" : "right";
+      if (st.leader) {
+        ctx.strokeStyle = "#444"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x + st.dir * 6, y - 4); ctx.lineTo(lx - st.dir * 4, ly - 4); ctx.stroke();
+      }
+      if (model.start.label) {
+        ctx.font = font(600, 11.5, FONTS.body);
+        haloText(ctx, model.start.label.toUpperCase(), lx, ly - 30, { halo: 3.5, color: accentDark, spacing: 11.5 * 0.08, align });
+      }
+      ctx.font = font(600, 19, FONTS.title);
+      haloText(ctx, model.start.name, lx, ly - 10, { halo: 4, align });
+      if (model.start.coords) {
+        ctx.font = font(500, 11.5, FONTS.body);
+        haloText(ctx, model.start.coords.toUpperCase(), lx, ly + 6, { halo: 3.5, color: "#333", spacing: 11.5 * 0.06, align });
+      }
     }
   }
   // photo facultative (Polaroid ou médaillon rond), dans un coin libre de la carte
@@ -418,6 +420,9 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
   if (P.length) {
     const [x, y] = P[0];
     taken.push([x - 13, y - 36, x + 13, y + 2]);   // épingle
+  }
+  if (P.length && model.start.onMap !== false) {
+    const [x, y] = P[0];
     const ws = [];
     ctx.save();
     ctx.font = font(600, 19, FONTS.title); ws.push(ctx.measureText(model.start.name).width);
@@ -427,10 +432,11 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
     if (model.start.coords) ws.push(spacedWidth(ctx, model.start.coords.toUpperCase(), 11.5 * 0.06));
     ctx.restore();
     const W = Math.max(...ws), top = model.start.label ? 43 : 26, bottom = model.start.coords ? 12 : 0;
-    const prefer = x + 19 + W < L.map.w - 10 ? 1 : -1;
+    const forced = model.start.side === "L" ? -1 : model.start.side === "R" ? 1 : 0;   // côté choisi dans Étapes
+    const prefer = forced || (x + 19 + W < L.map.w - 10 ? 1 : -1);
     let best = null;
-    for (const dir of [prefer, -prefer]) for (const dx of [19, 40, 70]) for (const dy of [0, -24, 24, -48, 48, -72, 72, -100, 100, -130, 130]) {
-      const lx = x + dir * dx, ly = y + dy;
+    for (const dir of forced ? [forced] : [prefer, -prefer]) for (const dx of [19, 40, 70]) for (const dy of model.start.dy ? [model.start.dy] : [0, -24, 24, -48, 48, -72, 72, -100, 100, -130, 130]) {
+      const lx = x + dir * dx, ly = model.start.dy ? Math.max(top + 6, y + dy) : y + dy;   // un décalage choisi ne sort pas de la feuille
       const box = dir > 0 ? [lx - 4, ly - top, lx + W + 4, ly + bottom + 3] : [lx - W - 4, ly - top, lx + 4, ly + bottom + 3];
       let cost = Math.abs(dy) / 24 + (dx - 19) / 25 + (dir === prefer ? 0 : 0.6);
       if (edge(box)) cost += 1000;
@@ -440,7 +446,7 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
     }
     start = best;
     taken.push(best.box);
-    if (best.cost >= 300) ISSUES.push("Le nom du départ touche le tracé ou un autre nom : essayez un autre zoom de carte.");
+    if (best.cost >= 300) ISSUES.push("Le nom du départ touche le tracé ou un autre nom : choisissez un côté ou un décalage dans Étapes (jour 0), ou un autre zoom de carte.");
   }
   const dys = [0, -16, 16, -32, 32, -48, 48, -64, 64, -84, 84];
   const dxs = [L.marker.labelDx, L.marker.labelDx + 30, L.marker.labelDx + 70];
@@ -448,7 +454,7 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
   for (const s of stops) {
     // étape posée sur le départ (boucle, ou étape 1 = ville de départ) : le nom est déjà écrit au départ
     if (s.onMap === false) { s._label = null; continue; }
-    if (P.length && Math.hypot(s.x - P[0][0], s.y - P[0][1]) < 2 * L.marker.r && (s.km < 1 || norm(s.name) === norm(model.start.name))) { s._label = null; continue; }
+    if (start && Math.hypot(s.x - P[0][0], s.y - P[0][1]) < 2 * L.marker.r && (s.km < 1 || norm(s.name) === norm(model.start.name))) { s._label = null; continue; }
     const w = ctx.measureText(s.name).width;
     const dirs = s.side === "L" ? [-1] : s.side === "R" ? [1] : (s.x > L.map.w / 2 ? [1, -1] : [-1, 1]);
     const dyList = s.dy ? [s.dy] : dys;
