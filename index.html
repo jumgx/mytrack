@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=25">
+<link rel="stylesheet" href="css/app.css?v=26">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#exemples" aria-label="Voir les exemples d'affiches">
-    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=25" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
-    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=25" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
-    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=25" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
+    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=26" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
+    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=26" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
+    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=26" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
   </a>
   <div class="steps" id="comment">
     <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
@@ -178,6 +178,7 @@
       </div>
 
       <div class="pane" data-pane="textes" hidden>
+        <p class="muted small not-carte" hidden>Le style choisi affiche le titre, les marcheurs, les dates et les étapes. Le sous-titre, la mention au départ, les coordonnées, la citation et le pictogramme n'apparaissent que dans le style « Carte ».</p>
         <label class="field">Langue de l'affiche<select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></select></label>
         <label class="field">Titre <small>(« ® » se met en exposant)</small><input id="title"></label>
         <label class="field">Sous-titre <small>(facultatif ; touchez le champ pour partir de la proposition)</small><input id="subtitle"></label>
@@ -195,6 +196,7 @@
       </div>
 
       <div class="pane" data-pane="photo" hidden>
+        <p class="muted small" id="style-photo-note" hidden>Le style choisi n'affiche pas la photo. Elle apparaît dans les styles « Carte », « La ligne de crête » et « Minimaliste ».</p>
         <p class="strong">Photo <small class="muted">(facultative)</small></p>
         <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas envoyée dans l'historique en ligne.</p>
         <label class="pill ghost-b small file-btn">Choisir une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
@@ -215,9 +217,17 @@
       </div>
 
       <div class="pane" data-pane="style" hidden>
-        <p class="label-s">Couleur du tracé</p>
-        <div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
+        <p class="label-s">Style de l'affiche</p>
+        <div class="styles" id="styles" role="radiogroup" aria-label="Style de l'affiche"></div>
+        <p class="muted small" id="style-desc" aria-live="polite"></p>
+        <div id="style-colors-box" hidden>
+          <p class="label-s">Couleurs <small id="style-color-name" aria-live="polite"></small></p>
+          <div class="swatches" id="style-colors" role="radiogroup" aria-label="Couleurs du style"></div>
+        </div>
+        <p class="label-s only-carte">Couleur du tracé</p>
+        <div class="swatches only-carte" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
         <label class="check"><input type="checkbox" id="mono"> Affiche en noir et blanc (carte, tracé et photo)</label>
+        <div class="only-carte">
         <label class="field">Zoom de la carte <output id="zoom-out">100 %</output><input type="range" id="map-zoom" min="50" max="200" value="100"></label>
         <div class="two">
           <label class="field">Décalage horizontal<input type="range" id="map-dx" min="-300" max="300" value="0"></label>
@@ -228,6 +238,7 @@
         <div id="regions"></div>
         <button type="button" class="pill ghost-b small" id="btn-region-add">+ Ajouter un nom</button>
         <button type="button" class="pill ghost-b small" id="btn-region-auto">Retrouver les régions naturelles</button>
+        </div>
         <p class="label-s">Chiffres <small>(vide = calculé)</small></p>
         <div class="two">
           <label class="field">Distance<input id="ov-distance"></label>
@@ -276,20 +287,22 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=25",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=25",
-  "./js/generate.js": "./js/generate.js?v=25",
-  "./js/gpx.js": "./js/gpx.js?v=25",
-  "./js/history.js": "./js/history.js?v=25",
-  "./js/model.js": "./js/model.js?v=25",
-  "./js/pictos.js": "./js/pictos.js?v=25",
-  "./js/poster.js": "./js/poster.js?v=25",
-  "./js/print.js": "./js/print.js?v=25",
-  "./js/sources.js": "./js/sources.js?v=25",
-  "./js/voies.js": "./js/voies.js?v=25"
+  "./js/config.js": "./js/config.js?v=26",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=26",
+  "./js/generate.js": "./js/generate.js?v=26",
+  "./js/gpx.js": "./js/gpx.js?v=26",
+  "./js/history.js": "./js/history.js?v=26",
+  "./js/model.js": "./js/model.js?v=26",
+  "./js/pictos.js": "./js/pictos.js?v=26",
+  "./js/poster.js": "./js/poster.js?v=26",
+  "./js/print.js": "./js/print.js?v=26",
+  "./js/relief.js": "./js/relief.js?v=26",
+  "./js/sources.js": "./js/sources.js?v=26",
+  "./js/styles.js": "./js/styles.js?v=26",
+  "./js/voies.js": "./js/voies.js?v=26"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=25"></script>
+<script type="module" src="js/app.js?v=26"></script>
 </body>
 </html>

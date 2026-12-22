@@ -1,6 +1,6 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, styleOf, styleColor } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
@@ -26,6 +26,7 @@ const blank = () => ({
   title: "", subtitle: "", participants: "", datesText: "",
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
+  style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
   format: "A3", output: "jpg", dpi: 300, bleed: false, sheet: false, lang: "fr",
@@ -423,7 +424,7 @@ function fillEditor() {
   $("start-coords").checked = state.start.showCoords !== false;
   $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
-  renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
+  renderStyles(); renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
   updateSummary();
 }
 // En-tête de l'éditeur : chemin (avec son numéro de GR), date, nombre de jours, comme sur l'affiche
@@ -443,6 +444,47 @@ function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
   for (const p of document.querySelectorAll(".pane")) p.hidden = p.dataset.pane !== t;
   if (t === "historique") { renderAccount(); renderHistory(); }
+}
+// Style de l'affiche : vignettes, couleurs proposées, et réglages propres au style « Carte »
+function renderStyles() {
+  const cur = styleOf(state.style), s = STYLES[cur], box = $("styles");
+  box.innerHTML = "";
+  for (const [k, v] of Object.entries(STYLES)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "style-card"; b.title = v.desc;
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", k === cur);
+    b.innerHTML = `<img src="assets/styles/${k}.jpg?v=26" alt="" width="180" height="254" loading="lazy"><span>${esc(v.label)}</span>`;
+    b.addEventListener("click", () => { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); $("styles").querySelector("[aria-checked=true]")?.focus(); });
+    box.appendChild(b);
+  }
+  $("style-desc").textContent = s.desc;
+  for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
+  for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
+  $("style-photo-note").hidden = !!s.photo;
+  $("style-colors-box").hidden = !s.colors;
+  if (!s.colors) return;
+  const colors = $("style-colors"), val = styleColor(cur, state.styleColors?.[cur]);
+  const choose = v => { state.styleColors = { ...state.styleColors, [cur]: v }; changed(); };
+  colors.innerHTML = ""; colors.classList.toggle("off", !!state.mono);
+  for (const [k, p] of Object.entries(s.colors)) {
+    const b = document.createElement("button"), n = p.c.length;
+    b.type = "button"; b.className = "swatch"; b.title = p.label; b.setAttribute("aria-label", p.label);
+    b.style.background = n > 1 ? `linear-gradient(135deg, ${p.c.map((c, i) => `${c} ${i / n * 100}% ${(i + 1) / n * 100}%`).join(", ")})` : p.c[0];
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", val === k);
+    b.addEventListener("click", () => { choose(k); renderStyles(); });
+    colors.appendChild(b);
+  }
+  const free = val.startsWith("#") && !s.colors[val];
+  if (s.free) {
+    const c = document.createElement("label"); c.className = "swatch custom"; c.title = `Autre couleur (${s.free})…`;
+    c.setAttribute("role", "radio"); c.setAttribute("aria-checked", free);
+    if (free) c.style.background = val;
+    c.innerHTML = `<input type="color" aria-label="Autre couleur (${esc(s.free)})" value="${free ? val : "#2a9d55"}">`;
+    const inp = c.querySelector("input");
+    inp.addEventListener("input", () => { c.style.background = inp.value; [...colors.children].forEach(x => x.setAttribute("aria-checked", x === c)); $("style-color-name").textContent = "Couleur personnalisée"; choose(inp.value); });
+    colors.appendChild(c);
+  }
+  $("style-color-name").textContent = free ? "Couleur personnalisée" : s.colors[val].label;
 }
 function renderSwatches() {
   $("swatches").innerHTML = "";
@@ -546,9 +588,9 @@ function renderStages() {
     list.appendChild(line);
     if (openStage === i) list.appendChild(stageEditor(s, i, st));
   });
-  const n = state.stages.length;
+  const n = state.stages.length, max = maxNamed(state.format, styleOf(state.style), n);
   $("stages-intro").textContent = n ? `${n} étapes${state.places ? ", arrêtées sur des villages (avec hébergement quand c'est possible)" : ""}. Touchez une étape pour la modifier.`
-    + (n > maxNamed(state.format) ? ` Pour rester lisible, seules ${maxNamed(state.format)} étapes sont nommées : la plus grande ville de chaque tronçon (d'après OpenStreetMap) et l'arrivée. Les autres sont un simple point. Cochez « Carte » pour choisir les vôtres.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
+    + (n > max ? ` Pour rester lisible, seules ${max} étapes sont nommées : la plus grande ville de chaque tronçon (d'après OpenStreetMap) et l'arrivée. Les autres sont un simple point. Cochez « Carte » pour choisir les vôtres.` : " Décochez « Carte » pour n'en faire qu'un point sur la carte.")
     : "Ajoutez la ville d'arrivée de chaque jour.";
 }
 let stageMsg = { i: -1, t: "" };
@@ -1005,7 +1047,8 @@ function qualityIssues(info) {
   const out = [...(info?.issues || [])];
   if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
   if (state.photo.on && !photoImg) out.push("La photo n'est plus dans ce navigateur : choisissez-la à nouveau ou retirez-la.");
-  if (state.photo.on && photoImg) {
+  if (state.photo.on && photoImg && !STYLES[styleOf(state.style)].photo) out.push(`Le style « ${STYLES[state.style].label} » n'affiche pas la photo.`);
+  else if (state.photo.on && photoImg) {
     // ppp effectifs = pixels de la photo / largeur imprimée en pouces
     const b = photoBox(state.photo), kmm = pageLayout(state.format, 1).poster.k;   // mm par px de maquette
     const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
@@ -1054,7 +1097,9 @@ async function exportHD() {
     if (state.output === "pdf") {
       st("Création du PDF…");
       const { jsPDF } = window.jspdf;
-      const pdf = posterPdf(jsPDF, jpg, f, { sheet, bleed: state.bleed });
+      // styles à fond coloré : la couleur continue dans les 3 mm autour de la coupe
+      const bled = model.style !== "carte" && (sheet || state.bleed) ? await withBleed(canvas, Math.round(BLEED_MM * page.wPx / f.w)) : null;
+      const pdf = posterPdf(jsPDF, jpg, f, { sheet, bleed: state.bleed, bled });
       pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MY TRACK Editions" });
       file = { blob: pdf.output("blob"), name: name + ".pdf" };
     } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
@@ -1068,6 +1113,16 @@ async function exportHD() {
   } catch (e) { st(e.message, true); }
   finally { btn.disabled = false; }
 }
+// Image agrandie de `n` pixels de chaque côté, en étirant le pixel du bord (fond perdu)
+async function withBleed(src, n) {
+  const w = src.width, h = src.height, c = document.createElement("canvas"); c.width = w + 2 * n; c.height = h + 2 * n;
+  const g = c.getContext("2d"); if (!g) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse.");
+  g.imageSmoothingEnabled = false;
+  for (const [sx, sw, dx, dw] of [[0, 1, 0, n], [0, w, n, w], [w - 1, 1, n + w, n]]) for (const [sy, sh, dy, dh] of [[0, 1, 0, n], [0, h, n, h], [h - 1, 1, n + h, n]]) g.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+  if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
+  return new Uint8Array(await blob.arrayBuffer());
+}
 function setJpegDpi(b, dpi) {
   if (b[2] === 0xFF && b[3] === 0xE0 && b[6] === 0x4A && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46) {
     b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
@@ -1076,7 +1131,7 @@ function setJpegDpi(b, dpi) {
 }
 const slug = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/®/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function fileName(dpi) {
-  return [slug((state.title || "").split(":")[0]) || "affiche", slug(state.participants), state.format, dpi + "dpi"].filter(Boolean).join("-");
+  return [slug((state.title || "").split(":")[0]) || "affiche", slug(state.participants), styleOf(state.style) !== "carte" && slug(STYLES[state.style].label), state.format, dpi + "dpi"].filter(Boolean).join("-");
 }
 function download(blob, name) {
   const a = document.createElement("a");
@@ -1234,7 +1289,7 @@ function setup() {
     renderPrintTips(); changed({ preview: false });
   });
   for (const id of ["custom-w", "custom-h"]) $(id).addEventListener("change", onCustomFormat);
-  $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); changed(); });
+  $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); renderStyles(); changed(); });
   $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   $("btn-goto-format").addEventListener("click", () => selectTab("format"));

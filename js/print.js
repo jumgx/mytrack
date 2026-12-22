@@ -15,16 +15,18 @@ export function sheetFor({ w, h }) {
   return s ? { name: s[0], w: s[1], h: s[2], exact: false } : null;
 }
 
-// jpg : image de l'affiche ; f : format de l'affiche ; sheet : feuille A (ou null)
-export function posterPdf(jsPDF, jpg, f, { sheet = null, bleed = false } = {}) {
-  // Les bords de l'affiche sont blancs : le blanc autour prolonge exactement l'image (fond perdu).
+// jpg : image de l'affiche ; f : format de l'affiche ; sheet : feuille A (ou null) ;
+// bled : image agrandie de BLEED_MM de chaque côté, pour les styles dont la couleur va jusqu'au bord (ou null)
+export function posterPdf(jsPDF, jpg, f, { sheet = null, bleed = false, bled = null } = {}) {
+  // Style « Carte » : les bords sont blancs, le blanc autour prolonge exactement l'image (fond perdu).
   const o = bleed ? BLEED_MM + MARKS_MM : 0;
   const W = sheet ? sheet.w : f.w + 2 * o, H = sheet ? sheet.h : f.h + 2 * o;
   const x0 = (W - f.w) / 2, y0 = (H - f.h) / 2;
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [W, H], compress: true });
   // « taille réelle » proposée par défaut à l'impression (les lecteurs PDF peuvent l'ignorer)
   if (sheet) pdf.viewerPreferences({ PrintScaling: "None" });
-  pdf.addImage(jpg, "JPEG", x0, y0, f.w, f.h, undefined, "NONE");
+  if (bled) pdf.addImage(bled, "JPEG", x0 - BLEED_MM, y0 - BLEED_MM, f.w + 2 * BLEED_MM, f.h + 2 * BLEED_MM, undefined, "NONE");
+  else pdf.addImage(jpg, "JPEG", x0, y0, f.w, f.h, undefined, "NONE");
   if (sheet || bleed) {
     // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
     pdf.setDrawColor(0); pdf.setLineWidth(0.1);

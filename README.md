@@ -14,7 +14,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : renommer un village, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette, ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
-   - **Style** : couleur du tracé (noir par défaut), cadrage, noms de régions, chiffres affichés.
+   - **Style** : le style de l'affiche (carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste) et ses couleurs ; chiffres affichés. Pour le style « Carte » : couleur du tracé (noir par défaut), cadrage, noms de régions.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Historique** : les réglages de chaque affiche téléchargée (pas les images) sont gardés, pour la rouvrir, la modifier ou la recréer. Connecté avec un compte Google, l'historique est personnel et suit la personne sur tous ses appareils (Firebase). Sans connexion, il reste dans le navigateur.
@@ -32,8 +32,11 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
 | Villages et hébergements le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
+| Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 
 Les crédits sont imprimés en bas de chaque affiche.
+
+**Sources du relief (Terrain Tiles, [liste d'origine](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))** : Mapzen ; Europe : *Produced using Copernicus data and information funded by the European Union - EU-DEM layers* ; Autriche : © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich ; Royaume-Uni : © Environment Agency copyright and/or database right 2015 ; Norvège : © Kartverket ; monde : 3DEP, SRTM et GMTED2010, *courtesy of the U.S. Geological Survey*, et ETOPO1, *U.S. National Oceanic and Atmospheric Administration*. D'autres sources s'ajoutent hors d'Europe (voir la liste d'origine).
 
 **À vérifier** : les conditions d'utilisation des fonds de carte Esri pour un usage public et des tirages haute définition n'ont pas encore été confirmées. Les fonds de carte sont réglables dans `js/config.js` (`TILES`) si besoin d'en changer.
 
@@ -41,6 +44,9 @@ Les crédits sont imprimés en bas de chaque affiche.
 
 - `js/config.js` : couleurs, polices, formats de sortie, fonds de carte, positions de chaque bloc de l'affiche.
 - `js/poster.js` : le dessin de l'affiche (le même code sert à l'aperçu et au fichier HD).
+- `js/styles.js` : les sept autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille et va jusqu'au bord.
+- `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
+- `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).

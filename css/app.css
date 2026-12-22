@@ -311,3 +311,11 @@ html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
 /* Badge « Beta » à côté du logo : version pas encore définitive */
 .beta{margin-left:10px;align-self:center;background:#fd7e14;color:var(--ink);font:800 13px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;box-shadow:0 0 0 3px rgba(253,126,20,.25);white-space:nowrap}
 @media (max-width:560px){.beta{margin-left:6px;font-size:11px;padding:5px 8px}}
+
+/* styles d'affiche */
+.styles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 10px}
+.style-card{display:flex;flex-direction:column;gap:6px;padding:5px 5px 8px;border:1px solid var(--line2);border-radius:12px;background:#fff;cursor:pointer;font-size:12px;line-height:1.2;color:var(--ink);text-align:center}
+.style-card img{width:100%;height:auto;aspect-ratio:180/254;object-fit:cover;border-radius:8px;background:var(--grey);display:block}
+.style-card[aria-checked=true]{border-color:var(--blue);background:var(--trail-tint);box-shadow:0 0 0 1px var(--blue)}
+#style-colors .swatch{border-radius:18px}
+@media (max-width:400px){.styles{grid-template-columns:repeat(3,1fr)}}
