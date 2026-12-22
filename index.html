@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=26">
+<link rel="stylesheet" href="css/app.css?v=27">
 </head>
 <body>
 
@@ -29,11 +29,17 @@
       <a class="pill ghost" href="#exemples">Voir des exemples ›</a>
     </div>
   </header>
-  <a class="posters" href="#exemples" aria-label="Voir les exemples d'affiches">
-    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=26" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
-    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=26" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
-    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=26" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
+  <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=27" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=27" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=27" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
+  <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
+    <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
+    <p class="lead">Le même GR®70, dessiné dans chaque style. Touchez celui qui vous plaît pour commencer avec : vous pourrez en changer à tout moment.</p>
+    <div class="gal-grid" id="gallery"></div>
+    <p class="center"><a class="pill ghost" href="#exemples">Voir ces styles sur d'autres chemins ›</a></p>
+  </section>
   <div class="steps" id="comment">
     <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
     <div class="card"><span class="num">2</span><h2>Une première version</h2><p>Le chemin, les étapes jour par jour, les villages d'arrivée, le dénivelé : tout est proposé.</p></div>
@@ -49,9 +55,10 @@
     <a class="muted" href="#infos">Créer mon affiche ›</a>
   </nav>
   <header class="hero compact">
-    <h1>Cinq chemins, cinq affiches.</h1>
-    <p class="lead">Ouvrez un exemple pour voir ce que MY TRACK Editions propose, puis modifiez-le à votre guise.</p>
+    <h1>Cinq chemins, huit styles.</h1>
+    <p class="lead">Choisissez un style pour le voir sur les cinq chemins, puis ouvrez l'exemple de votre choix et modifiez-le à votre guise.</p>
   </header>
+  <div class="chips" id="examples-styles" role="radiogroup" aria-label="Style des exemples"></div>
   <div class="examples" id="examples-list"></div>
   <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.</p>
 </section>
@@ -90,6 +97,11 @@
           <div><b id="found-perday">—</b><span>km / jour</span></div>
         </div>
       </div>
+      <div class="pick">
+        <p class="label" id="pick-label">Style de l'affiche</p>
+        <div class="pick-row" id="pick-styles" role="radiogroup" aria-labelledby="pick-label"></div>
+        <p class="muted small" id="pick-desc" aria-live="polite"></p>
+      </div>
       <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
       <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
       <p class="status center" id="gen-status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
@@ -120,6 +132,13 @@
   </div>
 </div>
 
+<div class="wall" id="compare" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title">
+  <div class="wall-inner">
+    <div class="wall-bar"><h2 id="compare-title">Votre chemin dans les huit styles</h2><button type="button" class="pill ghost-b small" id="compare-close">Fermer</button></div>
+    <div class="gal-grid" id="compare-grid"></div>
+  </div>
+</div>
+
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
@@ -140,7 +159,25 @@
     </div>
   </header>
   <div class="ed-body">
+    <nav class="rail" aria-label="Styles d'affiche">
+      <button type="button" class="rail-all" id="btn-compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Comparer en grand</span></button>
+      <div class="rail-list" id="styles" role="radiogroup" aria-label="Style de l'affiche"></div>
+    </nav>
     <main class="ed-main">
+      <div class="style-bar">
+        <p class="sb-text"><b id="style-name"></b> <span class="muted" id="style-desc" aria-live="polite"></span></p>
+        <div class="sb-colors" id="style-colors-box" hidden>
+          <div class="swatches" id="style-colors" role="radiogroup" aria-label="Couleurs du style"></div>
+          <div class="duo" id="style-pair" hidden>
+            <label class="duo-c"><input type="color" id="pair-a"><span id="pair-a-l">Gauche</span></label>
+            <button type="button" class="icon-b" id="pair-swap" aria-label="Inverser les deux couleurs" title="Inverser les deux couleurs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m0 0l-4-4m4 4l-4 4M20 16H5m0 0l4-4m-4 4l4 4"/></svg></button>
+            <label class="duo-c"><input type="color" id="pair-b"><span id="pair-b-l">Droite</span></label>
+          </div>
+          <span class="muted small" id="style-color-name" aria-live="polite"></span>
+        </div>
+        <div class="sb-colors only-carte"><div class="swatches" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div></div>
+        <p class="sb-warn" id="pair-warn" role="status" hidden>Ces deux couleurs se ressemblent : les noms seront difficiles à lire. Choisissez-en une nettement plus foncée que l'autre.</p>
+      </div>
       <div id="warnings"></div>
       <div class="canvas-wrap"><canvas id="preview"></canvas><div id="preview-busy" hidden role="status"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc2"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc2)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><span class="wait-msg">On déplie la carte…</span><span class="wait-step"></span></div></div>
       <p class="muted small center" id="preview-info"></p>
@@ -156,7 +193,7 @@
         <button type="button" role="tab" data-tab="etapes" aria-selected="true">Étapes</button>
         <button type="button" role="tab" data-tab="textes">Textes</button>
         <button type="button" role="tab" data-tab="photo">Photo</button>
-        <button type="button" role="tab" data-tab="style">Style</button>
+        <button type="button" role="tab" data-tab="style">Réglages</button>
         <button type="button" role="tab" data-tab="format">Format</button>
       </div>
 
@@ -217,15 +254,6 @@
       </div>
 
       <div class="pane" data-pane="style" hidden>
-        <p class="label-s">Style de l'affiche</p>
-        <div class="styles" id="styles" role="radiogroup" aria-label="Style de l'affiche"></div>
-        <p class="muted small" id="style-desc" aria-live="polite"></p>
-        <div id="style-colors-box" hidden>
-          <p class="label-s">Couleurs <small id="style-color-name" aria-live="polite"></small></p>
-          <div class="swatches" id="style-colors" role="radiogroup" aria-label="Couleurs du style"></div>
-        </div>
-        <p class="label-s only-carte">Couleur du tracé</p>
-        <div class="swatches only-carte" id="swatches" role="radiogroup" aria-label="Couleur du tracé"></div>
         <label class="check"><input type="checkbox" id="mono"> Affiche en noir et blanc (carte, tracé et photo)</label>
         <div class="only-carte">
         <label class="field">Zoom de la carte <output id="zoom-out">100 %</output><input type="range" id="map-zoom" min="50" max="200" value="100"></label>
@@ -287,22 +315,22 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=26",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=26",
-  "./js/generate.js": "./js/generate.js?v=26",
-  "./js/gpx.js": "./js/gpx.js?v=26",
-  "./js/history.js": "./js/history.js?v=26",
-  "./js/model.js": "./js/model.js?v=26",
-  "./js/pictos.js": "./js/pictos.js?v=26",
-  "./js/poster.js": "./js/poster.js?v=26",
-  "./js/print.js": "./js/print.js?v=26",
-  "./js/relief.js": "./js/relief.js?v=26",
-  "./js/sources.js": "./js/sources.js?v=26",
-  "./js/styles.js": "./js/styles.js?v=26",
-  "./js/voies.js": "./js/voies.js?v=26"
+  "./js/config.js": "./js/config.js?v=27",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=27",
+  "./js/generate.js": "./js/generate.js?v=27",
+  "./js/gpx.js": "./js/gpx.js?v=27",
+  "./js/history.js": "./js/history.js?v=27",
+  "./js/model.js": "./js/model.js?v=27",
+  "./js/pictos.js": "./js/pictos.js?v=27",
+  "./js/poster.js": "./js/poster.js?v=27",
+  "./js/print.js": "./js/print.js?v=27",
+  "./js/relief.js": "./js/relief.js?v=27",
+  "./js/sources.js": "./js/sources.js?v=27",
+  "./js/styles.js": "./js/styles.js?v=27",
+  "./js/voies.js": "./js/voies.js?v=27"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=26"></script>
+<script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>

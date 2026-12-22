@@ -4,7 +4,7 @@
 // Contrairement au style « Carte », ces affiches vont jusqu'au bord et s'adaptent aux proportions du format :
 // chaque style reçoit la taille de la feuille en px de maquette (W, H) et se compose en fonction d'elle.
 
-import { STYLES, STYLE_FONTS, RELIEF, FORMATS, styleOf, styleColor } from "./config.js";
+import { STYLES, STYLE_FONTS, RELIEF, FORMATS, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
 import { drawPhoto } from "./poster.js";
 import { loadRelief } from "./relief.js";
 
@@ -55,8 +55,6 @@ async function loadStyleFonts(sample) {
 // ================================================================== outils
 const merc = (la, lo) => [(lo + 180) / 360, (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2];
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const lum = h => rgb(h).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
-const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const gris = h => { const v = Math.round(rgb(h).reduce((a, x, i) => a + x * [.3, .59, .11][i], 0)).toString(16).padStart(2, "0"); return "#" + v + v + v; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const line = (c, P) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
@@ -165,7 +163,9 @@ const photoOf = (c, d, area, track, taken) => {
 // ================================================================== 1. LA FRONTIÈRE
 const DUOS = { bleu: ["#1F2FBF", "#FF9DB5"], rouge: ["#BF1F0C", "#C9E8F6"], vert: ["#0B5240", "#D8B9FF"], noir: ["#17150F", "#FFD21F"], mono: ["#17150F", "#DEDEDA"] };
 async function frontiere(c, d, duo) {
-  const { W, H, T } = d, [A, B] = DUOS[duo], F = '"Archivo"', M = 44, GP = 22;
+  const { W, H, T } = d, [A, B] = DUOS[duo] || duo.split("-"), F = '"Archivo"', M = 44, GP = 22;   // duo proposé, ou « #gauche-#droite » choisi librement
+  const NUM = [A, B].find(v => contraste(v, "#FFFFFF") >= 4) || "#17150F";   // numéros dans les pastilles blanches
+  if (contraste(A, B) < DUO_MIN) d.issues.push("Les deux couleurs de la frontière se ressemblent : les noms seront difficiles à lire.");
   const big = S => `900 extra-condensed ${S}px ${F}`;
   const raw = d.samp(0, d.totalKm, .15, 2, 3500), a0 = raw[0], a1 = raw.at(-1);
   // tracé trop couché : on tourne la carte pour que le chemin descende la feuille (flèche du nord à l'appui)
@@ -258,7 +258,7 @@ async function frontiere(c, d, duo) {
   for (const s of d.many ? d.stops.filter(s => s.onMap === false) : []) { c.fillStyle = "#fff"; c.beginPath(); c.arc(...pos(s).p, 4, 0, 7); c.fill(); }
   for (const t of items) {
     const r = t.n ? 12 : 9; c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, r, 0, 7); c.fill();
-    if (t.n) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, A, "center");
+    if (t.n) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center");
   }
   c.textBaseline = "alphabetic";
   const fc = d.loop ? A : fs === "L" ? B : A, fx = fs === "L" ? M : W - M, al = fs === "L" ? "left" : "right";
@@ -433,13 +433,15 @@ async function horizons(c, d) {
 }
 
 // ================================================================== 5. LA LIGNE DE CRÊTE : le profil d'altitude sépare la carte du récapitulatif
-const CRETES = {   // récapitulatif, terres basses, terres hautes, tracé, texte, mer
+const CRETES = {   // récapitulatif, terres basses, terres hautes, tracé, texte, mer (fonds clairs : + encre foncée des repères et des ombres)
   encre: ["#1B1D1A", "#CBD6C2", "#F7F3E9", "#D92D27", "#F4F1E8", "#A9C6CC"], foret: ["#113A2F", "#BFD6C4", "#F8F4E4", "#F0501A", "#F3F0DF", "#9CC4C6"],
   nuit: ["#16224F", "#BCCDE3", "#F7F5F0", "#F2482E", "#EEF1F7", "#8FB0D6"], vin: ["#571A2B", "#E6C9B2", "#FCF5EA", "#1C49D1", "#FBEFE2", "#B9CBD0"],
+  blanc: ["#FFFFFF", "#AEC3B4", "#EDEFE6", "#D92D27", "#1C211E", "#A9C9D3", "#26332C"], casse: ["#F8F4EA", "#B9C4A4", "#EFE8D2", "#D2401F", "#26231C", "#A9C6CC", "#3A3A2A"],
+  beige: ["#E9DCC3", "#C2B48F", "#F3E9D3", "#B8321C", "#33281B", "#A3BEC2", "#4A3A26"], monoclair: ["#FFFFFF", "#BDBDBD", "#EFEFED", "#101010", "#1B1B1B", "#C9CCCE", "#2A2A2A"],
   mono: ["#1B1B1B", "#CFCFCF", "#F7F7F5", "#101010", "#F4F4F2", "#B4B8BA"],
 };
 async function crete(c, d, ton) {
-  const { W, H, T } = d, [BASE, LO, HI, TR, TX, SEA_] = CRETES[ton], F = '"Barlow Condensed"', L = d.shown, n = L.length, M = 48;
+  const { W, H, T } = d, [BASE, LO, HI, TR, TX, SEA_, INK = BASE] = CRETES[ton], F = '"Barlow Condensed"', L = d.shown, n = L.length, M = 48;
   const co = d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = 44;
   const under = 340 + ro * rh + 26;               // hauteur du récapitulatif, sous le profil
   const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
@@ -450,7 +452,7 @@ async function crete(c, d, ton) {
   const q = Math.min(d.k, 2400 / W), w = Math.round(W * q), h = Math.round(BM * q), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const g = cv.getContext("2d"), im = g.createImageData(w, h), E = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) E[y * w + x] = Math.max(0, ele(...f.inv(x / q, y / q)) ?? 0);   // fond des mers à plat
-  const so = E.filter((_, i) => i % 97 === 0).sort(), lo = so[Math.floor(so.length * .03)], hi = so[Math.floor(so.length * .97)], px = d.kmPer * 1000 / f.s / q, A = rgb(LO), B = rgb(HI), D = rgb(BASE), SEA = rgb(SEA_);
+  const so = E.filter((_, i) => i % 97 === 0).sort(), lo = so[Math.floor(so.length * .03)], hi = so[Math.floor(so.length * .97)], px = d.kmPer * 1000 / f.s / q, A = rgb(LO), B = rgb(HI), D = rgb(INK), SEA = rgb(SEA_);
   const z = Math.min(6, 2600 / (hi - lo + 1) + 1.2) * Math.max(1, Math.sqrt(px * q / 180)), s = Math.max(1, Math.round(q));   // petite échelle : pentes accentuées
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, l = E[y * w + Math.max(0, x - s)], r = E[y * w + Math.min(w - 1, x + s)], u = E[Math.max(0, y - s) * w + x], b = E[Math.min(h - 1, y + s) * w + x], gx = (r - l) / (2 * s * px) * z, gy = (b - u) / (2 * s * px) * z, li = (.5 * gx + .5 * gy + .72) / Math.sqrt(1 + gx * gx + gy * gy) / .72;
@@ -460,7 +462,7 @@ async function crete(c, d, ton) {
   }
   g.putImageData(im, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, 0, W, BM);
   c.lineJoin = c.lineCap = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke();
-  const rond = (p, t, r) => { c.fillStyle = BASE; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
+  const rond = (p, t, r) => { c.fillStyle = INK; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
   if (d.many) d.stops.filter(v => v.onMap === false).forEach(v => { const p = f(d.at(v.km)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); });
   if (!d.loop) rond(P[0], "", 9);
   L.forEach(v => rond(f(d.at(v.km)), `${v.n}`, 14));
@@ -470,13 +472,14 @@ async function crete(c, d, ton) {
   for (let i = 0; i <= N; i++) { let a = 0; for (let j = 0; j < 5; j++) a += d.at(clamp((i + (j - 2) / 5) / N * d.totalKm, 0, d.totalKm))[2] || 0; al.push(a / 5); }
   const am = Math.min(...al), ax = Math.max(...al), Y = a => C0 + CH * (1 - (a - am) / (ax - am || 1)), cr = al.map((a, i) => [X0 + i, Y(a)]);
   c.fillStyle = BASE; line(c, [[0, H], [0, cr[0][1]], ...cr, [W, cr.at(-1)[1]], [W, H]]); c.closePath(); c.fill();
+  if (INK !== BASE) { c.strokeStyle = INK; c.lineWidth = 2.6; line(c, [[-5, cr[0][1]], ...cr, [W + 5, cr.at(-1)[1]]]); c.stroke(); }   // fond clair : la crête est soulignée
   let der = -99;
   L.forEach(v => {
     const x = X0 + v.km / d.totalKm * N, y = Y(al[clamp(Math.round(x - X0), 0, N)]);
     c.strokeStyle = TX; c.globalAlpha = .45; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x, C0 + CH + 14); c.stroke(); c.globalAlpha = 1;
     if (x - der > 15) { txt(c, `${v.n}`, x, C0 + CH + 34, `700 19px ${F}`, TX, "center"); der = x; }
   });
-  if (d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, BASE, "center"); }
+  if (d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, INK, "center"); }
   // récapitulatif
   const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, W - 2 * M, ls), yt = C0 + CH + 66 + Math.max(fs * .74, 62);
   txt(c, name, W / 2, yt, `700 ${fs}px ${F}`, TX, "center", ls(fs));
@@ -645,7 +648,7 @@ const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal };
 
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
 export async function renderStyle(canvas, model, page, { onProgress } = {}) {
-  const key = styleOf(model.style), choice = model.mono && STYLES[key].colors && !STYLES[key].free ? "mono" : styleColor(key, model.styleColor);
+  const key = styleOf(model.style), choice = model.mono && STYLES[key].colors && !STYLES[key].free ? (STYLES[key].colors[model.styleColor]?.light ? "monoclair" : "mono") : styleColor(key, model.styleColor);
   // petite feuille (carte postale) : maquette plus étroite, donc textes proportionnellement plus gros
   const wMm = page.wMm || FORMATS.A3.w, W = wMm < 130 ? 860 : 1123, k = page.wPx / W, H = page.hPx / k;
   page.poster = { x: 0, y: 0, k };

@@ -1,6 +1,6 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, styleOf, styleColor } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
@@ -66,6 +66,7 @@ const SCREENS = ["accueil", "exemples", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (s === "comment") { show("accueil"); return; }
+  if (s === "styles-galerie") { show("accueil"); $(s).scrollIntoView(); return; }
   if (s === "modifier") { show("infos", { keep: true }); return; }
   if (s.startsWith("p=")) { openShared(s.slice(2)); return; }   // lien de partage   // retour depuis l'éditeur : champs remplis
   if (!SCREENS.includes(s)) s = "accueil";
@@ -80,16 +81,77 @@ function show(s, { keep = false } = {}) {
     requestAnimationFrame(() => document.documentElement.style.setProperty("--edbar", document.querySelector("#editeur .ed-bar").offsetHeight + "px"));
   }
   if (s === "infos") fillInfos(keep);
-  if (s === "accueil") $("link-resume").hidden = !state.route;
+  if (s === "accueil") { $("link-resume").hidden = !state.route; renderGallery(); }
   if (s === "exemples") renderExamples();
-  if (s !== "accueil" || location.hash !== "#comment") window.scrollTo(0, 0);
+  if (s !== "accueil" || !["#comment", "#styles-galerie"].includes(location.hash)) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 const go = s => { if (location.hash === "#" + s) route(); else location.hash = s; };
 
+// ================================================================== choix du style avant l'éditeur
+// Style choisi sur l'accueil ou avec les quatre infos ; repris par la première version et par l'import GPX.
+let picked = { style: "carte", colors: {} };
+const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
+const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=27";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=27")).json(); }
+// boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
+function radioKeys(box) {
+  const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
+  for (const b of all) b.tabIndex = b === on ? 0 : -1;
+  box.onkeydown = e => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i = all.indexOf(document.activeElement);
+    if (!d || i < 0) return;
+    e.preventDefault(); all[(i + d + all.length) % all.length].click();
+  };
+}
+// vignettes de choix ; on garde le défilement et on montre la vignette choisie
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=27`) {
+  const focus = box.contains(document.activeElement);
+  if (box.children.length !== Object.keys(STYLES).length) {
+    box.innerHTML = "";
+    for (const [k, v] of Object.entries(STYLES)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "style-card"; b.title = v.desc; b.dataset.k = k; b.setAttribute("role", "radio");
+      b.innerHTML = `<img alt="" width="180" height="254" decoding="async"><span>${esc(v.label)}</span>`;
+      box.appendChild(b);
+    }
+  }
+  for (const b of box.children) {
+    const k = b.dataset.k, im = b.querySelector("img"), u = src(k);
+    if (im.getAttribute("src") !== u) im.src = u;
+    b.setAttribute("aria-checked", k === cur); b.onclick = () => choose(k);
+  }
+  radioKeys(box);
+  const on = box.querySelector("[aria-checked=true]");
+  if (focus) on.focus({ preventScroll: true });
+  const a = on.getBoundingClientRect(), z = box.getBoundingClientRect();
+  if (box.scrollWidth > box.clientWidth && (a.left < z.left || a.right > z.right)) box.scrollLeft += a.left - z.left - (z.width - a.width) / 2;
+  if (box.scrollHeight > box.clientHeight && (a.top < z.top || a.bottom > z.bottom)) box.scrollTop += a.top - z.top - (z.height - a.height) / 2;
+}
+function renderPick() {
+  styleCards($("pick-styles"), picked.style, k => { if (k !== picked.style) pickStyle(k); renderPick(); });
+  $("pick-desc").textContent = `${STYLES[picked.style].label} : ${STYLES[picked.style].desc}`;
+}
+// accueil : le GR 70 dans chaque style
+async function renderGallery() {
+  const box = $("gallery"); if (box.children.length) return;
+  let ex; try { ex = (await loadExamples()).find(e => e.file.startsWith("gr70")); } catch { return; }
+  if (box.children.length) return;
+  for (const [k, v] of Object.entries(STYLES)) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "gal-card";
+    b.innerHTML = `<img src="${exImage(ex, k)}" alt="" width="560" height="747" loading="lazy" decoding="async"><b>${esc(v.label)}</b><span>${esc(v.desc)}</span>`;
+    b.setAttribute("aria-label", `Commencer avec le style ${v.label}`);
+    b.addEventListener("click", () => { pickStyle(k, ex.colors[k]); go("infos"); });
+    box.appendChild(b);
+  }
+}
+
 // ================================================================== 2. les quatre infos
 // Nouvelle affiche : champs vides. Retour depuis l'éditeur : les infos de l'affiche en cours.
 function fillInfos(keep) {
+  if (keep) picked = { style: styleOf(state.style), colors: { ...state.styleColors } };
+  renderPick();
   $("in-start").value = keep ? state.input.startDate || state.startDate || "" : "";
   $("in-end").value = keep ? state.input.endDate || "" : "";
   $("in-from").value = keep ? state.input.from || state.start.name || "" : "";
@@ -271,7 +333,7 @@ async function generate(ev) {
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank();
     // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format et les participants
-    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants, ...pickedStyle() });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     followElevation(r);
@@ -354,7 +416,7 @@ async function importGpx(files) {
       pts.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
     }
     const keep = state; state = blank();
-    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi });
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
     state.route = { source: "gpx", name: parsed.map(p => p.name).filter(Boolean)[0] || files[0].name, points: pts };
     state.start = { ...state.start, name: $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
     state.startDate = $("in-start").value;
@@ -445,23 +507,18 @@ function selectTab(t) {
   for (const p of document.querySelectorAll(".pane")) p.hidden = p.dataset.pane !== t;
   if (t === "historique") { renderAccount(); renderHistory(); }
 }
-// Style de l'affiche : vignettes, couleurs proposées, et réglages propres au style « Carte »
+// Style de l'affiche : vignettes à côté de l'aperçu, couleurs juste au-dessus de l'aperçu
+let own = null;   // vignettes calculées avec le chemin de la personne (voir openCompare)
+function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
-  const cur = styleOf(state.style), s = STYLES[cur], box = $("styles");
-  box.innerHTML = "";
-  for (const [k, v] of Object.entries(STYLES)) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "style-card"; b.title = v.desc;
-    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", k === cur);
-    b.innerHTML = `<img src="assets/styles/${k}.jpg?v=26" alt="" width="180" height="254" loading="lazy"><span>${esc(v.label)}</span>`;
-    b.addEventListener("click", () => { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); $("styles").querySelector("[aria-checked=true]")?.focus(); });
-    box.appendChild(b);
-  }
-  $("style-desc").textContent = s.desc;
+  const cur = styleOf(state.style), s = STYLES[cur];
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=27`);
+  $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
   $("style-photo-note").hidden = !!s.photo;
   $("style-colors-box").hidden = !s.colors;
+  renderPair();
   if (!s.colors) return;
   const colors = $("style-colors"), val = styleColor(cur, state.styleColors?.[cur]);
   const choose = v => { state.styleColors = { ...state.styleColors, [cur]: v }; changed(); };
@@ -484,7 +541,53 @@ function renderStyles() {
     inp.addEventListener("input", () => { c.style.background = inp.value; [...colors.children].forEach(x => x.setAttribute("aria-checked", x === c)); $("style-color-name").textContent = "Couleur personnalisée"; choose(inp.value); });
     colors.appendChild(c);
   }
-  $("style-color-name").textContent = free ? "Couleur personnalisée" : s.colors[val].label;
+  $("style-color-name").textContent = s.colors[val]?.label || (s.pair ? "Vos deux couleurs" : "Couleur personnalisée");
+  radioKeys(colors);
+}
+// La frontière : deux couleurs libres, une par côté. Les sélecteurs partent du duo affiché.
+const pairColors = () => { const v = styleColor("frontiere", state.styleColors?.frontiere); return STYLES.frontiere.colors[v]?.c || v.split("-"); };
+function renderPair() {
+  const on = !!STYLES[styleOf(state.style)].pair, [a, b] = pairColors();
+  $("style-pair").hidden = !on; $("style-pair").classList.toggle("off", !!state.mono);
+  $("pair-a").value = a.toLowerCase(); $("pair-b").value = b.toLowerCase();
+  const pts = state.route?.points, loop = pts?.length > 1 && distKm(pts[0], pts.at(-1)) < 2 && !(lastModel?.totalKm <= 5);   // même règle que js/styles.js
+  $("pair-a-l").textContent = loop ? "Dedans" : "Gauche"; $("pair-b-l").textContent = loop ? "Autour" : "Droite";
+  $("pair-warn").hidden = !on || state.mono || contraste(a, b) >= DUO_MIN;
+}
+function choosePair(a, b) {
+  state.styleColors = { ...state.styleColors, frontiere: `${a}-${b}` };
+  for (const x of $("style-colors").children) x.setAttribute("aria-checked", false);
+  $("style-color-name").textContent = "Vos deux couleurs";
+  renderPair(); changed();
+}
+// Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.stages.map(s => s.name + s.km).join()].join("|");
+let compareId = 0;
+function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
+async function openCompare() {
+  const id = ++compareId, box = $("compare-grid"), f = formatOf(state.format), key = ownKey(), urls = {}, todo = [];
+  box.innerHTML = ""; $("compare").hidden = false; $("compare-close").focus();
+  for (const [k, v] of Object.entries(STYLES)) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "gal-card"; b.setAttribute("aria-pressed", k === styleOf(state.style));
+    b.innerHTML = `<div class="gal-img busy"><canvas aria-hidden="true"></canvas></div><b>${esc(v.label)}</b><span>${esc(v.desc)}</span>`;
+    b.firstChild.style.aspectRatio = `${f.w} / ${f.h}`;
+    b.addEventListener("click", () => { closeCompare(); chooseStyle(k); });
+    box.appendChild(b); todo.push([k, b]);
+  }
+  for (const [k, b] of todo) {
+    await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
+    if (id !== compareId) return;
+    const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
+    try {
+      await renderPoster(off, withPhoto(buildModel({ ...state, style: k })), pageLayout(state.format, 560 / f.w), {});
+      if (id !== compareId) return;
+      cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
+      const t = document.createElement("canvas"); t.width = 180; t.height = Math.round(180 * f.h / f.w);
+      const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(off, 0, 0, t.width, t.height); urls[k] = t.toDataURL("image/jpeg", .85);
+    } catch { if (id === compareId) wrap.dataset.msg = "Aperçu indisponible"; }
+    wrap.classList.remove("busy");
+  }
+  own = { start: key, urls }; renderStyles();
 }
 function renderSwatches() {
   $("swatches").innerHTML = "";
@@ -1005,7 +1108,7 @@ async function renderPreview() {
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model);
-  if (!model.empty) updateSummary(model);
+  if (!model.empty) { updateSummary(model); renderPair(); }
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
   const f = formatOf(state.format);
@@ -1168,22 +1271,32 @@ async function applyProject(p) {
 // « de Conques », « du Puy », « des Houches »
 const deFr = n => /^les\s/i.test(n) ? "des " + n.slice(4) : /^le\s/i.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôû]/i.test(n) ? "d'" + n : "de " + n;
 // ---------------------------------------------------------------- exemples
-let examples = null;
+let examples = null, exStyle = "";   // style montré sur les cinq exemples ; vide = un style par chemin
 async function renderExamples() {
   const box = $("examples-list");
   if (!examples) {
     box.innerHTML = `<p class="muted">Chargement…</p>`;
-    try { examples = await (await fetch("exemples/index.json?v=16")).json(); }
+    try { await loadExamples(); }
     catch { box.innerHTML = `<p class="muted">Les exemples n'ont pas pu être chargés.</p>`; return; }
   }
   box.innerHTML = "";
+  const chips = $("examples-styles"), hadFocus = chips.contains(document.activeElement); chips.innerHTML = "";
+  for (const [k, label] of [["", "Un style par chemin"], ...Object.entries(STYLES).map(([k, v]) => [k, v.label])]) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", k === exStyle);
+    b.addEventListener("click", () => { exStyle = k; b.focus(); renderExamples(); });
+    chips.appendChild(b);
+  }
+  radioKeys(chips);
+  if (hadFocus) { const on = chips.querySelector("[aria-checked=true]"); on.focus({ preventScroll: true }); on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
   const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   for (const ex of examples) {
+    const st = exStyle || ex.style;
     const card = document.createElement("article"); card.className = "example";
     const d = ex.shape.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
     card.innerHTML = `<div class="shape"><svg viewBox="-4 -4 108 108" aria-hidden="true"><path></path><circle r="2.6"></circle></svg></div>
       <div class="head"><canvas width="68" height="68" aria-hidden="true"></canvas><h2></h2></div>
-      <p class="where"></p><p class="who"></p><p class="look"><span class="dot"></span><span></span></p>
+      <p class="where"></p><p class="who"></p><p class="look"></p>
       <button type="button" class="pill primary small">Ouvrir cet exemple</button>`;
     card.querySelector("path").setAttribute("d", d);
     const xs = ex.shape.map(p => p[0]), ys = ex.shape.map(p => p[1]);
@@ -1192,8 +1305,8 @@ async function renderExamples() {
     const c0 = card.querySelector("circle"); c0.setAttribute("cx", ex.shape[0][0]); c0.setAttribute("cy", ex.shape[0][1]);
     if (ex.image) {   // aperçu basse définition de l'affiche, calculé à l'avance
       const sh = card.querySelector(".shape"); sh.classList.add("photo");
-      const im = new Image(); im.alt = `Aperçu de l'affiche ${ex.title}`; im.loading = "lazy"; im.decoding = "async";
-      im.src = "exemples/" + ex.image + "?v=16"; im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
+      const im = new Image(); im.alt = `Affiche ${ex.title}, style ${STYLES[st].label}`; im.decoding = "async";
+      im.src = exImage(ex, st); im.width = 400; im.height = Math.round(400 * (ex.ratio || 1.414));
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
@@ -1202,19 +1315,19 @@ async function renderExamples() {
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
     const pal = PALETTES[ex.palette] || PALETTES.noir;
     card.style.setProperty("--ex", pal.accent);
-    card.querySelector(".look span:last-child").textContent = `Tracé ${pal.label.toLowerCase()} · ${formatOf(ex.format).label}`;
+    card.querySelector(".look").innerHTML = `<b>${esc(STYLES[st].label)}</b><span>· ${esc(formatOf(ex.format).label)}</span>`;
     const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
     cx.scale(1.4, 1.4);
     if (!drawIcon(cx, ex.icon, 1, 1, pal.accent)) cv.hidden = true;
-    card.querySelector("button").addEventListener("click", e => openExample(ex, e.currentTarget));
+    card.querySelector("button").addEventListener("click", e => openExample(ex, st, e.currentTarget));
     box.appendChild(card);
   }
 }
-async function openExample(ex, btn) {
+async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=16")).json();
-    await applyProject(p);
+    const p = await (await fetch("exemples/" + ex.file + "?v=27")).json();
+    await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
   finally { btn.disabled = false; }
@@ -1282,6 +1395,13 @@ function setup() {
     $("start-label").value = state.start.label;
     changed();
   });
+  $("pair-a").addEventListener("input", e => choosePair(e.target.value, pairColors()[1]));
+  $("pair-b").addEventListener("input", e => choosePair(pairColors()[0], e.target.value));
+  $("pair-swap").addEventListener("click", () => { const [a, b] = pairColors(); choosePair(b, a); });
+  $("btn-compare").addEventListener("click", openCompare);
+  $("compare-close").addEventListener("click", closeCompare);
+  $("compare").addEventListener("click", e => { if (e.target.id === "compare") closeCompare(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeCompare(); });
   $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
   $("sheet").addEventListener("change", e => {
     state.sheet = e.target.checked;

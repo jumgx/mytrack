@@ -146,23 +146,30 @@ export const STYLES = {
   carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true },
   recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin.", free: "villes d'étape",
     colors: { "#E8590C": { label: "Villes en orange", c: ["#E8590C"] }, villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
-  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs.",
+  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true,
     colors: { bleu: { label: "Bleu et rose", c: ["#1F2FBF", "#FF9DB5"] }, rouge: { label: "Rouge et bleu pâle", c: ["#BF1F0C", "#C9E8F6"] }, vert: { label: "Vert et lilas", c: ["#0B5240", "#D8B9FF"] }, noir: { label: "Noir et jaune", c: ["#17150F", "#FFD21F"] } } },
   horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape." },
   cahier:    { label: "Écrit à pied", desc: "Une page d'écriture : une ligne par jour, tirée des vrais détours du chemin." },
   mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.",
     colors: { vert: { label: "Vert et orange", c: ["#22675A", "#AACCB0", "#FF4A1C"] }, bleu: { label: "Bleu et jaune", c: ["#2B4089", "#AFBDDF", "#FFC21A"] }, terre: { label: "Terre et bleu", c: ["#8A4040", "#E6B99A", "#1238D6"] } } },
   crete:     { label: "La ligne de crête", desc: "La carte, puis le récapitulatif ; entre les deux, le profil d'altitude.", photo: true,
-    colors: { encre: { label: "Encre", c: ["#1B1D1A", "#CBD6C2", "#D92D27"] }, foret: { label: "Forêt", c: ["#113A2F", "#BFD6C4", "#F0501A"] }, nuit: { label: "Nuit", c: ["#16224F", "#BCCDE3", "#F2482E"] }, vin: { label: "Vin", c: ["#571A2B", "#E6C9B2", "#1C49D1"] } } },
+    colors: { encre: { label: "Encre", c: ["#1B1D1A", "#CBD6C2", "#D92D27"] }, foret: { label: "Forêt", c: ["#113A2F", "#BFD6C4", "#F0501A"] }, nuit: { label: "Nuit", c: ["#16224F", "#BCCDE3", "#F2482E"] }, vin: { label: "Vin", c: ["#571A2B", "#E6C9B2", "#1C49D1"] },
+      blanc: { label: "Fond blanc", c: ["#FFFFFF", "#AEC3B4", "#D92D27"], light: true }, casse: { label: "Fond blanc cassé", c: ["#F8F4EA", "#B9C4A4", "#D2401F"], light: true }, beige: { label: "Fond beige", c: ["#E9DCC3", "#C2B48F", "#B8321C"], light: true } } },
   minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, free: "fond",
     colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
 };
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
-// couleur choisie pour un style : palette proposée, ou « #rrggbb » si le style accepte une couleur libre
+// contraste entre deux couleurs « #rrggbb » (formule WCAG, de 1 à 21) ; en dessous de DUO_MIN, les noms se lisent mal
+const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+export const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+export const DUO_MIN = 3;
+// couleur choisie pour un style : palette proposée, « #rrggbb » si le style accepte une couleur libre,
+// ou « #rrggbb-#rrggbb » s'il accepte deux couleurs libres (la frontière : gauche, droite)
+const PAIR = /^#[0-9a-f]{6}-#[0-9a-f]{6}$/i;
 export function styleColor(key, choice) {
   const s = STYLES[styleOf(key)];
   if (!s.colors) return "";
-  return Object.hasOwn(s.colors, choice || "") || (s.free && /^#[0-9a-f]{6}$/i.test(choice || "")) ? choice : Object.keys(s.colors)[0];
+  return Object.hasOwn(s.colors, choice || "") || (s.free && /^#[0-9a-f]{6}$/i.test(choice || "")) || (s.pair && PAIR.test(choice || "")) ? choice : Object.keys(s.colors)[0];
 }
 
 // Relief des styles (horizons, mosaïque, ligne de crête, minimaliste) : jeu « Terrain Tiles », AWS Open Data.
