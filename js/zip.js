@@ -1,4 +1,4 @@
-// Archive ZIP sans compression (les JPG le sont déjà) : réunit les affiches des huit styles en un seul fichier.
+// Archive ZIP sans compression (les JPG le sont déjà) : réunit les affiches de tous les styles en un seul fichier.
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n; });
 function crc32(u8) { let c = ~0; for (let i = 0; i < u8.length; i++) c = TABLE[(c ^ u8[i]) & 255] ^ c >>> 8; return ~c >>> 0; }

@@ -46,7 +46,7 @@ export async function blocs(c, d, choix, { fit, picto }) {
   const tient = (s, u, w) => { while (u > 1.2 && large(s, u) > w) u -= .1; return u; };
 
   // ---- composition
-  const l = d.bouts || d.shown, M = 40, cols = Math.min(l.length, d.large ? 4 : d.small ? 2 : 3), rows = Math.ceil(l.length / cols), LH = 56, hI = rows * LH + 34, yI = H - hI - 40, yX = yI - 62;
+  const l = d.bouts || d.shown, M = 40, cols = Math.min(l.length, d.large ? 4 : d.small && l.length <= 8 ? 2 : 3), rows = Math.ceil(l.length / cols), LH = Math.min(56, H * .28 / rows), hI = rows * LH + 34, yI = H - hI - 40, yX = yI - 62;
   { const g = c.createLinearGradient(0, 0, 0, yX); g.addColorStop(0, A.ciel[0]); g.addColorStop(1, A.ciel[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   c.fillStyle = A.astre; c.fillRect(W - 190, 208, 84, 84); c.globalAlpha = .35; c.fillRect(W - 206, 192, 116, 116); c.globalAlpha = 1;
   const nuage = (x, y, u, P) => { for (const [k, q] of [[8, .55], [0, .92]]) { c.globalAlpha = q; c.fillStyle = k ? ton(A.nuage, .86) : A.nuage; P.forEach((r, j) => [...r].forEach((v, i) => { if (v === "#") c.fillRect(x + i * u, y + j * u + k, u + .5, u + .5); })); } c.globalAlpha = 1; };
@@ -146,7 +146,7 @@ export async function blocs(c, d, choix, { fit, picto }) {
   const cadre = (x, y, w, hh, e, a, b, fd) => { c.fillStyle = a; c.fillRect(x, y, w, hh); c.fillStyle = b; c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w, y + hh); c.lineTo(x, y + hh); c.lineTo(x + e, y + hh - e); c.lineTo(x + w - e, y + e); c.fill(); c.fillStyle = fd; c.fillRect(x + e, y + e, w - 2 * e, hh - 2 * e); };
   c.fillStyle = "#4F3825"; c.fillRect(0, yI - 6, W, H - yI + 6); for (let y = yI - 6, j = 0; y < H; y += 6, j++) for (let x = 0, i = 0; x < W; x += 6, i++) { const r = hash(i, j); if (r > .6) { c.fillStyle = r > .8 ? "#5C432E" : "#443020"; c.fillRect(x, y, 6, 6); } }
   c.fillStyle = "#17161C"; c.fillRect(M - 5, yI + 1, W - 2 * M + 10, hI - 2); cadre(M, yI + 6, W - 2 * M, hI - 12, 6, "#FFFFFF", "#6A6A6E", "#C9C9CC");
-  const x0 = M + 22, wc = (W - 2 * M - 36) / cols, CA = 46; let u1 = 2.55; for (const q of l) u1 = Math.min(u1, tient(q.name, u1, wc - CA - 18), tient(q.sub || d.info(q), u1 / .88, wc - CA - 18) * .88 + .3);
+  const x0 = M + 22, wc = (W - 2 * M - 36) / cols, CA = LH - 10; let u1 = 2.55; for (const q of l) u1 = Math.min(u1, tient(q.name, u1, wc - CA - 18), tient(q.sub || d.info(q), u1 / .88, wc - CA - 18) * .88 + .3);
   l.forEach((q, i) => { const x = x0 + Math.floor(i / rows) * wc, y = yI + 19 + (i % rows) * LH; cadre(x, y, CA, CA, 4, "#55555A", "#FFFFFF", "#8F8F94"); const g = OBJ[i % OBJ.length], v = 4; g.forEach((r, b) => [...r].forEach((k, a) => { if (k !== ".") { c.fillStyle = OC[k]; c.fillRect(x + 6 + a * v, y + 6 + b * v, v + .3, v + .3); } })); if (!d.day) { for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3], [-3, 3], [3, -3], [-3, -3]]) ecrire(`${q.n}`, x + CA - 3 + a, y + CA - 6 + b, 3, "#1E1E24", { al: "r" }); ecrire(`${q.n}`, x + CA - 3, y + CA - 6, 3, "#FFFFFF", { al: "r" }); } ecrire(q.name, x + CA + 10, y + 20, u1, "#26262B"); ecrire(q.sub || d.info(q), x + CA + 10, y + 39, u1 * .88, "#55555C"); });
   c.imageSmoothingEnabled = true;
   return { sign: [M, H - 14, "#E9D9C4", "left"] };

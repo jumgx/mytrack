@@ -14,9 +14,9 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : choisir un village de la liste ou taper un autre lieu (station, refuge, col, hébergement…) parmi ceux trouvés dans OpenStreetMap le long du chemin, garder un nom non vérifié si le lieu est introuvable, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette (styles Carte, La frontière et Minimaliste), changer le lieu ou la date de départ (jour 0), ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix) ; pour « Le récit », le texte de l'affiche, proposé puis modifiable en entier ou chargé depuis un fichier texte.
-   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
+   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste, pixel, blocs, manga, kawaii, pop. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les treize styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
-   - **Portrait ou paysage**, au-dessus de l'aperçu, pour les huit styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
+   - **Portrait ou paysage**, au-dessus de l'aperçu, pour tous les styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
    - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
@@ -35,7 +35,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
 | Villages, hébergements, stations, cols et autres lieux nommés le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
-| Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » (trait de côte) | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
+| Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » (trait de côte), et des styles « pixel », « blocs », « manga », « kawaii » et « pop » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 
 Les crédits sont imprimés en tout petit, à la verticale, le long du bord droit de chaque affiche.
 
@@ -47,7 +47,8 @@ Les crédits sont imprimés en tout petit, à la verticale, le long du bord droi
 
 - `js/config.js` : couleurs, polices, formats de sortie, fonds de carte, positions de chaque bloc de l'affiche.
 - `js/poster.js` : le dessin de l'affiche (le même code sert à l'aperçu et au fichier HD).
-- `js/styles.js` : les sept autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille (portrait ou paysage) et va jusqu'au bord. Pour le style « Carte », la mise en page paysage est `LAYOUT_PAYSAGE` dans `js/config.js`.
+- `js/styles.js` : les autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille (portrait ou paysage) et va jusqu'au bord. Pour le style « Carte », la mise en page paysage est `LAYOUT_PAYSAGE` dans `js/config.js`.
+- `js/pixel.js` (pixel), `js/blocs.js` (blocs) et `js/bd.js` (manga, kawaii, pop) : les cinq styles illustrés, appelés par `js/styles.js`. Le relief, les sommets, le tracé et le profil viennent des données ; les arbres, maisons, nuages et personnages sont décoratifs. Textures et dessins faits pour le site.
 - `js/recit.js` : le texte proposé pour « Le récit » (phrases écrites à l'avance, faits historiques sourcés, données de la rando) et les phrases d'attente. Aucune intelligence artificielle n'est appelée.
 - `js/zoom.js` : le zoom plein écran sur l'aperçu.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
@@ -85,7 +86,7 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 - **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni le compte en ligne ni les liens de partage ne la contiennent.
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
-- **Un style ou les huit** : au téléchargement (onglet Format) comme au partage, on choisit le style affiché ou les huit, tous au même format. Huit styles : un PDF de huit pages, ou un ZIP de huit JPG (`js/zip.js`).
+- **Un style ou tous** : au téléchargement (onglet Format) comme au partage, on choisit le style affiché ou les treize, au même format : un PDF de treize pages, ou un ZIP de treize JPG (`js/zip.js`).
 - **Partager** : images de 1 200 px de large, envoyées par le menu de partage de l'appareil (ou téléchargées s'il n'existe pas). Pour rouvrir et modifier l'affiche, un **lien court** (`#s=…`) valable 72 heures : l'affiche, sans la photo, est déposée dans Firestore (`shares/`). Il faut un compte pour créer un lien, pas pour l'ouvrir ; 20 liens valables au plus par personne. Passé 72 heures, les règles Firestore refusent la lecture ; la copie est effacée à la visite suivante de la personne ou quand quelqu'un ouvre le lien expiré (l'effacement automatique de Firestore est payant). Si les coordonnées du départ sont masquées, le lien ne contient rien du tracé à moins de 1 km du départ. Les anciens liens (`#p=…`) s'ouvrent jusqu'au 25 décembre 2026 inclus.
 - **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.

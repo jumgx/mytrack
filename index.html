@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=36">
+<link rel="stylesheet" href="css/app.css?v=37">
 </head>
 <body>
 
@@ -29,13 +29,13 @@
       <a class="pill ghost" href="#exemples">Voir des exemples ›</a>
     </div>
   </header>
-  <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=36" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=36" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=36" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+  <a class="posters" href="#styles-galerie" aria-label="Voir les treize styles d'affiches">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=37" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=37" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=37" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
-    <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
+    <h2 id="gal-title">Un seul chemin, treize affiches.</h2>
     <p class="lead">Le même GR®70, dessiné dans chaque style. Touchez celui qui vous plaît pour commencer avec : vous pourrez en changer à tout moment.</p>
     <div class="gal-grid" id="gallery"></div>
     <p class="center"><a class="pill ghost" href="#exemples">Voir ces styles sur d'autres chemins ›</a></p>
@@ -55,7 +55,7 @@
     <div class="bar-links"><a class="muted wide" href="#infos">Créer mon affiche ›</a><div class="acct"></div></div>
   </nav>
   <header class="hero compact">
-    <h1>Cinq chemins, huit styles.</h1>
+    <h1>Cinq chemins, treize styles.</h1>
     <p class="lead">Choisissez un style pour le voir sur les cinq chemins, puis ouvrez l'exemple de votre choix et modifiez-le à votre guise.</p>
   </header>
   <div class="chips" id="examples-styles" role="radiogroup" aria-label="Style des exemples"></div>
@@ -174,7 +174,7 @@
 
 <div class="wall" id="compare" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title">
   <div class="wall-inner">
-    <div class="wall-bar"><h2 id="compare-title">Votre chemin dans les huit styles</h2><button type="button" class="pill ghost-b small" id="compare-close">Fermer</button></div>
+    <div class="wall-bar"><h2 id="compare-title">Votre chemin dans les treize styles</h2><button type="button" class="pill ghost-b small" id="compare-close">Fermer</button></div>
     <div class="gal-grid" id="compare-grid"></div>
   </div>
 </div>
@@ -184,7 +184,7 @@
     <div class="wall-bar"><h2 id="share-title">Partager votre affiche</h2><button type="button" class="pill ghost-b small" id="share-close">Fermer</button></div>
     <div class="seg duo-seg" id="share-scope" role="radiogroup" aria-label="Styles à partager">
       <button type="button" role="radio" data-scope="un">Ce style</button>
-      <button type="button" role="radio" data-scope="tous">Les 8 styles</button>
+      <button type="button" role="radio" data-scope="tous">Les 13 styles</button>
     </div>
     <button type="button" class="big primary" id="btn-share-go">Partager l'image</button>
     <p class="status" id="share-msg" aria-live="polite"></p>
@@ -412,7 +412,7 @@
         <p class="label-s" id="scope-label">Styles à télécharger</p>
         <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label">
           <button type="button" role="radio" data-scope="un" id="scope-one">Ce style</button>
-          <button type="button" role="radio" data-scope="tous">Les 8 styles</button>
+          <button type="button" role="radio" data-scope="tous">Les 13 styles</button>
         </div>
         <p class="muted small" id="scope-help" aria-live="polite" hidden></p>
         <div id="quality" class="quality" aria-live="polite"></div>
@@ -430,25 +430,28 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=36",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=36",
-  "./js/generate.js": "./js/generate.js?v=36",
-  "./js/gpx.js": "./js/gpx.js?v=36",
-  "./js/history.js": "./js/history.js?v=36",
-  "./js/model.js": "./js/model.js?v=36",
-  "./js/pictos.js": "./js/pictos.js?v=36",
-  "./js/poster.js": "./js/poster.js?v=36",
-  "./js/print.js": "./js/print.js?v=36",
-  "./js/recit.js": "./js/recit.js?v=36",
-  "./js/relief.js": "./js/relief.js?v=36",
-  "./js/sources.js": "./js/sources.js?v=36",
-  "./js/styles.js": "./js/styles.js?v=36",
-  "./js/voies.js": "./js/voies.js?v=36",
-  "./js/zip.js": "./js/zip.js?v=36",
-  "./js/zoom.js": "./js/zoom.js?v=36"
+  "./js/bd.js": "./js/bd.js?v=37",
+  "./js/blocs.js": "./js/blocs.js?v=37",
+  "./js/config.js": "./js/config.js?v=37",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=37",
+  "./js/generate.js": "./js/generate.js?v=37",
+  "./js/gpx.js": "./js/gpx.js?v=37",
+  "./js/history.js": "./js/history.js?v=37",
+  "./js/model.js": "./js/model.js?v=37",
+  "./js/pictos.js": "./js/pictos.js?v=37",
+  "./js/pixel.js": "./js/pixel.js?v=37",
+  "./js/poster.js": "./js/poster.js?v=37",
+  "./js/print.js": "./js/print.js?v=37",
+  "./js/recit.js": "./js/recit.js?v=37",
+  "./js/relief.js": "./js/relief.js?v=37",
+  "./js/sources.js": "./js/sources.js?v=37",
+  "./js/styles.js": "./js/styles.js?v=37",
+  "./js/voies.js": "./js/voies.js?v=37",
+  "./js/zip.js": "./js/zip.js?v=37",
+  "./js/zoom.js": "./js/zoom.js?v=37"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=36"></script>
+<script type="module" src="js/app.js?v=37"></script>
 </body>
 </html>
