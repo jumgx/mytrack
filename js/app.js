@@ -73,7 +73,8 @@ function route() {
   if (s === "comment") { show("accueil"); return; }
   if (s === "styles-galerie") { show("accueil"); $(s).scrollIntoView(); return; }
   if (s === "modifier") { show("infos", { keep: true }); return; }
-  if (s.startsWith("p=")) { openShared(s.slice(2)); return; }   // lien de partage   // retour depuis l'éditeur : champs remplis
+  if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
+  if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
   if (!SCREENS.includes(s)) s = "accueil";
   if (s === "editeur" && !state.route) s = state.input.from ? "infos" : "accueil";
   show(s);
@@ -99,8 +100,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=35";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=35")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=36";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=36")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -112,7 +113,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=35`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=36`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -523,7 +524,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=35`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=36`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1138,27 +1139,71 @@ function doRedo() { if (!undo.future.length) return; clearTimeout(saveTimer); un
 function updUndo() { $("btn-undo").disabled = !undo.past.length; $("btn-redo").disabled = !undo.future.length; }
 
 // ---------------------------------------------------------------- partage par lien
-// Le projet (sans la photo ni le tracé quand il vient de Waymarked) est compressé dans l'adresse :
-// rien n'est envoyé sur un serveur.
-const b64url = u8 => { let s = ""; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+// Lien court valable 72 h (Julie, 22/12) : l'affiche, sans la photo, est déposée en ligne (js/history.js).
+// Avant, elle était compressée dans l'adresse elle-même (#p=…), sans expiration possible : ces anciens liens
+// s'ouvrent encore jusqu'à cette date, puis le site les refuse.
+const OLD_LINKS_UNTIL = Date.parse("2026-12-26T00:00:00+01:00");
 const unb64url = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-async function pack(obj) {
-  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-  return b64url(new Uint8Array(await new Response(stream).arrayBuffer()));
-}
 async function unpack(t) {
   const stream = new Blob([unb64url(t)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   return JSON.parse(await new Response(stream).text());
 }
-async function shareLink() {
+function sharedProject() {
   const c = projectCopy();
   delete c.places;
   c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" };
-  if (c.route?.points?.length > 1500) {   // tracé GPX : allégé pour tenir dans un lien
+  if (state.start.showCoords === false) hideStart(c);
+  if (c.route?.points?.length > 1500) {   // tracé GPX : allégé
     const step = Math.ceil(c.route.points.length / 1500);
-    c.route.points = c.route.points.filter((_, i, a) => i % step === 0 || i === a.length - 1).map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2]]);
+    c.route.points = c.route.points.filter((_, i, a) => i % step === 0 || i === a.length - 1);
   }
-  return location.origin + location.pathname + "#p=" + await pack(c);
+  if (c.route?.points) c.route.points = c.route.points.map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2]]);
+  return c;
+}
+// Coordonnées du départ masquées sur l'affiche : le lien ne doit pas les donner non plus. Tout ce qui est à moins
+// de 1 km du départ est retiré, et le départ est placé là où le tracé en sort. Les km affichés restent les vrais.
+const HIDE_KM = 1;
+function hideStart(c) {
+  const raw = state.route.points, home = state.start.lat != null ? [state.start.lat, state.start.lon] : raw[0];
+  const near = p => distKm(home, p) < HIDE_KM, i0 = nearest(kmTrack(), home[0], home[1]).i;
+  const first = kmTrack().findIndex((p, i) => i >= i0 && !near(p)), out = kmTrack()[first];
+  if (!out) throw new Error("ce parcours est trop court pour cacher son départ. Cochez « Coordonnées GPS du départ » ou partagez seulement l'image.");
+  const stops = buildModel(state).stops, all = c.stages.every(s => s.lat != null || s.kmTarget != null);
+  if (c.route.points) c.route.points = kmTrack().slice(first).filter(p => !near(p)).map(p => p.slice(0, 3));
+  const rest = c.route.points || kmTrack().slice(first).filter(p => !near(p));
+  Object.assign(c.start, { lat: out[0], lon: out[1] });
+  c.stages.forEach((s, i) => {
+    const moved = s.lat != null && near([s.lat, s.lon]);
+    if (moved) { const p = i === c.stages.length - 1 ? rest.at(-1) : rest[nearest(rest, s.lat, s.lon).i]; s.lat = p[0]; s.lon = p[1]; }
+    if (s.kmTarget != null) s.kmTarget = Math.max(0, s.kmTarget - (out[3] - kmTrack()[i0][3]));
+    if (all && (i === 0 || moved || i === c.stages.length - 1) && (s.km === "" || s.km == null)) s.km = fmtKm(stops[i].dist);
+  });
+}
+// Bloc « lien » de la fenêtre Partager
+let lastLink = null, linkBusy = false;   // lastLink : { json, uid, url, end }, pour ne pas recréer un lien identique
+function renderLink(err = "") {
+  const on = !!history.currentUser(), json = JSON.stringify(projectCopy());
+  if (lastLink && (lastLink.uid !== ownerId() || lastLink.json !== json || lastLink.end <= Date.now())) lastLink = null;
+  $("link-signin").hidden = on; $("link-make").hidden = !on || !!lastLink; $("link-done").hidden = !lastLink;
+  $("link-make").disabled = linkBusy; $("link-make").textContent = linkBusy ? "Création du lien…" : "Créer un lien";
+  $("link-msg").textContent = lastLink ? `Valable jusqu'au ${history.dateTime(lastLink.end)}.` : err; $("link-msg").classList.toggle("err", !lastLink && !!err);
+  if (lastLink) $("share-link").value = lastLink.url;
+}
+async function makeLink() {
+  if (linkBusy) return;
+  linkBusy = true; renderLink();
+  let err = "";
+  try {
+    const json = JSON.stringify(projectCopy()), uid = ownerId(), { code, end } = await history.createShare(sharedProject());
+    lastLink = { json, uid, end, url: SITE() + "#s=" + code };
+  } catch (e) { err = "Lien non créé : " + (e.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : e.message); }
+  linkBusy = false; renderLink(err);
+  if (lastLink && !$("share").hidden) $("share-link").focus();
+}
+async function copyLink() {
+  const b = $("link-copy");
+  try { await navigator.clipboard.writeText($("share-link").value); b.textContent = "Copié ✓"; setTimeout(() => { b.textContent = "Copier"; }, 2500); }
+  catch { $("share-link").select(); $("link-msg").textContent = "Copiez le lien sélectionné."; }
 }
 // Partager : l'aperçu basse définition (filigrane si WATERMARK) et une invitation à créer sa propre affiche
 const SITE = () => location.origin + location.pathname;
@@ -1170,8 +1215,7 @@ const toJpeg = (c, q) => new Promise(r => c.toBlob(r, "image/jpeg", q));
 let shareScope = "un", shareRun = 0, shareFiles = null;   // shareFiles : images prêtes à partager
 function openShare() {
   if (!state.route?.points?.length) return;
-  $("share").hidden = false; $("share-link").value = "";
-  shareLink().then(l => { $("share-link").value = l; }, () => {});
+  $("share").hidden = false; renderLink();
   setShareScope("un"); $("btn-share-go").focus();
 }
 function closeShare() { if ($("share").hidden) return; shareRun++; shareFiles = null; $("share").hidden = true; $("btn-share").focus(); }
@@ -1231,30 +1275,85 @@ async function onShareGo() {
   try { await navigator.clipboard.writeText(text); msg.textContent = `${what} et le message est copié avec le lien du site : collez-le dans votre e-mail ou votre message.`; }
   catch { msg.textContent = `${what}. Ajoutez ce message : « ${text} »`; }
 }
-async function openShared(t) {
+// Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
+function checkProject(p) {
+  const r = p?.route, pts = r?.points;
+  if (!r || typeof r !== "object" || !Array.isArray(p.stages || []) || (p.stages || []).length > 400) return false;
+  if (!pts) return r.id != null;
+  if (!Array.isArray(pts) || pts.length < 2 || !pts.every(q => Array.isArray(q) && Math.abs(q[0]) <= 90 && Math.abs(q[1]) <= 180)) return false;
+  return withKm(pts).at(-1)[3] < 20000;
+}
+async function openShared(read) {
+  const home = () => { window.history.replaceState(null, "", "#accueil"); show("accueil"); };
+  let p;
+  show("accueil");
   try {
-    const p = await unpack(t);
-    if (state.route) await keepCopy("Affiche mise de côté à l'ouverture d'un lien");
+    p = await read();
+    if (p && !checkProject(p)) throw new Error("contenu illisible");
+  } catch (e) { home(); tell("Lien impossible à ouvrir", `Ce lien n'a pas pu être ouvert : ${e.message} Réessayez, ou demandez un nouveau lien.`); return; }
+  if (!p) { home(); tell("Ce lien n'est plus valable", `Un lien de partage s'ouvre pendant ${history.LINK_HOURS} heures. Celui-ci a expiré, ou son adresse est incomplète : demandez-en un nouveau à la personne qui vous l'a envoyé.`); return; }
+  let put = null;
+  try { await history.settled(); if (state.route) { put = await storeCard("Affiche mise de côté à l'ouverture d'un lien", true); if (!put) { home(); return; } } }
+  catch (e) { home(); tell("Lien pas encore ouvert", `Votre affiche en cours n'a pas pu être mise de côté : ${e.message} Pour ne pas la perdre, le lien n'a pas été ouvert.`); return; }
+  try {
     await applyProject(p);
     window.history.replaceState(null, "", "#editeur");
     show("editeur");
-    $("preview-info").textContent = "Affiche ouverte depuis un lien de partage. Votre affiche précédente est dans Mes cartes.";
-  } catch (e) {
-    window.history.replaceState(null, "", "#accueil"); show("accueil");
-    alert("Ce lien de partage est incomplet ou abîmé.");
-  }
+    $("preview-info").textContent = "Affiche ouverte depuis un lien de partage." + (put?.id ? " Votre affiche précédente est dans Mes cartes." : "");
+  } catch (e) { home(); tell("Lien impossible à ouvrir", `Cette affiche n'a pas pu être ouverte : ${e.message}`); }
+}
+function tell(title, text) {
+  $("tell-title").textContent = title; $("tell-text").textContent = text;
+  if (!$("tell").open) $("tell").showModal();
 }
 
-// ---------------------------------------------------------------- dupliquer
-// L'original est rangé dans Mes cartes ; on continue sur la copie.
+// ---------------------------------------------------------------- ranger l'affiche dans Mes cartes
+const mine = () => kept && kept.uid === ownerId() ? [kept.id] : [];   // version précédente de la même carte
 async function keepCopy(note, replaces) {
   const m = buildModel(state), f = sizeOf(state);
   return history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
     output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() }, replaces);
 }
+// Enregistre l'affiche en cours ; quand les 20 places sont prises, fait choisir la carte à supprimer.
+// Renvoie { id }, {} si la personne continue sans la garder (skip), ou null si elle annule.
+async function storeCard(note, skip = false) {
+  try { return { id: await keepCopy(note, mine()) }; }
+  catch (e) {
+    if (e.code !== "full") throw e;
+    const pick = await askRoom(e.items, skip);
+    return !pick ? null : pick === "skip" ? {} : { id: await keepCopy(note, pick) };
+  }
+}
+function askRoom(items, skip) {
+  const box = $("ask-room"), need = items.length - history.MAX_CARDS + 1, ok = $("room-yes"), list = $("room-list");
+  if (box.open) return Promise.resolve(null);
+  const cards = need > 1 ? `${need} cartes` : "une carte";
+  $("room-title").textContent = need > 1 ? "Trop de cartes enregistrées" : `Vos ${history.MAX_CARDS} places sont prises`;
+  $("room-text").textContent = `Pour enregistrer « ${buildModel(state).title || state.title || "Affiche sans titre"} », choisissez ${cards} à supprimer.`
+    + (need > 1 ? ` Vous en avez ${items.length}, la limite est de ${history.MAX_CARDS}.` : "") + " La suppression est définitive.";
+  list.innerHTML = "";
+  for (const e of items) {
+    let p = {}; try { p = history.projectOf(e); } catch { /* entrée abîmée */ }
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="${need > 1 ? "checkbox" : "radio"}" name="room"><span><b></b><small></small></span>`;
+    l.querySelector("input").value = e.id;
+    l.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    l.querySelector("small").textContent = [STYLES[styleOf(p?.style)].label, e.format, "enregistrée le " + new Date(e.date).toLocaleDateString("fr-FR", { dateStyle: "long" })].filter(Boolean).join(" · ");
+    list.appendChild(l);
+  }
+  const chosen = () => [...list.querySelectorAll("input:checked")].map(i => i.value);
+  const upd = () => { const n = chosen().length; ok.disabled = n < need; ok.textContent = need > 1 && n < need ? `Encore ${need - n} à choisir` : "Supprimer et enregistrer"; };
+  list.onchange = upd; upd();
+  $("room-skip").hidden = !skip;
+  box.returnValue = ""; box.showModal(); list.querySelector("input").focus({ preventScroll: true });
+  return new Promise(done => box.addEventListener("close", () => done(box.returnValue === "ok" ? chosen() : box.returnValue === "skip" ? "skip" : null), { once: true }));
+}
+
+// ---------------------------------------------------------------- dupliquer
+// L'original est rangé dans Mes cartes ; on continue sur la copie.
 async function onDuplicate() {
   try {
-    await keepCopy("Copie avant variante");
+    if (!await storeCard("Enregistrée")) return;
     setKept(null);
     $("preview-info").textContent = "L'original est rangé dans Mes cartes. Vous modifiez maintenant une copie : changez l'année, les marcheurs…";
   } catch (e) { $("preview-info").textContent = "Duplication impossible : " + e.message; }
@@ -1529,7 +1628,7 @@ async function exportHD() {
   try {
     if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
     // réglages figés : on peut continuer à modifier l'affiche pendant le calcul
-    const snap = structuredClone(state), project = projectCopy(), sheet = activeSheet();
+    const snap = structuredClone(state), project = projectCopy(), keptAtStart = mine(), sheet = activeSheet();
     const f = sizeOf(snap), dpi = +snap.dpi || f.dpi, page = pageLayout(snap, dpi / 25.4), isPdf = snap.output === "pdf";
     const styles = all ? ALL : [styleOf(snap.style)], suffix = sheet ? "-sur-" + sheet.name : "";
     const notes = new Map(), failed = [];
@@ -1572,9 +1671,14 @@ async function exportHD() {
     download(file.blob, file.name);
     st((all ? `Fichier créé : ${done} styles, ${page.wPx} × ${page.hPx} px chacun à ${dpi} dpi` : `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi`) + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "")
       + (missing ? ` (attention : ${missing} morceau(x) de carte manquant(s), réessayez)` : "") + "." + (failed.length ? ` Non créé : ${failed.join(", ")}. Réessayez, ou choisissez une résolution plus basse.` : ""), !!missing || !!failed.length);
+    const before = keptAtStart, was = JSON.stringify(kept);
     history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (sheet ? ` sur ${sheet.name}` : "") + (all ? ` · ${done} styles` : ""),
-      output: snap.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project })
-      .catch(e => console.warn("Historique non enregistré", e));
+      output: snap.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project }, before)
+      // même affiche téléchargée ou enregistrée plusieurs fois : une seule carte
+      .then(id => { if (JSON.stringify(kept) === was) setKept(id, project); }, e => {
+        if (e.code === "full") $("export-status").textContent += ` Affiche non gardée dans Mes cartes : vos ${history.MAX_CARDS} places sont prises. Touchez « Enregistrer » pour choisir laquelle remplacer.`;
+        else console.warn("Historique non enregistré", e);
+      });
   } catch (e) { st(e.message, true); }
   finally { exporting = null; btn.disabled = false; renderScope(); }
 }
@@ -1690,7 +1794,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=35")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=36")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1703,8 +1807,8 @@ async function openExample(ex, style, btn) {
 const KEEP = "mytrack:carte";
 let kept = null;                       // { id, uid, json }
 const ownerId = () => history.currentUser()?.uid || "";
-function setKept(id) {
-  kept = id ? { id, uid: ownerId(), json: JSON.stringify(projectCopy()) } : null;
+function setKept(id, project = null) {
+  kept = id ? { id, uid: ownerId(), json: JSON.stringify(project || projectCopy()) } : null;
   try { kept ? localStorage.setItem(KEEP, JSON.stringify({ id: kept.id, uid: kept.uid })) : localStorage.removeItem(KEEP); } catch { /* sans gravité : une copie de plus */ }
 }
 const isCard = e => e.output === "brouillon";
@@ -1747,6 +1851,7 @@ async function renderCards() {
     lead.querySelector("b").textContent = u.email || u.displayName || "Google";
     lead.querySelector("button").addEventListener("click", () => history.signOut());
   } else lead.textContent = st === "loading" ? "" : "Rouvrez une carte pour la modifier ou la télécharger à nouveau.";
+  $("cards-count").textContent = "";
   const n = u ? history.localCount() : 0, imp = $("import-local");
   imp.hidden = !n;
   if (n) imp.querySelector("p").textContent = n > 1 ? `${n} cartes sont gardées seulement dans ce navigateur.` : "Une carte est gardée seulement dans ce navigateur.";
@@ -1756,6 +1861,7 @@ async function renderCards() {
   try { items = await history.list(); }
   catch (e) { if (run === cardsRun) box.innerHTML = `<p class="muted">Vos cartes n'ont pas pu être chargées : ${esc(e.message)}</p>`; return; }
   if (run !== cardsRun) return;   // compte changé entre-temps
+  $("cards-count").textContent = items.length ? `${items.length} carte${items.length > 1 ? "s" : ""} sur ${history.MAX_CARDS} possibles.` : "";
   if (!items.length) {
     box.innerHTML = `<p class="muted">${u ? "Aucune carte dans votre compte pour l'instant." : "Aucune carte dans ce navigateur pour l'instant."} Dans l'éditeur, touchez « Enregistrer » : elle apparaîtra ici.</p><p><a class="pill primary small" href="#infos">Créer mon affiche</a></p>`;
     return;
@@ -1776,7 +1882,7 @@ async function renderCards() {
       const unsaved = state.route && kept?.json !== JSON.stringify(projectCopy());
       if (unsaved && !await askReplace(title)) return;
       open.disabled = true; open.textContent = "Ouverture…";
-      try { await applyProject(history.projectOf(e)); setKept(isCard(e) ? e.id : null); go("editeur"); }
+      try { await applyProject(history.projectOf(e)); setKept(e.id); go("editeur"); }
       catch (err) { alert("Cette carte n'a pas pu être ouverte : " + err.message); }
       finally { open.disabled = false; open.textContent = "Ouvrir"; }
     });
@@ -1795,8 +1901,9 @@ async function keepCard() {
   if (!state.route) return;
   btn.disabled = true; btn.textContent = "Enregistrement…";
   try {
-    const mine = kept && kept.uid === ownerId() ? kept.id : null;
-    setKept(await keepCopy("Enregistrée", mine));
+    const put = await storeCard("Enregistrée");
+    if (!put) { btn.textContent = "Enregistrer"; info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
+    setKept(put.id);
     btn.textContent = "Enregistrée ✓";
     info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
       + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
@@ -1814,6 +1921,7 @@ async function onSignIn(btn) {
   try {
     if (!await history.signIn()) return;
     if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
+    else if (btn.closest("#share")) await makeLink();
   } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
   finally { btn.disabled = false; }
 }
@@ -1891,7 +1999,7 @@ function setup() {
   window.addEventListener("hashchange", () => $("ask-replace").close());
   $("import-local").querySelector("button").addEventListener("click", async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = "Ajout en cours…";
-    try { await history.importLocal(); } catch (err) { alert("Certaines cartes n'ont pas pu être ajoutées : " + err.message); }
+    try { const left = await history.importLocal(); if (left) tell("Votre compte est plein", `${left > 1 ? `${left} cartes restent` : "Une carte reste"} seulement dans ce navigateur : votre compte garde ${history.MAX_CARDS} cartes au plus. Supprimez-en pour ajouter les autres.`); } catch (err) { alert("Certaines cartes n'ont pas pu être ajoutées : " + err.message); }
     finally { b.disabled = false; renderCards(); }
   });
   $("btn-stage-add").addEventListener("click", () => { state.stages.push(newStage()); openStage = state.stages.length - 1; renderStages(); });
@@ -1936,6 +2044,10 @@ function setup() {
   $("share").addEventListener("click", e => { if (e.target.id === "share") closeShare(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
   $("share-link").addEventListener("focus", e => e.target.select());
+  $("link-make").addEventListener("click", makeLink); $("link-copy").addEventListener("click", copyLink);
+  $("tell-ok").addEventListener("click", () => $("tell").close());
+  for (const [id, v] of [["room-yes", "ok"], ["room-skip", "skip"], ["room-no", ""]]) $(id).addEventListener("click", () => $("ask-room").close(v));
+  window.addEventListener("hashchange", () => $("ask-room").close());
   for (const b of $("share-scope").children) b.addEventListener("click", () => { setShareScope(b.dataset.scope); b.focus(); });
   for (const b of $("export-scope").children) b.addEventListener("click", () => { exportScope = b.dataset.scope; renderScope(); b.focus(); });
   $("btn-dup").addEventListener("click", onDuplicate);
@@ -1955,7 +2067,7 @@ setup();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); if (!$("mes-cartes").hidden) renderCards(); });
+  history.onChange(() => { renderAccounts(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

@@ -1,12 +1,55 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Chaque personne ne lit et n'écrit que son propre historique
+    // Textes courts : un champ absent est accepté
+    function short(d, k, max) { return d.get(k, '') is string && d.get(k, '').size() <= max; }
+
+    // Mes cartes : chaque personne ne lit et n'écrit que les siennes.
+    // Une règle ne sait pas compter les documents : chaque carte occupe donc un des 20 emplacements c01 à c20.
     match /users/{uid}/exports/{entry} {
+      function validCard(d) {
+        return d.keys().hasOnly(['title', 'participants', 'dates', 'format', 'output', 'dpi', 'size', 'fileName', 'project', 'date', 'createdAt'])
+          && d.project is string && d.project.size() <= 300000
+          && short(d, 'title', 500) && short(d, 'participants', 500) && short(d, 'dates', 500) && short(d, 'format', 200)
+          && short(d, 'output', 20) && short(d, 'size', 100) && short(d, 'fileName', 500) && short(d, 'date', 40)
+          && (d.get('dpi', 0) is number) && d.createdAt == request.time;
+      }
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid
-                    && request.resource.data.keys().hasOnly(['title', 'participants', 'dates', 'format', 'output', 'dpi', 'size', 'fileName', 'project', 'date', 'createdAt'])
-                    && request.resource.data.project is string;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && entry.matches('c(0[1-9]|1[0-9]|20)') && validCard(request.resource.data);
+    }
+
+    // Liens de partage : lisibles sans compte par qui a le code, pendant 72 h. Personne ne peut en lister.
+    // Créer un lien demande un compte ; il ne peut plus être modifié ensuite.
+    match /shares/{code} {
+      function link(slot) { return /databases/$(database)/documents/users/$(request.auth.uid)/links/$(slot); }
+      function expired() { return request.time >= resource.data.createdAt + duration.value(72, 'h'); }
+      allow get: if !expired();
+      allow create: if request.auth != null && code.matches('[A-Za-z0-9]{10}')
+                    && request.resource.data.keys().hasOnly(['project', 'slot', 'createdAt'])
+                    && request.resource.data.project is string && request.resource.data.project.size() <= 150000
+                    && request.resource.data.slot is string && request.resource.data.slot.matches('l(0[1-9]|1[0-9]|20)')
+                    && request.resource.data.createdAt == request.time
+                    && getAfter(link(request.resource.data.slot)).data.code == code;
+      // un partage expiré peut être effacé par n'importe qui ; avant, seulement par la personne qui l'a créé
+      allow delete: if resource == null || expired()
+                    || (request.auth != null && get(link(resource.data.slot)).data.code == code);
+    }
+
+    // Emplacements des liens d'une personne (l01 à l20) : 20 partages au plus à la fois
+    match /users/{uid}/links/{slot} {
+      function share(code) { return /databases/$(database)/documents/shares/$(code); }
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && slot.matches('l(0[1-9]|1[0-9]|20)')
+                            && request.resource.data.keys().hasOnly(['code', 'createdAt'])
+                            && request.resource.data.code is string && request.resource.data.code.matches('[A-Za-z0-9]{10}')
+                            && request.resource.data.createdAt == request.time
+                            && !exists(share(request.resource.data.code))
+                            && getAfter(share(request.resource.data.code)).data.slot == slot
+                            && (resource == null || !existsAfter(share(resource.data.code)));
+      allow delete: if request.auth != null && request.auth.uid == uid
+                    && (resource == null || !existsAfter(share(resource.data.code)));
     }
   }
 }

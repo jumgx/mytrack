@@ -451,3 +451,17 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .ask-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:24px}
 @media (max-width:480px){.ask-buttons{flex-direction:column-reverse}}
 @media (prefers-reduced-motion:reduce){.ask[open]{animation:none}}
+
+/* choix de la carte à supprimer, lien de partage */
+.ask#ask-room[open]{display:flex;flex-direction:column}
+.room-list{margin:16px 0 0;padding:0 16px;overflow:auto;flex:1 1 auto;min-height:120px}
+.room-list label{display:flex;align-items:flex-start;gap:12px;padding:12px 8px;border-top:1px solid var(--line2);cursor:pointer;overflow-wrap:anywhere}
+.room-list label:has(input:checked){background:var(--grey);border-radius:10px}
+.room-list input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--trail)}
+.room-list b,.room-list small{display:block}.room-list small{margin-top:2px;color:var(--muted)}
+.share-link{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line2);padding-top:14px}
+.share-link h3{margin:0;font-size:16px}.share-link p{margin:0}.share-link .status:empty{display:none}
+.link-row{display:flex;gap:8px;align-items:center}
+.link-row input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.link-row[hidden],.share-link .signin[hidden]{display:none}
+.ask-buttons .pill:disabled{background:var(--line2);border-color:var(--line2);color:var(--muted);cursor:default}
