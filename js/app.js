@@ -4,7 +4,7 @@ import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARK
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
-import { buildModel, parseDate, LANGS, maxNamed } from "./model.js";
+import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
@@ -44,6 +44,19 @@ let saveTimer;
 function changed({ preview = true } = {}) {
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { save(); recordUndo(); }, 500);
   if (preview) schedulePreview();
+}
+
+// Altitudes : elles arrivent après le tracé (voir loadOrientedRoute). L'affiche est déjà modifiable ;
+// le profil, le D+ et le point culminant se complètent tout seuls.
+let elevJob = null;
+const elevPending = () => !!elevJob && state.route?.points === elevJob.points;
+function followElevation(r) {
+  if (!r.elevation) return;
+  const job = elevJob = { points: r.points };
+  job.done = r.elevation.then(pts => {
+    if (state.route?.points === job.points) { state.route.points = pts; schedulePreview(); }
+    if (elevJob === job) elevJob = null;
+  });
 }
 
 // ================================================================== navigation
@@ -259,6 +272,7 @@ async function generate(ev) {
     Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: keep.participants });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
+    followElevation(r);
     state.places = places;
     state.notice = warning || "";
     // départ et arrivée posés au bout du chemin quand il finit tout près (sinon le centre de la commune)
@@ -732,6 +746,7 @@ async function onShare() {
   const box = $("share-box"), msg = $("share-msg");
   box.hidden = false; msg.textContent = "Préparation de l'aperçu…";
   try {
+    if (elevPending()) { msg.textContent = "Les altitudes arrivent, l'aperçu sera prêt juste après…"; await elevJob.done; clearTimeout(previewTimer); await renderPreview(); }
     const c = $("preview");
     if (!c.width) throw new Error("l'aperçu n'est pas encore prêt");
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
@@ -919,7 +934,7 @@ async function renderPreview() {
   const id = ++renderId;
   const model = withPhoto(buildModel(state));
   lastModel = model.empty ? null : model;
-  $("warnings").innerHTML = [state.notice, ...model.warnings].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
+  $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model);
   if (!model.empty) updateSummary(model);
   if (model.empty) return;
@@ -990,10 +1005,12 @@ function updatePlaceholders(model) {
 
 // ================================================================== export HD
 async function exportHD() {
-  const model = withPhoto(buildModel(state));
-  if (model.empty) return;
+  if (!state.route?.points?.length) return;
   const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
   const btn = $("btn-export"); btn.disabled = true;
+  if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
+  const model = withPhoto(buildModel(state));
+  if (model.empty) { btn.disabled = false; return; }
   const f = FORMATS[state.format], dpi = +state.dpi || f.dpi;
   const page = pageLayout(state.format, dpi / 25.4);
   st(`Préparation ${page.wPx} × ${page.hPx} px…`);
@@ -1056,7 +1073,8 @@ function download(blob, name) {
 
 // ================================================================== projets et historique
 function saveProject() {
-  download(new Blob([JSON.stringify(state)], { type: "application/json" }),
+  // altitudes pas encore arrivées : projet enregistré sans le tracé, retéléchargé complet à l'ouverture
+  download(new Blob([JSON.stringify(elevPending() ? projectCopy() : state)], { type: "application/json" }),
     (slug((state.title || "").split(":")[0]) || "affiche") + "-" + (slug(state.participants) || "projet") + ".mytrack.json");
 }
 async function applyProject(p) {
@@ -1073,6 +1091,7 @@ async function applyProject(p) {
     const lastS = state.stages.filter(s => s.lat != null).at(-1);
     const r = state.route.legs ? await loadChain(state.route) : await loadOrientedRoute(state.route.id, a || lastS, lastS || a);
     state.route.points = r.points;
+    followElevation(r);
   }
   save();
   Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state }); updUndo();

@@ -33,9 +33,9 @@ async function cached(key, fetcher) {
   job.catch(() => mem.delete(key));
   return job;
 }
-function getJson(url) {
+function getJson(url, timeout = 0) {
   return cached(url, async () => {
-    const r = await fetch(url);
+    const r = await fetch(url, timeout ? { signal: AbortSignal.timeout(timeout) } : undefined);
     if (!r.ok) throw new Error(`Service indisponible (${r.status}) : ${new URL(url).host}`);
     return r.json();
   });
@@ -98,7 +98,7 @@ export async function fetchRoute(id) {
 
 // Altitudes Waymarked (échantillons tous les ~50 m), rapprochées du tracé.
 // `pre` : réponse déjà demandée (téléchargée en même temps que le tracé, pour gagner du temps)
-export const fetchElevationRaw = id => getJson(`${WMT}/details/relation/${id}/way-elevation`);
+export const fetchElevationRaw = id => getJson(`${WMT}/details/relation/${id}/way-elevation`, 120000);   // au-delà de 2 min : altitudes de secours
 export async function fetchRouteElevation(id, route, pre) {
   const e = await (pre || fetchElevationRaw(id));
   const samples = [];
