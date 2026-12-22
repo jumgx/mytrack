@@ -98,8 +98,8 @@ function nord(c, x, y, rot, col, F) {
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
   const num = (n, k = 0) => n.toLocaleString(T.locale, { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: true }).replace(/\u202f/g, "\u00a0");
-  const d = { ...model, T, num, W: page.W, H: page.H, k: page.k, issues: [], missing: 0, tiles: 0, credit: [] };
-  const small = page.W < 1000;
+  const d = { ...model, T, num, W: page.W, H: page.H, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0, credit: [] };
+  const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
   const la = model.track.reduce((s, p) => s + p[0], 0) / model.track.length;
@@ -180,9 +180,12 @@ async function frontiere(c, d, duo) {
   if (contraste(A, B) < DUO_MIN) d.issues.push("Les deux couleurs de la frontière se ressemblent : les noms seront difficiles à lire.");
   const big = S => `900 extra-condensed ${S}px ${F}`;
   const raw = d.samp(0, d.totalKm, .15, 2, 3500), a0 = raw[0], a1 = raw.at(-1);
-  // tracé trop couché : on tourne la carte pour que le chemin descende la feuille (flèche du nord à l'appui)
+  // tracé couché : la frontière va d'un bord à l'autre et sépare le haut du bas (nord en haut) ; ou bien, au choix,
+  // on tourne la carte pour que le chemin descende la feuille (flèche du nord à l'appui)
   let rot = 0;
-  if (!d.loop) { const an = Math.atan2(a1[0] - a0[0], a1[1] - a0[1]); if (Math.abs(an) > Math.PI / 5 && Math.abs(an) < Math.PI * .8) rot = an; }
+  const an = d.loop ? 0 : Math.atan2(a1[0] - a0[0], a1[1] - a0[1]), turn = Math.abs(an) > Math.PI / 5 && Math.abs(an) < Math.PI * .8;
+  if (turn && !d.north) rot = an;
+  if (!rot && !d.loop && Math.abs(a1[0] - a0[0]) > Math.abs(a1[1] - a0[1])) return { ...frontiereCouchee(c, d, A, B, NUM, raw), turn, sides: ["Haut", "Bas"] };
   const cs = Math.cos(rot), sn = Math.sin(rot), R = p => [p[0] * cs - p[1] * sn, p[0] * sn + p[1] * cs, p[2], p[3]];
   const P0 = raw.map(R), box = d.loop ? [W * .227, 190, W * .546, H - 507] : [W * .285, 110, W * .43, H - 287], f = fit(P0, ...box), P = P0.map(f);
   c.fillStyle = B; c.fillRect(0, 0, W, H); c.fillStyle = A;
@@ -295,7 +298,83 @@ async function frontiere(c, d, duo) {
   if (rot) {   // flèche du nord
     nord(c, fs === "L" ? W - 70 : 70, H - 84, rot, d.loop || fs === "L" ? A : B, F);
   }
-  return { sign: [fx, H - 18, fc, al], credit: [fs === "L" ? W - M : M, H - 18, d.loop ? A : fs === "L" ? A : B, fs === "L" ? "right" : "left"] };
+  return { turn, sides: d.loop ? ["Dedans", "Autour"] : ["Gauche", "Droite"], sign: [fx, H - 18, fc, al], credit: [fs === "L" ? W - M : M, H - 18, d.loop ? A : fs === "L" ? A : B, fs === "L" ? "right" : "left"] };
+}
+
+// Chemin plus large que haut, nord en haut : une couleur au-dessus (A), l'autre en dessous (B).
+// Chaque nom est tenu par un trait vertical, au-dessus ou en dessous du chemin.
+function frontiereCouchee(c, d, A, B, NUM, raw) {
+  const { W, H, T } = d, F = '"Archivo"', M = 44, GP = 24, big = S => `900 extra-condensed ${S}px ${F}`, FOOT = 128;
+  const f = fit(raw, W * .09, H * .27, W * .82, H * .42), P = raw.map(f), n = P[0][0] < P.at(-1)[0] ? P : [...P].reverse();
+  const all = [[0, n[0][1]], ...n, [W, n.at(-1)[1]]];
+  c.fillStyle = B; c.fillRect(0, 0, W, H); c.fillStyle = A; line(c, [[0, 0], ...all, [W, 0]]); c.closePath(); c.fill();
+  // bords haut et bas de la frontière, colonne par colonne
+  const WW = Math.ceil(W), mn = new Float64Array(WW).fill(1e9), mx = new Float64Array(WW).fill(-1e9);
+  for (let i = 1; i < all.length; i++) {
+    const [a, b] = [all[i - 1], all[i]], q = Math.ceil(Math.abs(b[0] - a[0])) + 1;
+    for (let k = 0; k <= q; k++) { const x = Math.round(a[0] + (b[0] - a[0]) * k / q), y = a[1] + (b[1] - a[1]) * k / q; if (x >= 0 && x < WW) { mn[x] = Math.min(mn[x], y); mx[x] = Math.max(mx[x], y); } }
+  }
+  const items = [d.zero, ...d.shown].map(t => ({ ...t, p: f(d.at(t.km)) })).filter(t => t.name || t.n);
+  const info = t => t.n ? `${t.n}.  ${d.info(t)}` : T.start;
+  // coupe un nom en q lignes au plus, la plus longue étant la plus courte possible
+  const couper = (name, q) => {
+    const w = name.toUpperCase().split(/(?<=-)| /), sp = a => a.reduce((s, x) => s + (s && !s.endsWith("-") ? " " : "") + x, "");
+    let best = null;
+    for (let m = 0; m < 1 << Math.min(w.length - 1, 8); m++) {
+      const li = [[w[0]]]; for (let i = 1; i < w.length; i++) if (m >> (i - 1) & 1) li.push([w[i]]); else li.at(-1).push(w[i]);
+      if (li.length !== q) continue;
+      const l = li.map(sp), W_ = Math.max(...l.map(x => c.measureText(x).width)); if (!best || W_ < best.w) best = { li: l, w: W_ };
+    }
+    return best;
+  };
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const pose = (S, auto) => {
+    const L = S * .85, used = [[0, H - FOOT, W, H], ...items.map(t => [t.p[0] - 14, t.p[1] - 14, t.p[0] + 14, t.p[1] + 14])], out = [], fail = []; let last = "D";
+    const ordre = [...items].sort((a, b) => a.p[0] - b.p[0]);
+    for (const t of auto ? ordre : d.handFirst(ordre)) {
+      const [px, py] = t.p, own = [px - 14, py - 14, px + 14, py + 14]; let b = null;
+      // réglages d'Étapes : gauche ou droite = côté du trait ; décalage négatif = au-dessus, positif = en dessous
+      const cotes = !auto && t.side === "L" ? [-1] : !auto && t.side === "R" ? [1] : [1, -1], dy = auto ? 0 : t.dy || 0;
+      for (let q = 1; q <= 3; q++) {
+        c.font = big(S); const r = couper(t.name, q); if (!r) break;
+        c.font = `600 14px ${F}`; const w = Math.max(r.w, c.measureText(info(t)).width), h = 28 + q * L;
+        for (const sd of cotes) {
+          const x0 = sd > 0 ? px - 1.5 : px - 11 - w, x1 = sd > 0 ? px + 11 + w : px + 1.5; if (x0 < 24 || x1 > W - 24) continue;
+          let hi = 1e9, lo = -1e9; for (let x = Math.floor(x0 - 6); x <= x1 + 6; x++) if (x >= 0 && x < WW) { hi = Math.min(hi, mn[x]); lo = Math.max(lo, mx[x]); }
+          for (const v of dy ? [dy < 0 ? "U" : "D"] : ["U", "D"]) for (let g = Math.abs(dy); g <= (dy ? Math.abs(dy) : 420); g += 10) {
+            const y0 = v === "U" ? hi - GP - g - h : lo + GP + g, y1 = y0 + h;
+            if (y0 < 28 || y1 > H - FOOT - 10) break;
+            const box = [x0 - 9, y0 - 7, x1 + 9, y1 + 7], tr = v === "U" ? [px - 7, y0, px + 7, py] : [px - 7, py, px + 7, y1];
+            if (used.some(u => (u[0] !== own[0] || u[1] !== own[1]) && (hit(box, u) || hit(tr, u)))) continue;
+            const long = v === "U" ? py - y1 : y0 - py, coupe = v === "U" ? py - mn[clamp(Math.round(px), 0, WW - 1)] : mx[clamp(Math.round(px), 0, WW - 1)] - py;
+            const co = long + (coupe > 8 ? 60 : 0) + (v === last ? 25 : 0) + [0, 0, 14, 45][q] + (sd < 0 ? 6 : 0);
+            if (!b || co < b.co) b = { co, v, sd, x: sd > 0 ? px + 10 : px - 10, y0, y1, li: r.li, S, L, box, tr };
+            break;
+          }
+        }
+      }
+      if (!b) { fail.push(t); continue; }
+      last = b.v; used.push(b.box, b.tr); out.push([t, b]);
+    }
+    return { out, fail };
+  };
+  let r = null;
+  const essai = auto => { for (const S of [64, 58, 52, 46, 40, 35, 30, 26, 22]) { const e = pose(S, auto); if (!r || e.fail.length < r.fail.length) r = e; if (!e.fail.length) return; } };
+  essai(false);
+  if (r.fail.length && items.some(d.byHand)) { const q = r; r = null; essai(true); if (r.fail.length < q.fail.length) d.issues.push("Les côtés ou décalages choisis ne laissent pas assez de place aux noms : placement automatique."); else r = q; }
+  for (const [t, b] of r.out) {
+    const co = b.v === "U" ? B : A, al = b.sd > 0 ? "left" : "right";
+    c.strokeStyle = co; c.lineWidth = 2; c.beginPath(); c.moveTo(t.p[0], t.p[1]); c.lineTo(t.p[0], b.v === "U" ? b.y0 : b.y1); c.stroke();
+    txt(c, info(t), b.x, b.y0 + 12, `600 14px ${F}`, co, al);
+    b.li.forEach((s, i) => txt(c, s, b.x, b.y0 + 26 + (i + 1) * b.L - 4, big(b.S), co, al));
+  }
+  if (r.fail.length) d.issues.push(`Pas assez de place pour ${r.fail.map(t => `« ${t.name} »`).join(", ")} : retirez un nom (case « Carte » dans Étapes) ou raccourcissez-le.`);
+  c.textBaseline = "middle"; c.fillStyle = "#fff";
+  if (d.many) for (const s of d.stops.filter(s => s.onMap === false)) { c.beginPath(); c.arc(...f(d.at(s.km)), 4, 0, 7); c.fill(); }
+  for (const t of items) { c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, t.n ? 12 : 9, 0, 7); c.fill(); if (t.n) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center"); }
+  c.textBaseline = "alphabetic";
+  fitTxt(c, d.title, M, H - 92, 700, 19, F, A, "left", W - 2 * M); fitTxt(c, d.names, M, H - 68, 400, 18, F, A, "left", W - 2 * M); fitTxt(c, d.join(d.dates, d.dist), M, H - 45, 400, 18, F, A, "left", W - 2 * M);
+  return { sign: [M, H - 18, A, "left"], credit: [W - M, H - 18, A, "right"] };
 }
 
 // ================================================================== 2. ÉCRIT À PIED : les détours de chaque étape deviennent une ligne d'écriture
@@ -356,10 +435,10 @@ const TONS = {
   mono: [["#808080", "#8E8E8E", "#9C9C9C", "#AAAAAA", "#B8B8B8", "#C6C6C6", "#D4D4D4", "#E4E4E4", "#F7F7F5"], "#0A0A0A", "#141414"],
 };
 async function mosaique(c, d, ton) {
-  const { W, H, T } = d, [P, TR, INK] = TONS[ton], F = '"Familjen Grotesk"', L = d.shown, n = L.length, cols = d.small ? 3 : n > 12 ? 5 : 4, rws = Math.ceil(n / cols), BH = 128 + rws * 46, MH = H - BH;
+  const { W, H, T } = d, [P, TR, INK] = TONS[ton], F = '"Familjen Grotesk"', L = d.shown, n = L.length, cols = d.large ? d.small ? 4 : 6 : d.small ? 3 : n > 12 ? 5 : 4, rws = Math.ceil(n / cols), BH = 128 + rws * 46, MH = H - BH;
   c.fillStyle = P[8]; c.fillRect(0, 0, W, H);
   const P0 = d.samp(0, d.totalKm, .05, 1.5, 9000), f = fit(P0, W * .107, 75, W * .786, MH - 150), S = P0.map(f);
-  const nx = 36, s = W / nx, ny = Math.ceil(MH / s), E = [];
+  const nx = d.large ? Math.round(36 * W / d.S) : 36, s = W / nx, ny = Math.ceil(MH / s), E = [];
   const ele = await d.under(f, -s * 2, -s * 2, W + s * 2, MH + s * 2, s * .3);
   // altitude aux nœuds, moyennée sur la maille
   for (let j = -1; j <= ny + 1; j++) for (let i = -1; i <= nx + 1; i++) { let a = 0, w = 0; for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { const e = ele(...f.inv((i + p * .3) * s, (j + q * .3) * s)); if (e != null) { a += Math.max(e, -20); w++; } } E.push(w ? a / w : null); }
@@ -468,10 +547,12 @@ const CRETES = {   // récapitulatif, terres basses, terres hautes, tracé, text
 };
 async function crete(c, d, ton) {
   const { W, H, T } = d, [BASE, LO, HI, TR, TX, SEA_, INK = BASE] = CRETES[ton], F = '"Barlow Condensed"', L = d.shown, n = L.length, M = 48;
-  const co = d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = 44;
-  const under = 340 + ro * rh + 26;               // hauteur du récapitulatif, sous le profil
+  // en paysage, le récapitulatif tient en deux colonnes : titre et chiffres à gauche, étapes à droite
+  const ML = d.large, BW = ML ? W * .47 - M : W - 2 * M, BX = M + BW / 2;
+  const co = ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44;
+  const under = ML ? Math.max(292, 84 + ro * rh + 26) : 340 + ro * rh + 26;               // hauteur du récapitulatif, sous le profil
   const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
-  const P0 = d.samp(0, d.totalKm, .08, 2), f = fit(P0, W * .1, 80, W * .8, C0 - 150), P = P0.map(f);
+  const P0 = d.samp(0, d.totalKm, .08, 2), f = fit(P0, W * .1, ML ? 60 : 80, W * .8, C0 - (ML ? 110 : 150)), P = P0.map(f);
   const ele = await d.under(f, 0, 0, W, BM, 1 / d.k);
   d.fillEle(ele);
   // relief ombré, teinte selon l'altitude (au plus 2400 px de large, agrandi ensuite)
@@ -507,18 +588,18 @@ async function crete(c, d, ton) {
   });
   if (d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, INK, "center"); }
   // récapitulatif
-  const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, W - 2 * M, ls), yt = C0 + CH + 66 + Math.max(fs * .74, 62);
-  txt(c, name, W / 2, yt, `700 ${fs}px ${F}`, TX, "center", ls(fs));
-  const yd = yt + 48, dt = d.join(d.rest && d.ref, d.dates), ds = fitSize(c, dt, 25, 12, z => `600 ${z}px ${F}`, W - 2 * M - 80), dw = c.measureText(dt).width;
-  txt(c, dt, W / 2, yd, `600 ${ds}px ${F}`, TX, "center");
-  c.strokeStyle = TX; c.lineWidth = 2; c.lineCap = "butt"; c.beginPath(); c.moveTo(M, yd - 8); c.lineTo(W / 2 - dw / 2 - (dt ? 22 : 0), yd - 8); c.moveTo(W / 2 + dw / 2 + (dt ? 22 : 0), yd - 8); c.lineTo(W - M, yd - 8); c.stroke();
+  const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, BW, ls), yt = C0 + CH + 66 + Math.max(fs * .74, 62);
+  txt(c, name, BX, yt, `700 ${fs}px ${F}`, TX, "center", ls(fs));
+  const yd = yt + 48, dt = d.join(d.rest && d.ref, d.dates), ds = fitSize(c, dt, 25, 12, z => `600 ${z}px ${F}`, BW - 80), dw = c.measureText(dt).width;
+  txt(c, dt, BX, yd, `600 ${ds}px ${F}`, TX, "center");
+  c.strokeStyle = TX; c.lineWidth = 2; c.lineCap = "butt"; c.beginPath(); c.moveTo(M, yd - 8); c.lineTo(BX - dw / 2 - (dt ? 22 : 0), yd - 8); c.moveTo(BX + dw / 2 + (dt ? 22 : 0), yd - 8); c.lineTo(M + BW, yd - 8); c.stroke();
   const ok = v => v && v !== "—", yy = yd + 50, S = d.stats.map(v => v.v);
   const it = [ok(S[0]) && [S[0]], ok(S[1]) && [T.climb(S[1])], d.names && [d.names, true], ok(S[2]) && [S[2]], ok(S[3]) && [T.top(S[3])]].filter(Boolean);
-  let ns = 26, wd; do { ns -= .5; wd = it.map(([t, b]) => { c.font = `${b ? 700 : 600} ${ns}px ${F}`; return c.measureText(t).width + (b ? 28 : 0); }); } while (ns > 11 && wd.reduce((a, b) => a + b, 0) + 22 * (it.length - 1) > W - 2 * M);
-  const gp = it.length > 1 ? (W - 2 * M - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;
+  let ns = 26, wd; do { ns -= .5; wd = it.map(([t, b]) => { c.font = `${b ? 700 : 600} ${ns}px ${F}`; return c.measureText(t).width + (b ? 28 : 0); }); } while (ns > 11 && wd.reduce((a, b) => a + b, 0) + 22 * (it.length - 1) > BW);
+  const gp = it.length > 1 ? (BW - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;
   it.forEach(([t, b], i) => { if (b) { c.fillStyle = TX; c.fillRect(x, yy - ns, wd[i], ns * 1.4); } txt(c, t, x + (b ? 14 : 0), yy, `${b ? 700 : 600} ${ns}px ${F}`, b ? BASE : TX); x += wd[i] + gp; });
-  const cw = (W - 2 * M) / co, r0 = yy + 52, rr = Math.min(rh, (H - 44 - r0) / ro);
-  L.forEach((v, i) => { const X = M + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = v.n > 99 ? 36 : 26; txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
+  const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 : yy + 52, rr = Math.min(rh, (H - 44 - r0) / ro);
+  L.forEach((v, i) => { const X = LX + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = v.n > 99 ? 36 : 26; txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
   if (rr < 34) d.issues.push("Beaucoup d'étapes nommées pour ce format : la liste du bas est serrée. Décochez « Carte » pour quelques étapes.");
   return { photo, sign: [M, H - 15, TX, "left"], credit: [W - M, H - 15, TX, "right"] };
 }
@@ -527,8 +608,8 @@ async function crete(c, d, ton) {
 async function minimal(c, d, choice) {
   const { W, H, T } = d, fond = d.mono ? gris(choice) : choice, F = '"Familjen Grotesk"', INK = contraste(fond, "#FFFFFF") >= contraste(fond, "#1A1C19") ? "#FFFFFF" : "#1A1C19";
   c.fillStyle = fond; c.fillRect(0, 0, W, H);
-  const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - 297, sx = d.small ? .2 : d.loop ? .205 : .24;
-  let f = fit(P0, W * sx, 130, W * (1 - 2 * sx), BAS - 330);
+  const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - (d.large ? 185 : 297), sx = d.small ? .2 : d.loop ? .205 : .24;   // en paysage : titre à gauche, marcheurs et dates à droite
+  let f = d.large ? fit(P0, W * .2, 90, W * .6, BAS - 220) : fit(P0, W * sx, 130, W * (1 - 2 * sx), BAS - 330);
   // contexte : le trait de côte s'il y a la mer près du chemin, sinon une courbe de niveau
   const g = 5, nx = Math.ceil(W / g) + 1, ny = Math.ceil(H / g) + 1;
   const grille = async () => { const ele = await d.under(f, 0, 0, W + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g)); if (e != null) E[j * nx + i] = e; } d.fillEle(ele); return E; };
@@ -536,7 +617,7 @@ async function minimal(c, d, choice) {
   const X = P0.map(p => f(p)), xs = X.map(p => p[0]), ys = X.map(p => p[1]), mm = (a, h) => a.reduce((x, y) => h(x, y)), bx = [mm(xs, Math.min) - 130, mm(xs, Math.max) + 130, mm(ys, Math.min) - 130, mm(ys, Math.max) + 130];
   let m = 0, t = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i * g > bx[0] && i * g < bx[1] && j * g > bx[2] && j * g < bx[3]) { t++; if (E[j * nx + i] <= 0) m++; }
   const mer = m / t > .03;
-  if (mer) { f = fit(P0, W * .27, 220, W * .46, BAS - 500); E = await grille(); }
+  if (mer) { f = d.large ? fit(P0, W * .27, 110, W * .46, BAS - 270) : fit(P0, W * .27, 220, W * .46, BAS - 500); E = await grille(); }
   const flou = (E, r) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const O = new Float32Array(E.length); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let a = 0, w = 0; for (let q = -r; q <= r; q++) { const x = i + q * dx, y = j + q * dy; if (x < 0 || y < 0 || x >= nx || y >= ny) continue; const v = E[y * nx + x]; if (!isNaN(v)) { a += v; w++; } } O[j * nx + i] = w ? a / w : NaN; } E = O; } return E; };
   let niv = 0;
   if (mer) E = E.map(v => v <= 0 ? -20 : Math.min(20, v + 5));
@@ -581,6 +662,14 @@ async function minimal(c, d, choice) {
   });
   const photo = photoOf(c, d, { w: W - 88, h: BAS - 80 }, P, pris.map(b => [b[0], b[1], b[0] + b[2], b[1] + b[3]]));
   const gros = (d.rest ? d.ref : d.title).toUpperCase(), pet = d.rest.toUpperCase(), e1 = z => z * .14, e2 = z => z * .2; let y = BAS + 72;
+  if (d.large) {
+    const M = 60, w = W * .56, w2 = W - 2 * M - w - 40, z1 = fitSize(c, gros, 74, 24, z => `500 ${z}px ${F}`, w, e1);
+    txt(c, gros, M, y, `500 ${z1}px ${F}`, INK, "left", e1(z1));
+    if (pet) { const z2 = fitSize(c, pet, 23, 10, z => `500 ${z}px ${F}`, w, e2); txt(c, pet, M, y + 42, `500 ${z2}px ${F}`, INK, "left", e2(z2)); }
+    fitTxt(c, d.names, W - M, y + 10, 600, 24, F, INK, "right", w2); fitTxt(c, d.join(d.dates, d.dist), W - M, y + 42, 400, 21, F, INK, "right", w2);
+    if (!mer && Ls.length) txt(c, T.fine(d.num(niv)), M, H - 17, `400 12px ${F}`, INK, "left");
+    return { photo, sign: [W / 2, H - 17, INK, "center"], credit: [W - M, H - 17, INK, "right"] };
+  }
   const z1 = fitSize(c, gros, 82, 24, z => `500 ${z}px ${F}`, W - 160, e1); txt(c, gros, W / 2, y, `500 ${z1}px ${F}`, INK, "center", e1(z1));
   if (pet) { const z2 = fitSize(c, pet, 25, 10, z => `500 ${z}px ${F}`, W - 160, e2); y += 48; txt(c, pet, W / 2, y, `500 ${z2}px ${F}`, INK, "center", e2(z2)); }
   y += 54; fitTxt(c, d.names, W / 2, y, 600, 24, F, INK, "center", W - 120); fitTxt(c, d.join(d.dates, d.dist), W / 2, y + (d.names ? 32 : 4), 400, 21, F, INK, "center", W - 120);
@@ -610,9 +699,9 @@ async function recit(c, d, choice) {
   const DEP = lang === "fr" ? up(d.start.name || "").replace(/^LES? /, "") : up(d.start.name || ""), KD = DEP && SU.length ? SU[0].indexOf(DEP, up(d.stops[0].date || "").length ? SU[0].indexOf(",") : 0) : -1;   // nom du départ
   SU.forEach((t, i) => { const at = t.lastIndexOf(NM[i]); KN.push(at < 0 || !NM[i] ? -1 : flux.length + at); for (const h of t.split("")) flux.push([h, vil ? INK : col(i)]); });
   const size = 21, lh = 22, top = 44, R0 = Math.floor((H - top - 150) / lh);
-  // On lit de haut en bas : si le chemin ne descend pas la feuille, on tourne la carte pour que l'arrivée soit en bas
-  // (flèche du nord à l'appui). Les villes se lisent alors dans l'ordre des étapes.
-  const raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), rot = !d.loop && Math.abs(an) > Math.PI / 5 ? an : 0;
+  // Nord en haut ; le numéro de chaque étape, dans le blanc du chemin, donne l'ordre de lecture.
+  // Au choix : carte tournée pour que l'arrivée soit en bas (flèche du nord à l'appui), les villes se lisent alors dans l'ordre.
+  const raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), turn = !d.loop && Math.abs(an) > Math.PI / 5, rot = turn && !d.north ? an : 0;
   const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];
   const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
   c.font = `700 ${size}px ${F}`; c.textAlign = "left";
@@ -628,6 +717,10 @@ async function recit(c, d, choice) {
   // ville d'étape : au bord du chemin, sur la ligne où se trouve le point d'étape (l'arrivée d'abord)
   const lieu = i => i < 0 ? { nom: DEP, k: intro.length + KD, km: 0, name: d.start.name, col: d.mono ? "#0A0A0A" : choice === "villes" ? RED : choice } : { nom: NM[i], k: KN[i], km: d.stops[i].km, name: d.stops[i].name, col: col(i) };
   const anc = new Map(), named = d.shown.map(s => s.n - 1).filter(i => KN[i] >= 0);
+  // chemin couché (nord en haut) : une ville ne doit pas se retrouver plus près du numéro d'une autre étape que du sien
+  const couche = turn && !rot, PT = couche ? [...(KD < 0 ? [] : [-1]), ...named].map(i => [i, f(d.at(lieu(i).km))]) : [];
+  const ecart = (p, x, w, j) => Math.hypot(Math.max(x - p[0], 0, p[0] - x - w), top + (j + .5) * lh - p[1]);
+  const ambigu = (i, p, x, w, j) => PT.some(([q, o]) => q !== i && ecart(o, x, w, j) < ecart(p, x, w, j) + 6);
   if (vil) [...named.slice(-1), ...(d.loop || KD < 0 ? [] : [-1]), ...named.slice(0, -1)].forEach(i => {
     const p = f(d.at(lieu(i).km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(lieu(i).nom).width + 6;
     for (const dj of [0, 1, -1, 2, -2, 3, -3]) {
@@ -636,8 +729,23 @@ async function recit(c, d, choice) {
       mg.forEach((v, u) => { const e = p[0] < v[0] ? v[0] - p[0] : p[0] > v[1] ? p[0] - v[1] : 0; if (e < bd) { bd = e; g = u; } });
       if (g < 0) continue;
       const l = [g ? mg[g - 1][1] : M, mg[g][0]], r = [mg[g][1], mg[g + 1] ? mg[g + 1][0] : W - M];
-      if (r[1] - r[0] >= w) { anc.set(j, { i, x: r[0], side: "d", g: l[1] }); return; }
-      if (l[1] - l[0] >= w) { anc.set(j, { i, x: l[1], side: "g" }); return; }
+      // bord du blanc trop loin du point d'étape : on cherchera plutôt au-dessus ou en dessous
+      const bon = x => !couche || (Math.abs((x < p[0] ? x + w : x) - p[0]) < 110 && !ambigu(i, p, x, w, j));
+      if (r[1] - r[0] >= w && bon(r[0])) { anc.set(j, { i, x: r[0], side: "d", g: l[1] }); return; }
+      if (l[1] - l[0] >= w && bon(l[1] - w)) { anc.set(j, { i, x: l[1], side: "g" }); return; }
+    }
+    // au-dessus ou en dessous du chemin, à la verticale du point
+    for (const strict of couche ? [true, false] : []) for (const dj of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
+      const j = j0 + dj; if (anc.has(j) || j < 0 || j >= R0) continue;
+      const lim = [M, ...RG[j].flat(), W - M];
+      for (let u = 0; u < lim.length; u += 2) {
+        const [a, b] = [lim[u], lim[u + 1]], x = clamp(p[0] - w / 2, a, b - w);
+        if (b - a < w || Math.abs(x + w / 2 - p[0]) > w / 2 + 30) continue;
+        // une ville trop près du bord laisserait un trou : elle se colle au bord
+        const x1 = x - a < 60 ? a : b - x - w < 60 && b - w - a >= 60 ? b - w : x;
+        if (strict && ambigu(i, p, x1, w, j)) continue;
+        anc.set(j, { i, x: x1, side: "m" }); return;
+      }
     }
     d.issues.push(`« ${lieu(i).name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
   });
@@ -673,7 +781,8 @@ async function recit(c, d, choice) {
     if (W - M - x > 14) segs.push([x, W - M]);
     const A = anc.get(j), L = A && lieu(A.i), K = L?.k, N = L?.nom.length, paint = q => A && q >= K && q < K + N ? L.col : null;
     for (const [a, b] of segs) {
-      if (A?.side === "d" && Math.abs(b - A.g) < 1) { finir(a, b, K, y, paint); k = K; }
+      if (A?.side === "m" && A.x >= a - 1 && A.x < b) { if (A.x - a > 14) finir(a, A.x - 5, K, y, paint); k = poser(A.x, b, K, y, paint); }
+      else if (A?.side === "d" && Math.abs(b - A.g) < 1) { finir(a, b, K, y, paint); k = K; }
       else if (A?.side === "g" && Math.abs(b - A.x) < 1) { finir(a, b, K + N, y, paint); k = K + N; }
       else if (A?.side === "d" && Math.abs(a - A.x) < 1) k = poser(a, b, K, y, paint);
       else k = poser(a, b, k, y, null, b < W - M - 1);
@@ -691,7 +800,7 @@ async function recit(c, d, choice) {
   fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M - (rot ? 80 : 0));
   const who = d.join(d.names, d.dates);
   fitTxt(c, [who && who + ".", d.dist + ".", T.white].filter(Boolean).join(" "), M, H - 50, 500, 23, F, d.mono ? "#333333" : INK, "left", W - 2 * M);
-  return { sign: [M, H - 17, INK, "left"], credit: [W - M, H - 17, INK, "right"] };
+  return { turn, sign: [M, H - 17, INK, "left"], credit: [W - M, H - 17, INK, "right"] };
 }
 
 // ================================================================== entrée
@@ -701,14 +810,15 @@ const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal };
 export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   const key = styleOf(model.style), choice = model.mono && STYLES[key].colors && !STYLES[key].free ? (STYLES[key].colors[model.styleColor]?.light ? "monoclair" : "mono") : styleColor(key, model.styleColor);
   // petite feuille (carte postale) : maquette plus étroite, donc textes proportionnellement plus gros
-  const wMm = page.wMm || FORMATS.A3.w, W = wMm < 130 ? 860 : 1123, k = page.wPx / W, H = page.hPx / k;
+  // S : petit côté de la feuille, en px de maquette ; en paysage, c'est la hauteur
+  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = wMm < 130 ? 860 : 1123, k = Math.min(page.wPx, page.hPx) / S, W = page.wPx / k, H = page.hPx / k;
   page.poster = { x: 0, y: 0, k };
   await loadStyleFonts([model.title, model.participants, model.datesText, model.start.name, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–");
   canvas.width = page.wPx; canvas.height = page.hPx;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
-  const d = prepare(model, { W, H, k }, { onProgress, hd: k > 1.9 });
+  const d = prepare(model, { W, H, S, k }, { onProgress, hd: k > 1.9 });
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   // signature et sources (mention obligatoire pour OpenStreetMap et le relief)
@@ -716,5 +826,5 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   const credit = model.credit.custom || [`${d.T.track} : ${model.credit.track}`, ...d.credit].join(". ");
   c.globalAlpha = .75; fitTxt(c, credit, r.credit[0], r.credit[1], 400, 8, '"IBM Plex Sans Condensed"', r.credit[2], r.credit[3], W * (r.sign[3] === "center" && r.sign[1] === r.credit[1] ? .4 : .74), 5);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
-  return { missingTiles: d.missing, totalTiles: d.tiles, photo: r.photo || null, issues: d.issues };
+  return { missingTiles: d.missing, totalTiles: d.tiles, photo: r.photo || null, issues: d.issues, turn: !!r.turn, sides: r.sides };
 }

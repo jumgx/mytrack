@@ -122,7 +122,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .saved{font-size:13px;color:var(--ok);white-space:nowrap}
 .ed-body{flex:1;display:flex;flex-direction:column;min-height:0}
 .ed-main{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 12px}
-.canvas-wrap{position:relative;background:#fff;box-shadow:0 14px 36px rgba(0,0,0,.14);width:min(100%,520px)}
+.canvas-wrap{position:relative;background:#fff;box-shadow:0 14px 36px rgba(0,0,0,.14);width:min(100%,520px)}.canvas-wrap.wide{width:min(100%,735px)}
 #preview{display:block;width:100%;height:auto}
 #preview.placing{cursor:crosshair}
 #preview-busy{position:absolute;inset:0;background:rgba(31,132,67,.82);backdrop-filter:blur(2px);color:#fff;padding:18px 22px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;animation:fadein .25s ease .35s both}
@@ -384,6 +384,14 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .chip:hover{border-color:var(--trail-btn)}.chip[aria-checked=true]{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
 @media (min-width:1180px){.chips{justify-content:center}}
 
+/* sens de la feuille, au-dessus de l'aperçu */
+.sheet-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px}
+.seg.orient{grid-template-columns:1fr 1fr;margin:0;width:230px}
+.seg.orient button{display:flex;align-items:center;justify-content:center;gap:7px}
+.seg.orient svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.sheet-bar .check{margin:0;font-size:13px;text-align:left}
+.rail-list.wide .style-card img{aspect-ratio:254/180}
+
 /* éditeur : styles à côté de l'aperçu, couleurs au-dessus */
 .rail{display:flex;align-items:stretch;background:#fff;border-bottom:1px solid var(--line2)}
 .rail-list{display:flex;gap:2px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;flex:1;min-width:0}
@@ -405,6 +413,6 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
   .rail{flex:none;flex-direction:column;width:112px;border-bottom:0;border-right:1px solid var(--line2);min-height:0}
   .rail-all{width:auto;border-right:0;border-bottom:1px solid var(--line2);padding:12px 6px}
   .rail-list{flex-direction:column;align-items:center;overflow:hidden auto;padding:10px 6px;scrollbar-width:thin}.rail .style-card{width:86px}
-  .canvas-wrap{width:min(100%,calc((100vh - 250px) * .707))}
+  .canvas-wrap,.canvas-wrap.wide{width:min(100%,calc((100vh - 300px) * var(--ar,.707)))}
 }
 #style-colors .swatch{border-radius:18px}

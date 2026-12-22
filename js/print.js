@@ -9,6 +9,7 @@ const MARK_LEN = 5, NEED = BLEED_MM + MARK_LEN;   // place des traits de coupe a
 // Plus petite feuille A qui contient l'affiche (w × h mm) et ses traits de coupe.
 // exact : l'affiche est déjà au format A, rien à couper. null : plus grand que A0.
 export function sheetFor({ w, h }) {
+  if (w > h) { const s = sheetFor({ w: h, h: w }); return s && { ...s, w: s.h, h: s.w }; }   // paysage : feuille couchée
   const same = SHEETS.find(([, W, H]) => W === w && H === h);
   if (same) return { name: same[0], w, h, exact: true };
   const s = SHEETS.find(([, W, H]) => W - w >= 2 * NEED && H - h >= 2 * NEED);
@@ -23,8 +24,9 @@ export function posterPdf(jsPDF, jpg, f, { sheet = null, bleed = false, bled = n
   const o = bleed ? BLEED_MM + MARKS_MM : 0;
   const W = sheet ? sheet.w : f.w + 2 * o, H = sheet ? sheet.h : f.h + 2 * o;
   const x0 = (W - f.w) / 2, y0 = (H - f.h) / 2;
-  if (pdf) pdf.addPage([W, H], "portrait");
-  else pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [W, H], compress: true });
+  const orientation = W > H ? "landscape" : "portrait";
+  if (pdf) pdf.addPage([W, H], orientation);
+  else pdf = new jsPDF({ orientation, unit: "mm", format: [W, H], compress: true });
   // « taille réelle » proposée par défaut à l'impression (les lecteurs PDF peuvent l'ignorer)
   if (sheet) pdf.viewerPreferences({ PrintScaling: "None" });
   if (bled) pdf.addImage(bled, "JPEG", x0 - BLEED_MM, y0 - BLEED_MM, f.w + 2 * BLEED_MM, f.h + 2 * BLEED_MM, undefined, "NONE");

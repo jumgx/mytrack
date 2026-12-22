@@ -2,8 +2,16 @@
 // Le même code sert à l'aperçu (basse définition) et à l'export (haute définition) :
 // seule l'échelle change, et les tuiles de carte sont prises au zoom adapté.
 
-import { DESIGN, COLORS, FONTS, TILES, LAYOUT as L } from "./config.js";
+import { DESIGN, COLORS, FONTS, TILES, LAYOUT, LAYOUT_PAYSAGE } from "./config.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
+
+// Mise en page en cours : portrait ou paysage. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
+// (deux affiches peuvent se calculer en même temps, l'aperçu et le fichier HD par exemple).
+let L = LAYOUT, FW = DESIGN.width, FH = DESIGN.height;
+function mettreEnPage(model) {
+  const p = !!model.landscape;
+  L = p ? LAYOUT_PAYSAGE : LAYOUT; FW = p ? DESIGN.height : DESIGN.width; FH = p ? DESIGN.width : DESIGN.height;
+}
 
 const R = 6378137, HALF = Math.PI * R;
 const merc = (lat, lon) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
@@ -104,6 +112,7 @@ async function loadAll(urls, onProgress) {
 
 // ------------------------------------------------------------------ géométrie de la carte
 export function mapFrame(model) {
+  mettreEnPage(model);
   const M = L.map;
   const pts = model.track.map(p => merc(p[0], p[1]));
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
@@ -168,6 +177,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
   const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
   const missing = imgs.filter(i => !i).length;
+  mettreEnPage(model);
   ISSUES = [];   // contrôle qualité : rempli pendant le dessin (tout ce qui suit est synchrone)
 
   device();
@@ -246,7 +256,7 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
       for (const dy of [0, -26, 26, -52, 52, -78, 78, -110, 110, -150, 150]) for (const dx of [0, -60, 60, -120, 120, -180, 180]) {
         const box = [x + dx - w / 2 - 6, y + dy - 18, x + dx + w / 2 + 6, y + dy + 6];
         let cost = Math.hypot(dx, dy) / 30;
-        if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60) cost += 1000;
+        if (box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - (L.column ? 20 : 60)) cost += 1000;
         if (free.hitsTrack(...box)) cost += 500;
         if (free.taken.some(t => free.overlap(t, box))) cost += 300;
         if (!best || cost < best.cost) best = { cost, x: x + dx, y: y + dy, box };
@@ -320,15 +330,16 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
 
   // ---------------- citation
   ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  if (model.quote?.text) {
-    const Q = L.quote, maxW = DESIGN.width - 2 * Q.side;
+  if (L.column) drawColumn(ctx, model, accent);
+  else if (model.quote?.text) {
+    const Q = L.quote, maxW = FW - 2 * Q.side;
     ctx.font = font(500, Q.size, FONTS.quote, true);
     const lines = wrap(ctx, "\u201C" + model.quote.text.trim() + "\u201D", maxW);
     ctx.fillStyle = "#1d211c";
     // la citation est ancrée par le bas : plus elle est longue, plus elle remonte
     if (lines.length > 4) ISSUES.push(`La citation fait ${lines.length} lignes : elle risque de chevaucher la carte, raccourcissez-la.`);
     const top = Q.top - (lines.length - 2) * Q.lineHeight;
-    lines.forEach((ln, i) => { ctx.textAlign = "center"; ctx.fillText(ln, DESIGN.width / 2, top + Q.lineHeight * (i + 0.5)); });
+    lines.forEach((ln, i) => { ctx.textAlign = "center"; ctx.fillText(ln, FW / 2, top + Q.lineHeight * (i + 0.5)); });
     const byY = top + lines.length * Q.lineHeight + 8 + 18;
     drawByline(ctx, model.quote, byY, model.palette);
   }
@@ -337,26 +348,28 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   ctx.font = font(400, L.attribution.size, FONTS.body); ctx.fillStyle = COLORS.attribution;
   // mentions centrées en bas (Julie, 21/12)
   ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-  ctx.fillText(model.attribution || "", DESIGN.width / 2, DESIGN.height - L.attribution.bottom);
+  ctx.fillText(model.attribution || "", FW / 2, FH - L.attribution.bottom);
   if (logo) {
     const logoH = LOGO.w * logo.height / logo.width;
     ctx.save();
     if (mono && hasFilter) ctx.filter = "grayscale(1)";
-    ctx.drawImage(logo, DESIGN.width - LOGO.right - LOGO.w, DESIGN.height - LOGO.bottom - logoH, LOGO.w, logoH);
+    ctx.drawImage(logo, FW - LOGO.right - LOGO.w, FH - LOGO.bottom - logoH, LOGO.w, logoH);
     ctx.restore();
   }
 
-  // ---------------- titre
+  // ---------------- titre (en paysage : dans la colonne de droite)
   ctx.textBaseline = "middle"; ctx.fillStyle = COLORS.ink;
-  drawTitle(ctx, model.title, DESIGN.width / 2, L.title.top + L.title.size / 2, model.quote?.icon, accent);
-  ctx.font = font(400, L.subtitle.size, FONTS.body); ctx.fillStyle = COLORS.muted;
-  if (model.subtitle) drawSpaced(ctx, model.subtitle.toUpperCase(), DESIGN.width / 2, L.subtitle.top + 10, L.subtitle.size * L.subtitle.spacing, "center");
+  if (!L.column) {
+    drawTitle(ctx, model.title, FW / 2, L.title.top + L.title.size / 2, model.quote?.icon, accent);
+    ctx.font = font(400, L.subtitle.size, FONTS.body); ctx.fillStyle = COLORS.muted;
+    if (model.subtitle) drawSpaced(ctx, model.subtitle.toUpperCase(), FW / 2, L.subtitle.top + 10, L.subtitle.size * L.subtitle.spacing, "center");
+  }
 
   // ---------------- profil
   drawProfile(ctx, model, accent);
 
   // ---------------- chiffres clés
-  drawStats(ctx, model);
+  if (!L.column) drawStats(ctx, model, L.stats);
 
   // ---------------- bandeau des étapes
   drawStages(ctx, model, accent);
@@ -414,7 +427,7 @@ function placeLabels(ctx, stops, P, model, reserved = []) {
   };
   const leaderCuts = (x0, y0, x1, y1) => segs.some(g => !(g[6] < Math.min(x0, x1) || g[4] > Math.max(x0, x1) || g[7] < Math.min(y0, y1) || g[5] > Math.max(y0, y1)) && cross(x0, y0, x1, y1, g[0], g[1], g[2], g[3]));
   const taken = stops.map(s => { const r = s.onMap === false ? 6 : L.marker.r + 2; return [s.x - r, s.y - r, s.x + r, s.y + r]; }).concat(reserved);
-  const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - 60;
+  const edge = box => box[0] < 6 || box[2] > L.map.w - 6 || box[1] < 6 || box[3] > L.map.h - (L.column ? 20 : 60);
   // départ : épingle, puis le bloc « kilomètre zéro / nom / coordonnées », posé là où il ne touche pas le tracé
   let start = null;
   if (P.length) {
@@ -550,9 +563,8 @@ function segRect(x1, y1, x2, y2, rx0, ry0, rx1, ry1) {
     || cross(x1, y1, x2, y2, rx0, ry1, rx1, ry1) || cross(x1, y1, x2, y2, rx0, ry0, rx0, ry1);
 }
 
-function drawTitle(ctx, title, cx, cy, icon, color) {
-  const size = L.title.size;
-  const hasIcon = PICTO_IDS.includes(icon), iconS = size * 0.86, iconW = hasIcon ? iconS + size * 0.26 : 0;
+// Morceaux d'un titre : le ® est plus petit et en exposant
+function titlePieces(ctx, title, size) {
   const parts = String(title || "").split("®");
   const big = font(500, size, FONTS.title), small = font(400, size * 0.38, FONTS.title);
   let total = 0;
@@ -564,11 +576,60 @@ function drawTitle(ctx, title, cx, cy, icon, color) {
       pieces.push({ t: "®", f: small, w, dy: -size * 0.13, pad: 1 }); total += w;
     }
   });
+  return { pieces, total };
+}
+// Paysage : pictogramme, titre, sous-titre, marcheurs et chiffres en haut de la colonne ; citation en bas
+function drawColumn(ctx, model, accent) {
+  const C = L.column;
+  let y = C.top;
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  if (PICTO_IDS.includes(model.quote?.icon)) { drawPicto(ctx, model.quote.icon, C.x, y, 72, accent); y += 72 + 20; }
+  // « GR®70 : Chemin de Stevenson » : le numéro en grand, le nom en dessous
+  const [head, ...rest] = String(model.title || "").split(/\s+:\s+/), name = rest.join(" : ");
+  const bloc = (text, size, min, max) => {   // au plus `max` lignes ; le corps diminue si besoin
+    let lines;
+    for (; ; size -= 2) {
+      ctx.font = font(500, size, FONTS.title); lines = wrap(ctx, text, C.w);
+      if (size <= min || (lines.length <= max && lines.every(l => titlePieces(ctx, l, size).total <= C.w))) break;
+    }
+    if (lines.length > max) ISSUES.push("Le titre est long pour une affiche en paysage : raccourcissez-le.");
+    ctx.fillStyle = COLORS.ink;
+    for (const l of lines) {
+      let x = C.x; y += size * 0.62;
+      for (const p of titlePieces(ctx, l, size).pieces) { ctx.font = p.f; ctx.fillText(p.t, x + (p.pad || 0), y + p.dy); x += p.w; }
+      y += size * 0.62;
+    }
+  };
+  if (name) { bloc(head, 84, 36, 1); y += 4; bloc(name, 46, 24, 4); } else bloc(head, 62, 26, 4);
+  if (model.subtitle) {
+    const sp = 13 * 0.14;
+    y += 14; ctx.font = font(400, 13, FONTS.body); ctx.fillStyle = COLORS.muted;
+    for (const l of wrap(ctx, model.subtitle.toUpperCase(), C.w / 1.28)) { drawSpaced(ctx, l, C.x, y + 10, sp); y += 20; }
+  }
+  y += 24; ctx.fillStyle = COLORS.ink; ctx.fillRect(C.x, y, C.w, 1.5); y += 22;
+  drawStats(ctx, model, { x: C.x, y: y + (model.participants ? 0 : 16), w: C.w });
+  y += (model.participants ? 170 : 154) + 26;
+  if (!model.quote?.text) return;
+  // citation : corps réduit si elle est longue
+  const text = "\u201C" + model.quote.text.trim() + "\u201D", by = model.quote.author ? 34 : 0;
+  let size = 27, lines;
+  for (; ; size -= 1) { ctx.font = font(500, size, FONTS.quote, true); lines = wrap(ctx, text, C.w); if (size <= 17 || y + lines.length * size * 1.2 + by <= C.bottom) break; }
+  if (y + lines.length * size * 1.2 + by > C.bottom + 4) ISSUES.push("La citation est trop longue pour la colonne de droite : raccourcissez-la.");
+  ctx.fillStyle = "#1d211c"; ctx.textAlign = "left";
+  let q = C.bottom - by - lines.length * size * 1.2;
+  for (const l of lines) { ctx.fillText(l, C.x, q + size * 0.6); q += size * 1.2; }
+  if (by) drawByline(ctx, model.quote, q + 22, model.palette, C.x);
+}
+
+function drawTitle(ctx, title, cx, cy, icon, color) {
+  const size = L.title.size;
+  const hasIcon = PICTO_IDS.includes(icon), iconS = size * 0.86, iconW = hasIcon ? iconS + size * 0.26 : 0;
+  let { pieces, total } = titlePieces(ctx, title, size);
   // pictogramme du chemin devant le titre
   total += iconW;
   // réduit le titre s'il dépasse la largeur
   // au-delà de ~80 % de la largeur, le titre rétrécit : il reste une ligne aérée (Julie, 21/12)
-  const maxW = (DESIGN.width - 80) * 0.8, s = Math.min(1, maxW / total);
+  const maxW = (FW - 80) * 0.8, s = Math.min(1, maxW / total);
   if (s < 0.6) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
   let x = -total / 2;
@@ -578,14 +639,18 @@ function drawTitle(ctx, title, cx, cy, icon, color) {
   ctx.restore();
 }
 
-function drawByline(ctx, quote, y, palette) {
-  const size = L.quote.bySize, spacing = size * 0.2;
+function drawByline(ctx, quote, y, palette, left = null) {   // left : bord gauche ; sinon, centré
+  let size = L.quote.bySize, spacing = size * 0.2;
   const raw = (quote.author || "").toUpperCase();
   // _texte_ = italique
   const segs = raw.split("_").map((t, i) => ({ t, it: i % 2 === 1 }));
   let w = 0;
-  for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w + (s.t ? 0 : 0); }
-  let x = DESIGN.width / 2 - w / 2;   // le pictogramme est devant le titre
+  for (;;) {
+    w = 0; for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); s.w = spacedWidth(ctx, s.t, spacing); w += s.w; }
+    if (left == null || w <= L.column.w || size <= 7) break;
+    size -= 0.5; spacing = size * 0.2;
+  }
+  let x = left ?? FW / 2 - w / 2;   // le pictogramme est devant le titre
   ctx.fillStyle = COLORS.muted; ctx.textBaseline = "middle";
   for (const s of segs) { ctx.font = font(400, size, FONTS.body, s.it); drawSpaced(ctx, s.t, x, y, spacing, "left"); x += s.w + (s.t ? spacing : 0); }
 }
@@ -628,8 +693,7 @@ function marker(ctx, x, yLine, i, accent) {
   ctx.fillText(String(i + 1), x, 13.7);
 }
 
-function drawStats(ctx, model) {
-  const S = L.stats;
+function drawStats(ctx, model, S) {
   // sans nom de marcheur : pas de ligne vide en tête, le bloc remonte et se centre face au profil
   const lift = model.participants ? 0 : (28.6 + 4) / 2;
   ctx.save(); ctx.translate(S.x, S.y - lift); ctx.textAlign = "left"; ctx.textBaseline = "middle";

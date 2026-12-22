@@ -226,6 +226,7 @@ export function buildModel(state) {
     ],
     palette: pal,
     map: state.map || {},
+    landscape: state.orient === "paysage", north: state.north !== false,
     style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
     credit: { custom: state.attribution || "", track: state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
     attribution: state.attribution || `${TILES.credit} — tracé : ${state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,

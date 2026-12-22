@@ -1,6 +1,6 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
@@ -28,9 +28,9 @@ const blank = () => ({
   quote: { text: "", author: "", icon: "" },
   overrides: { distance: "", dplus: "", days: "", top: "" },
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
-  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
+  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
-  format: "A3", output: "jpg", dpi: 300, bleed: false, sheet: false, lang: "fr",
+  format: "A3", orient: "portrait", output: "jpg", dpi: 300, bleed: false, sheet: false, lang: "fr",
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -95,8 +95,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=31";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=31")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=32";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=32")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -108,7 +108,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=31`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=32`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -495,7 +495,7 @@ function fillEditor() {
   $("start-coords").checked = state.start.showCoords !== false;
   $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
-  renderStyles(); renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
+  renderOrient(); renderStyles(); renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
   updateSummary();
 }
 // En-tête de l'éditeur : chemin (avec son numéro de GR), date, nombre de jours, comme sur l'affiche
@@ -521,7 +521,8 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=31`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=32`);
+  $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
@@ -559,8 +560,6 @@ function renderPair() {
   const on = !!STYLES[styleOf(state.style)].pair, [a, b] = pairColors();
   $("style-pair").hidden = !on; $("style-pair").classList.toggle("off", !!state.mono);
   $("pair-a").value = a.toLowerCase(); $("pair-b").value = b.toLowerCase();
-  const pts = state.route?.points, loop = pts?.length > 1 && distKm(pts[0], pts.at(-1)) < 2 && !(lastModel?.totalKm <= 5);   // même règle que js/styles.js
-  $("pair-a-l").textContent = loop ? "Dedans" : "Gauche"; $("pair-b-l").textContent = loop ? "Autour" : "Droite";
   $("pair-warn").hidden = !on || state.mono || contraste(a, b) >= DUO_MIN;
 }
 function choosePair(a, b) {
@@ -570,11 +569,11 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.stages.map(s => s.name + s.km).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, state.stages.map(s => s.name + s.km).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {
-  const id = ++compareId, box = $("compare-grid"), f = formatOf(state.format), key = ownKey(), urls = {}, todo = [];
+  const id = ++compareId, box = $("compare-grid"), f = sizeOf(state), key = ownKey(), urls = {}, todo = [];
   box.innerHTML = ""; $("compare").hidden = false; $("compare-close").focus();
   for (const [k, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.className = "gal-card"; b.setAttribute("aria-pressed", k === styleOf(state.style));
@@ -588,10 +587,10 @@ async function openCompare() {
     if (id !== compareId) return;
     const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
     try {
-      await renderPoster(off, withPhoto(buildModel({ ...state, style: k })), pageLayout(state.format, 560 / f.w), {});
+      await renderPoster(off, withPhoto(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
       if (id !== compareId) return;
       cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
-      const t = document.createElement("canvas"); t.width = 180; t.height = Math.round(180 * f.h / f.w);
+      const t = document.createElement("canvas"); t.width = f.landscape ? 254 : 180; t.height = Math.round(t.width * f.h / f.w);
       const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(off, 0, 0, t.width, t.height); urls[k] = t.toDataURL("image/jpeg", .85);
     } catch { if (id === compareId) wrap.dataset.msg = "Aperçu indisponible"; }
     wrap.classList.remove("busy");
@@ -622,12 +621,12 @@ function renderSwatches() {
 }
 // Feuille A sur laquelle poser l'affiche, si l'option est cochée et utile (PDF, format de cadre hors série A)
 function activeSheet() {
-  const s = state.sheet && state.output === "pdf" ? sheetFor(formatOf(state.format)) : null;
+  const s = state.sheet && state.output === "pdf" ? sheetFor(sizeOf(state)) : null;
   return s && !s.exact ? s : null;
 }
 function renderPrintTips() {
   renderScope();
-  const f = formatOf(state.format), fit = sheetFor(f), sheet = activeSheet();
+  const f = sizeOf(state), fit = sheetFor(f), sheet = activeSheet();
   $("sheet-f").hidden = !!fit?.exact || !fit;
   $("sheet").checked = !!sheet;
   if (fit) $("sheet-name").textContent = fit.name;
@@ -652,7 +651,7 @@ function renderFormats() {
     $("formats").appendChild(b);
   }
   // cadre d'une autre taille
-  const f = formatOf(state.format), box = $("custom-format");
+  const f = sizeOf(state), box = $("custom-format");
   box.classList.toggle("on", !!f.custom);
   $("custom-w").value = f.custom ? String(f.w / 10).replace(".", ",") : ""; $("custom-h").value = f.custom ? String(f.h / 10).replace(".", ",") : "";
   $("custom-msg").textContent = f.custom ? `Format choisi : ${f.label}, ${f.dpi} dpi conseillés.` : "";
@@ -663,6 +662,9 @@ function onCustomFormat() {
   const key = customKey(a, b);
   if (!key) { $("custom-msg").textContent = `Indiquez des tailles en centimètres, de ${CUSTOM_CM.min} à ${CUSTOM_CM.maxW} × ${CUSTOM_CM.maxH} cm au plus.`; return; }
   state.format = key; state.dpi = formatOf(key).dpi; $("dpi").value = state.dpi;
+  // la feuille suit le sens dans lequel les tailles sont saisies (50 × 40 : paysage)
+  const n = v => parseFloat(v.replace(",", ".")), o = n(a) > n(b) ? "paysage" : n(a) < n(b) ? "portrait" : state.orient;
+  if (o !== state.orient) return setOrient(o);
   renderFormats(); changed();
 }
 
@@ -1155,8 +1157,8 @@ async function prepareShare() {
   say("Préparation de l'aperçu…");
   try {
     if (elevPending()) { say("Les altitudes arrivent, l'aperçu sera prêt juste après…"); await elevJob.done; if (run !== shareRun) return; }
-    const snap = structuredClone(state), f = formatOf(snap.format), styles = all ? ALL : [styleOf(snap.style)], files = [], failed = [];
-    const page = pageLayout(snap.format, SHARE_PX / f.w);
+    const snap = structuredClone(state), f = sizeOf(snap), styles = all ? ALL : [styleOf(snap.style)], files = [], failed = [];
+    const page = pageLayout(snap, SHARE_PX / Math.min(f.w, f.h));
     for (const [i, k] of styles.entries()) {
       if (all) say(`Préparation des images : ${i + 1}/${styles.length}, ${STYLES[k].label}…`);
       await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
@@ -1213,7 +1215,7 @@ async function openShared(t) {
 // ---------------------------------------------------------------- dupliquer
 // L'original est rangé dans Mes cartes ; on continue sur la copie.
 async function keepCopy(note, replaces) {
-  const m = buildModel(state), f = formatOf(state.format);
+  const m = buildModel(state), f = sizeOf(state);
   return history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
     output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() }, replaces);
 }
@@ -1233,7 +1235,7 @@ function openWall() {
 }
 function drawWall() {
   for (const b of $("wall-frame").children) b.setAttribute("aria-checked", b.dataset.frame === wallFrame);
-  const f = formatOf(state.format), src = $("preview");
+  const f = sizeOf(state), src = $("preview");
   // scène de 260 × 170 cm ; 1 cm = 4 px (canvas 1040 × 680, agrandi pour l'écran)
   const S = 4 * 2, W = 260 * S, H = 170 * S, c = $("wall-canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d");
@@ -1351,13 +1353,13 @@ function onPreviewClick(e) {
 }
 
 // ================================================================== aperçu
-export function pageLayout(formatKey, pxPerMm) {
-  const f = formatOf(formatKey);
-  const kmm = Math.min((f.w - 2 * f.margin) / DESIGN.mmWidth, (f.h - 2 * f.margin) / DESIGN.mmHeight);
-  const pw = DESIGN.mmWidth * kmm, ph = DESIGN.mmHeight * kmm;
+export function pageLayout(s, pxPerMm) {   // s : affiche (format, orient)
+  const f = sizeOf(s), [dw, dh, dpx] = f.landscape ? [DESIGN.mmHeight, DESIGN.mmWidth, DESIGN.height] : [DESIGN.mmWidth, DESIGN.mmHeight, DESIGN.width];
+  const kmm = Math.min((f.w - 2 * f.margin) / dw, (f.h - 2 * f.margin) / dh);
+  const pw = dw * kmm, ph = dh * kmm;
   return {
     wMm: f.w, hMm: f.h, wPx: Math.round(f.w * pxPerMm), hPx: Math.round(f.h * pxPerMm),
-    poster: { x: (f.w - pw) / 2 * pxPerMm, y: (f.h - ph) / 2 * pxPerMm, k: pw * pxPerMm / DESIGN.width },
+    poster: { x: (f.w - pw) / 2 * pxPerMm, y: (f.h - ph) / 2 * pxPerMm, k: pw * pxPerMm / dpx },
   };
 }
 let previewTimer, renderId = 0, lastPage = null;
@@ -1372,10 +1374,10 @@ async function renderPreview() {
   if (!model.empty) { updateSummary(model); renderPair(); }
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
-  const f = formatOf(state.format);
-  wrap.style.aspectRatio = `${f.w} / ${f.h}`;
+  const f = sizeOf(state);
+  wrap.style.aspectRatio = `${f.w} / ${f.h}`; wrap.style.setProperty("--ar", f.w / f.h); wrap.classList.toggle("wide", !!f.landscape);
   const cssW = Math.min(wrap.clientWidth || 600, 900);
-  const page = pageLayout(state.format, cssW * Math.min(window.devicePixelRatio || 1, 2) / f.w);
+  const page = pageLayout(state, cssW * Math.min(window.devicePixelRatio || 1, 2) / f.w);
   const off = document.createElement("canvas");
   const busy = $("preview-busy");
   if (busy.hidden) { busy.hidden = false; waiting(busy, true); }
@@ -1385,7 +1387,7 @@ async function renderPreview() {
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     if (WATERMARK) await watermark(c);
     lastPage = page;
-    renderQuality(info);
+    renderQuality(info); renderTurn(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); } }
@@ -1395,7 +1397,7 @@ async function renderPreview() {
 // Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
 // Passer à true pour le remettre.
 const WATERMARK = false;
-const SHARE_PX = 1200;   // largeur des images partagées
+const SHARE_PX = 1200;   // petit côté des images partagées
 async function watermark(c) {
   const logo = await loadLogo(); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
@@ -1406,6 +1408,23 @@ async function watermark(c) {
   for (let y = -R, row = 0; y < R; y += h * 2.6, row++) for (let x = -R + (row % 2) * w * 0.65; x < R; x += w * 1.3) ctx.drawImage(logo, x, y, w, h);
   ctx.restore();
 }
+// Portrait ou paysage ; nord en haut, ou carte tournée pour les styles où le chemin peut descendre la feuille
+function renderOrient() {
+  for (const b of $("orient").children) b.setAttribute("aria-checked", b.dataset.orient === (state.orient === "paysage" ? "paysage" : "portrait"));
+  radioKeys($("orient"));
+  $("turn").checked = state.north === false;
+}
+function setOrient(v) {
+  if ((state.orient === "paysage" ? "paysage" : "portrait") === v) return;
+  state.orient = v;
+  state.photo.x = state.photo.y = null;   // la photo reprend une place libre sur la nouvelle feuille
+  renderOrient(); renderFormats(); renderStyles(); changed();
+}
+// Après le dessin : le style sait si tourner la carte changerait quelque chose, et comment la frontière est coupée
+function renderTurn(info) {
+  $("turn-f").hidden = !info.turn;
+  if (info.sides) { $("pair-a-l").textContent = info.sides[0]; $("pair-b-l").textContent = info.sides[1]; }
+}
 // Contrôle qualité avant export (sur la base du dernier aperçu)
 let lastInfo = null;
 function qualityIssues(info, style = styleOf(state.style)) {
@@ -1415,7 +1434,7 @@ function qualityIssues(info, style = styleOf(state.style)) {
   if (state.photo.on && photoImg && !STYLES[style].photo) out.push(`Le style « ${STYLES[style].label} » n'affiche pas la photo.`);
   else if (state.photo.on && photoImg) {
     // ppp effectifs = pixels de la photo / largeur imprimée en pouces
-    const b = photoBox(state.photo), kmm = pageLayout(state.format, 1).poster.k;   // mm par px de maquette
+    const b = photoBox(state.photo), kmm = pageLayout(state, 1).poster.k;   // mm par px de maquette
     const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
     const ppp = Math.round(src * 25.4 / (b.imgW * kmm));
     if (ppp < 100) out.push(`Photo un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez la photo d'origine ou réduisez sa taille.`);
@@ -1465,7 +1484,7 @@ async function exportHD() {
     if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
     // réglages figés : on peut continuer à modifier l'affiche pendant le calcul
     const snap = structuredClone(state), project = projectCopy(), sheet = activeSheet();
-    const f = formatOf(snap.format), dpi = +snap.dpi || f.dpi, page = pageLayout(snap.format, dpi / 25.4), isPdf = snap.output === "pdf";
+    const f = sizeOf(snap), dpi = +snap.dpi || f.dpi, page = pageLayout(snap, dpi / 25.4), isPdf = snap.output === "pdf";
     const styles = all ? ALL : [styleOf(snap.style)], suffix = sheet ? "-sur-" + sheet.name : "";
     const notes = new Map(), failed = [];
     let pdf = null, zip = all && !isPdf ? newZip() : null, single = null, done = 0, missing = 0, model = null, lastError = null;
@@ -1532,7 +1551,7 @@ function setJpegDpi(b, dpi) {
 const slug = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/®/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // style null : tous les styles ; carte : nommer aussi le style par défaut
 function fileName(dpi, s, style, carte = false) {
-  return [slug((s.title || "").split(":")[0]) || "affiche", slug(s.participants), style ? (carte || style !== "carte") && slug(STYLES[style].label) : ALL.length + "-styles", s.format, dpi + "dpi"].filter(Boolean).join("-");
+  return [slug((s.title || "").split(":")[0]) || "affiche", slug(s.participants), style ? (carte || style !== "carte") && slug(STYLES[style].label) : ALL.length + "-styles", s.format, s.orient === "paysage" && "paysage", dpi + "dpi"].filter(Boolean).join("-");
 }
 function download(blob, name) {
   const a = document.createElement("a");
@@ -1625,7 +1644,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=31")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=32")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1773,6 +1792,8 @@ function setup() {
   $("pair-a").addEventListener("input", e => choosePair(e.target.value, pairColors()[1]));
   $("pair-b").addEventListener("input", e => choosePair(pairColors()[0], e.target.value));
   $("pair-swap").addEventListener("click", () => { const [a, b] = pairColors(); choosePair(b, a); });
+  for (const b of $("orient").children) b.addEventListener("click", () => { setOrient(b.dataset.orient); b.focus(); });
+  $("turn").addEventListener("change", e => { state.north = !e.target.checked; changed(); });
   $("btn-compare").addEventListener("click", openCompare);
   $("compare-close").addEventListener("click", closeCompare);
   $("compare").addEventListener("click", e => { if (e.target.id === "compare") closeCompare(); });

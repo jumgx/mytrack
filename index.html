@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=31">
+<link rel="stylesheet" href="css/app.css?v=32">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=31" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=31" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=31" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=32" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=32" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=32" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
     <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
@@ -218,6 +218,13 @@
     <main class="ed-main">
       <div class="style-bar">
         <p class="sb-text"><b id="style-name"></b> <span class="muted" id="style-desc" aria-live="polite"></span></p>
+        <div class="sheet-bar">
+          <div class="seg orient" id="orient" role="radiogroup" aria-label="Sens de la feuille">
+            <button type="button" role="radio" data-orient="portrait"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5"/></svg>Portrait</button>
+            <button type="button" role="radio" data-orient="paysage"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"/></svg>Paysage</button>
+          </div>
+          <label class="check" id="turn-f" hidden><input type="checkbox" id="turn"> Tourner la carte pour que le chemin descende (le nord n'est plus en haut)</label>
+        </div>
         <div class="sb-colors" id="style-colors-box" hidden>
           <div class="swatches" id="style-colors" role="radiogroup" aria-label="Couleurs du style"></div>
           <div class="duo" id="style-pair" hidden>
@@ -362,23 +369,23 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=31",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=31",
-  "./js/generate.js": "./js/generate.js?v=31",
-  "./js/gpx.js": "./js/gpx.js?v=31",
-  "./js/history.js": "./js/history.js?v=31",
-  "./js/model.js": "./js/model.js?v=31",
-  "./js/pictos.js": "./js/pictos.js?v=31",
-  "./js/poster.js": "./js/poster.js?v=31",
-  "./js/print.js": "./js/print.js?v=31",
-  "./js/relief.js": "./js/relief.js?v=31",
-  "./js/sources.js": "./js/sources.js?v=31",
-  "./js/styles.js": "./js/styles.js?v=31",
-  "./js/voies.js": "./js/voies.js?v=31",
-  "./js/zip.js": "./js/zip.js?v=31"
+  "./js/config.js": "./js/config.js?v=32",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=32",
+  "./js/generate.js": "./js/generate.js?v=32",
+  "./js/gpx.js": "./js/gpx.js?v=32",
+  "./js/history.js": "./js/history.js?v=32",
+  "./js/model.js": "./js/model.js?v=32",
+  "./js/pictos.js": "./js/pictos.js?v=32",
+  "./js/poster.js": "./js/poster.js?v=32",
+  "./js/print.js": "./js/print.js?v=32",
+  "./js/relief.js": "./js/relief.js?v=32",
+  "./js/sources.js": "./js/sources.js?v=32",
+  "./js/styles.js": "./js/styles.js?v=32",
+  "./js/voies.js": "./js/voies.js?v=32",
+  "./js/zip.js": "./js/zip.js?v=32"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=31"></script>
+<script type="module" src="js/app.js?v=32"></script>
 </body>
 </html>
