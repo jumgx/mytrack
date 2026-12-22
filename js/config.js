@@ -83,6 +83,12 @@ export function formatOf(key) {
   return { label: `${m[1]} × ${m[2]} cm`.replaceAll(".", ","), w, h, margin: 0, dpi, custom: true };
 }
 
+// Taille de la feuille d'une affiche : format choisi, en portrait ou en paysage (state.orient)
+export function sizeOf({ format, orient }) {
+  const f = formatOf(format);
+  return orient === "paysage" ? { ...f, w: f.h, h: f.w, landscape: true, label: f.label + ", paysage" } : f;
+}
+
 // Fonds de carte. {z}/{x}/{y} sont remplacés. Le serveur doit autoriser CORS.
 export const TILES = {
   base:   { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", maxZoom: 16,
@@ -104,6 +110,15 @@ export const LAYOUT = {
   attribution: { right: 72, bottom: 22, size: 8 },
   track:    { halo: 8, width: 3.8 },
   marker:   { r: 11, labelDx: 58, labelSize: 16.5 },
+};
+// En paysage (1587 × 1123 px de maquette) : carte et profil à gauche ; titre, chiffres et citation dans une colonne
+// à droite ; frise des étapes sur toute la largeur.
+export const LAYOUT_PAYSAGE = {
+  ...LAYOUT,
+  map:      { x: 44, y: 44, w: 1040, h: 752, padTop: 66, padBottom: 66, padSide: 140, fade: 60 },
+  profile:  { x: 72, y: 800, w: 984, h: 136, top: 34 },
+  column:   { x: 1128, top: 44, w: 387, bottom: 926 },
+  stages:   { x: 72, y: 954, w: 1443 },
 };
 
 // Textes par défaut (modifiables dans le formulaire)
@@ -143,6 +158,7 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // « carte » : l'affiche d'origine (js/poster.js). Les autres sont dessinés par js/styles.js.
 // colors : palettes au choix ; free : couleur libre possible ; photo : le style peut recevoir la photo.
 // names : les noms des étapes sont écrits sur la carte, et le côté de l'étiquette se règle (stage.side, stage.dy)
+// turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
 export const STYLES = {
   carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true },
   recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin.", free: "villes d'étape",
