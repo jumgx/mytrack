@@ -247,8 +247,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .print-tips .muted{font-size:12px}
 .icon-b{border:1px solid var(--line2);background:#fff;border-radius:999px;width:40px;height:40px;font-size:17px;line-height:1;cursor:pointer;color:var(--ink)}
 .icon-b:disabled{opacity:.35;cursor:default}
-.share-box{max-width:560px;margin:8px auto;background:#fff;border-radius:12px;padding:10px 14px}
-.share-box input{width:100%;font-size:13px;padding:8px;border:1px solid var(--line2);border-radius:8px}
+#share .wall-inner{max-width:460px;padding:20px;gap:14px}#share .wall-bar{flex-wrap:nowrap;gap:8px}#share h2{margin:0;font-size:19px}#share .field{margin:0}#share .status{margin:0}
+.seg.duo-seg{grid-template-columns:1fr 1fr;margin:0 0 10px}
 .wall{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:10px}
 .wall-inner{background:#fff;border-radius:18px;padding:10px;max-height:100%;overflow:auto;max-width:1100px;width:100%;display:flex;flex-direction:column;gap:10px}
 .wall-inner canvas{width:100%;height:auto;border-radius:10px;display:block}

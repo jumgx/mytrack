@@ -2,6 +2,7 @@
 
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
+import { newZip } from "./zip.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { nearest, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
@@ -94,8 +95,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=29";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=29")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=30";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=30")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -107,7 +108,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=29`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=30`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -519,7 +520,8 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=29`);
+  renderScope();
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=30`);
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
@@ -624,6 +626,7 @@ function activeSheet() {
   return s && !s.exact ? s : null;
 }
 function renderPrintTips() {
+  renderScope();
   const f = formatOf(state.format), fit = sheetFor(f), sheet = activeSheet();
   $("sheet-f").hidden = !!fit?.exact || !fit;
   $("sheet").checked = !!sheet;
@@ -1041,27 +1044,74 @@ async function shareLink() {
 }
 // Partager : l'aperçu basse définition (filigrane si WATERMARK) et une invitation à créer sa propre affiche
 const SITE = () => location.origin + location.pathname;
-async function onShare() {
-  const box = $("share-box"), msg = $("share-msg");
-  box.hidden = false; msg.textContent = "Préparation de l'aperçu…";
+const ALL = Object.keys(STYLES);
+const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
+const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
+const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] }); } catch { return false; } };
+const toJpeg = (c, q) => new Promise(r => c.toBlob(r, "image/jpeg", q));
+let shareScope = "un", shareRun = 0, shareFiles = null;   // shareFiles : images prêtes à partager
+function openShare() {
+  if (!state.route?.points?.length) return;
+  $("share").hidden = false; $("share-link").value = "";
+  shareLink().then(l => { $("share-link").value = l; }, () => {});
+  setShareScope("un"); $("btn-share-go").focus();
+}
+function closeShare() { if ($("share").hidden) return; shareRun++; shareFiles = null; $("share").hidden = true; $("btn-share").focus(); }
+function setShareScope(v) {
+  shareScope = v; shareFiles = null; shareRun++;
+  for (const b of $("share-scope").children) b.setAttribute("aria-checked", b.dataset.scope === v);
+  radioKeys($("share-scope")); prepareShare();
+}
+// Les images sont calculées avant le clic sur « Partager » : les navigateurs n'ouvrent leur menu de partage
+// que tout de suite après un clic.
+async function prepareShare() {
+  const run = shareRun, all = shareScope === "tous", btn = $("btn-share-go"), msg = $("share-msg"), direct = canShareFiles();
+  const say = t => { if (run === shareRun) msg.textContent = t; };
+  btn.disabled = true;
+  btn.textContent = direct ? all ? `Partager les ${ALL.length} images` : "Partager l'image" : all ? `Télécharger les ${ALL.length} images` : "Télécharger l'image";
+  say("Préparation de l'aperçu…");
   try {
-    if (elevPending()) { msg.textContent = "Les altitudes arrivent, l'aperçu sera prêt juste après…"; await elevJob.done; clearTimeout(previewTimer); await renderPreview(); }
-    const c = $("preview");
-    if (!c.width) throw new Error("l'aperçu n'est pas encore prêt");
-    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
-    const name = (slug((state.title || "").split(":")[0]) || "affiche") + "-apercu.jpg";
-    const file = new File([blob], name, { type: "image/jpeg" });
-    const text = `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
-    $("share-link").value = await shareLink().catch(() => "");
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: state.title || "MY TRACK Editions", text }); msg.textContent = "Aperçu partagé."; return; }
-      catch (e) { if (e.name === "AbortError") { msg.textContent = ""; return; } }
+    if (elevPending()) { say("Les altitudes arrivent, l'aperçu sera prêt juste après…"); await elevJob.done; if (run !== shareRun) return; }
+    const snap = structuredClone(state), f = formatOf(snap.format), styles = all ? ALL : [styleOf(snap.style)], files = [], failed = [];
+    const page = pageLayout(snap.format, SHARE_PX / f.w);
+    for (const [i, k] of styles.entries()) {
+      if (all) say(`Préparation des images : ${i + 1}/${styles.length}, ${STYLES[k].label}…`);
+      await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
+      if (run !== shareRun) return;
+      const c = document.createElement("canvas");
+      try {
+        await renderPoster(c, withPhoto(buildModel({ ...snap, style: k })), page, {});
+        if (WATERMARK) await watermark(c);
+        const blob = await toJpeg(c, 0.85);
+        if (!blob) throw new Error("image non créée");
+        files.push(new File([blob], [baseName(), all && String(i + 1).padStart(2, "0"), k !== "carte" || all ? slug(STYLES[k].label) : "", "apercu"].filter(Boolean).join("-") + ".jpg", { type: "image/jpeg" }));
+      } catch (e) { console.warn("Style non calculé", k, e); failed.push(STYLES[k].label); }
+      finally { c.width = c.height = 0; }
     }
-    // ordinateur : on télécharge l'aperçu et on copie le message avec le lien du site
-    download(blob, name);
-    try { await navigator.clipboard.writeText(text); msg.textContent = `Aperçu téléchargé (${name}) et message copié avec le lien du site : collez-le dans votre e-mail ou votre message, avec l'image.`; }
-    catch { msg.textContent = `Aperçu téléchargé (${name}). Ajoutez ce message : « ${text} »`; }
-  } catch (e) { msg.textContent = "Partage impossible : " + e.message; }
+    if (run !== shareRun) return;
+    if (!files.length) throw new Error("l'image n'a pas pu être créée");
+    shareFiles = files; btn.disabled = false;
+    if (failed.length) btn.textContent = `${direct ? "Partager" : "Télécharger"} les ${files.length} images prêtes`;
+    say(failed.length ? `Non disponible pour le moment : ${failed.join(", ")}.` : all ? `Les ${files.length} images sont prêtes, au format ${f.label}.` : "");
+  } catch (e) { say("Partage impossible : " + e.message); }
+}
+async function onShareGo() {
+  const files = shareFiles, msg = $("share-msg"), text = shareText();
+  if (!files) return;
+  if (canShareFiles() && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title: state.title || "MY TRACK Editions", text }); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; return; }
+    catch (e) { if (e.name === "AbortError") { msg.textContent = ""; return; } }
+  }
+  // pas de menu de partage : on télécharge et on copie le message avec le lien du site
+  let name = files[0].name;
+  if (files.length > 1) {
+    const zip = newZip(); name = `${baseName()}-${files.length}-styles-apercu.zip`;
+    for (const f of files) zip.add(f.name, new Uint8Array(await f.arrayBuffer()));
+    download(zip.blob(), name);
+  } else download(files[0], name);
+  const what = files.length > 1 ? `Les ${files.length} images sont téléchargées dans un seul fichier (${name})` : `Image téléchargée (${name})`;
+  try { await navigator.clipboard.writeText(text); msg.textContent = `${what} et le message est copié avec le lien du site : collez-le dans votre e-mail ou votre message.`; }
+  catch { msg.textContent = `${what}. Ajoutez ce message : « ${text} »`; }
 }
 async function openShared(t) {
   try {
@@ -1262,6 +1312,7 @@ async function renderPreview() {
 // Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
 // Passer à true pour le remettre.
 const WATERMARK = false;
+const SHARE_PX = 1200;   // largeur des images partagées
 async function watermark(c) {
   const logo = await loadLogo(); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
@@ -1274,11 +1325,11 @@ async function watermark(c) {
 }
 // Contrôle qualité avant export (sur la base du dernier aperçu)
 let lastInfo = null;
-function qualityIssues(info) {
+function qualityIssues(info, style = styleOf(state.style)) {
   const out = [...(info?.issues || [])];
   if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
   if (state.photo.on && !photoImg) out.push("La photo n'est plus dans ce navigateur : choisissez-la à nouveau ou retirez-la.");
-  if (state.photo.on && photoImg && !STYLES[styleOf(state.style)].photo) out.push(`Le style « ${STYLES[state.style].label} » n'affiche pas la photo.`);
+  if (state.photo.on && photoImg && !STYLES[style].photo) out.push(`Le style « ${STYLES[style].label} » n'affiche pas la photo.`);
   else if (state.photo.on && photoImg) {
     // ppp effectifs = pixels de la photo / largeur imprimée en pouces
     const b = photoBox(state.photo), kmm = pageLayout(state.format, 1).poster.k;   // mm par px de maquette
@@ -1290,7 +1341,10 @@ function qualityIssues(info) {
 }
 function renderQuality(info) {
   if (info) lastInfo = info;
-  const box = $("quality"), list = qualityIssues(lastInfo);
+  showQuality(qualityIssues(lastInfo));
+}
+function showQuality(list) {
+  const box = $("quality");
   box.className = "quality " + (list.length ? "warn" : "ok");
   box.innerHTML = list.length
     ? `<b>À vérifier avant d'imprimer</b><ul>${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`
@@ -1305,44 +1359,76 @@ function updatePlaceholders(model) {
 }
 
 // ================================================================== export HD
+// Un seul style, ou les huit dans le même format : un PDF de huit pages, ou un ZIP de huit JPG.
+let exportScope = "un", exporting = null;
+function renderScope() {
+  $("scope-one").textContent = STYLES[styleOf(state.style)].label;
+  for (const b of $("export-scope").children) b.setAttribute("aria-checked", b.dataset.scope === exportScope);
+  radioKeys($("export-scope"));
+  const all = exportScope === "tous";
+  $("scope-help").hidden = !all;
+  $("scope-help").textContent = $("output").value === "pdf" ? `Un seul PDF de ${ALL.length} pages, une par style, toutes au format choisi.`
+    : `Un seul fichier ZIP avec ${ALL.length} JPG, un par style, tous au format choisi.`;
+  if (!exporting) $("btn-export").textContent = all ? `Télécharger les ${ALL.length} styles` : "Télécharger en haute définition";
+}
 async function exportHD() {
+  const btn = $("btn-export");
+  if (exporting) { exporting.stop = true; btn.disabled = true; btn.textContent = "Arrêt après le style en cours…"; return; }
   if (!state.route?.points?.length) return;
   const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
-  const btn = $("btn-export"); btn.disabled = true;
-  if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
-  const model = withPhoto(buildModel(state));
-  if (model.empty) { btn.disabled = false; return; }
-  const f = formatOf(state.format), dpi = +state.dpi || f.dpi;
-  const page = pageLayout(state.format, dpi / 25.4);
-  st(`Préparation ${page.wPx} × ${page.hPx} px…`);
+  const all = exportScope === "tous", job = exporting = { stop: false };
+  if (all) btn.textContent = "Arrêter"; else btn.disabled = true;
   try {
-    const canvas = document.createElement("canvas");
-    const info = await renderPoster(canvas, model, page, { onProgress: (a, b) => st(`Carte haute définition : ${a}/${b} morceaux…`) });
-    st("Compression de l'image…");
-    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92));
-    if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
-    const jpg = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
-    const sheet = activeSheet();
-    const name = fileName(dpi) + (sheet ? "-sur-" + sheet.name : "");
-    let file;
-    if (state.output === "pdf") {
-      st("Création du PDF…");
-      const { jsPDF } = window.jspdf;
-      // styles à fond coloré : la couleur continue dans les 3 mm autour de la coupe
-      const bled = model.style !== "carte" && (sheet || state.bleed) ? await withBleed(canvas, Math.round(BLEED_MM * page.wPx / f.w)) : null;
-      const pdf = posterPdf(jsPDF, jpg, f, { sheet, bleed: state.bleed, bled });
-      pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MY TRACK Editions" });
-      file = { blob: pdf.output("blob"), name: name + ".pdf" };
-    } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
-    const q = qualityIssues(info);
-    if (q.length) renderQuality(info);
+    if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
+    // réglages figés : on peut continuer à modifier l'affiche pendant le calcul
+    const snap = structuredClone(state), project = projectCopy(), sheet = activeSheet();
+    const f = formatOf(snap.format), dpi = +snap.dpi || f.dpi, page = pageLayout(snap.format, dpi / 25.4), isPdf = snap.output === "pdf";
+    const styles = all ? ALL : [styleOf(snap.style)], suffix = sheet ? "-sur-" + sheet.name : "";
+    const notes = new Map(), failed = [];
+    let pdf = null, zip = all && !isPdf ? newZip() : null, single = null, done = 0, missing = 0, model = null, lastError = null;
+    for (const [i, k] of styles.entries()) {
+      if (job.stop) break;
+      const step = all ? `${i + 1}/${styles.length} · ${STYLES[k].label} : ` : "";
+      const m = withPhoto(buildModel({ ...snap, style: k }));
+      if (m.empty) return;
+      st(step + `préparation, ${page.wPx} × ${page.hPx} px…`);
+      await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
+      const canvas = document.createElement("canvas");
+      try {
+        const info = await renderPoster(canvas, m, page, { onProgress: (a, b) => st(step + `carte haute définition, ${a}/${b} morceaux…`) });
+        st(step + "compression de l'image…");
+        const blob = await toJpeg(canvas, 0.92);
+        if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
+        const jpg = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+        if (isPdf) {
+          // styles à fond coloré : la couleur continue dans les 3 mm autour de la coupe
+          const bled = k !== "carte" && (sheet || snap.bleed) ? await withBleed(canvas, Math.round(BLEED_MM * page.wPx / f.w)) : null;
+          pdf = posterPdf(window.jspdf.jsPDF, jpg, f, { sheet, bleed: snap.bleed, bled, pdf });
+        } else if (zip) zip.add(`${String(i + 1).padStart(2, "0")}-${fileName(dpi, snap, k, true)}.jpg`, jpg);
+        else single = new Blob([jpg], { type: "image/jpeg" });
+        model = m; done++; missing += info.missingTiles || 0;
+        for (const t of qualityIssues(info, k)) notes.set(t, [...(notes.get(t) || []), k]);
+        if (!all && notes.size) renderQuality(info);
+      } catch (e) { if (!all) throw e; console.warn("Style non calculé", k, e); lastError = e; failed.push(STYLES[k].label); }
+      finally { canvas.width = canvas.height = 0; }   // libère la mémoire tout de suite (téléphone)
+    }
+    if (job.stop) { st("Téléchargement arrêté."); return; }
+    if (!done) throw lastError;
+    if (isPdf) {
+      st("Création du PDF…"); await new Promise(r => setTimeout(r, 20));
+      pdf.setProperties({ title: [model.title, model.participants, f.label].filter(Boolean).join(" — "), creator: "MY TRACK Editions" });
+    }
+    const file = { blob: isPdf ? pdf.output("blob") : zip ? zip.blob() : single, name: fileName(dpi, snap, all ? null : styles[0]) + suffix + (isPdf ? ".pdf" : zip ? ".zip" : ".jpg") };
+    // remarques : le nom du style devant, sauf si elles valent pour tous
+    if (all) showQuality([...notes].map(([t, ks]) => ks.length === done || t.startsWith("Le style «") ? t : `${ks.map(k => STYLES[k].label).join(", ")} : ${t}`));
     download(file.blob, file.name);
-    st(`Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "") + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
-    history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (sheet ? ` sur ${sheet.name}` : ""),
-      output: state.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project: projectCopy() })
+    st((all ? `Fichier créé : ${done} styles, ${page.wPx} × ${page.hPx} px chacun à ${dpi} dpi` : `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi`) + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "")
+      + (missing ? ` (attention : ${missing} morceau(x) de carte manquant(s), réessayez)` : "") + "." + (failed.length ? ` Non créé : ${failed.join(", ")}. Réessayez, ou choisissez une résolution plus basse.` : ""), !!missing || !!failed.length);
+    history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (sheet ? ` sur ${sheet.name}` : "") + (all ? ` · ${done} styles` : ""),
+      output: snap.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project })
       .catch(e => console.warn("Historique non enregistré", e));
   } catch (e) { st(e.message, true); }
-  finally { btn.disabled = false; }
+  finally { exporting = null; btn.disabled = false; renderScope(); }
 }
 // Image agrandie de `n` pixels de chaque côté, en étirant le pixel du bord (fond perdu)
 async function withBleed(src, n) {
@@ -1361,8 +1447,9 @@ function setJpegDpi(b, dpi) {
   return b;
 }
 const slug = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/®/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
-function fileName(dpi) {
-  return [slug((state.title || "").split(":")[0]) || "affiche", slug(state.participants), styleOf(state.style) !== "carte" && slug(STYLES[state.style].label), state.format, dpi + "dpi"].filter(Boolean).join("-");
+// style null : tous les styles ; carte : nommer aussi le style par défaut
+function fileName(dpi, s, style, carte = false) {
+  return [slug((s.title || "").split(":")[0]) || "affiche", slug(s.participants), style ? (carte || style !== "carte") && slug(STYLES[style].label) : ALL.length + "-styles", s.format, dpi + "dpi"].filter(Boolean).join("-");
 }
 function download(blob, name) {
   const a = document.createElement("a");
@@ -1455,7 +1542,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=29")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=30")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1665,7 +1752,14 @@ function setup() {
     e.preventDefault();
     (e.key.toLowerCase() === "y" || e.shiftKey) ? doRedo() : doUndo();
   });
-  $("btn-share").addEventListener("click", onShare);
+  $("btn-share").addEventListener("click", openShare);
+  $("btn-share-go").addEventListener("click", onShareGo);
+  $("share-close").addEventListener("click", closeShare);
+  $("share").addEventListener("click", e => { if (e.target.id === "share") closeShare(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
+  $("share-link").addEventListener("focus", e => e.target.select());
+  for (const b of $("share-scope").children) b.addEventListener("click", () => { setShareScope(b.dataset.scope); b.focus(); });
+  for (const b of $("export-scope").children) b.addEventListener("click", () => { exportScope = b.dataset.scope; renderScope(); b.focus(); });
   $("btn-dup").addEventListener("click", onDuplicate);
   $("btn-wall").addEventListener("click", openWall);
   $("wall-close").addEventListener("click", () => { $("wall").hidden = true; });
