@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=28">
+<link rel="stylesheet" href="css/app.css?v=29">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=28" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=28" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=28" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=29" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=29" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=29" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
     <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
@@ -98,6 +98,7 @@
   </header>
   <div class="infos">
     <form class="sheet" id="form-infos" autocomplete="off">
+      <div class="col">
       <div class="two">
         <label class="field">Premier jour de marche<input type="date" id="in-start" required></label>
         <label class="field">Dernier jour de marche<input type="date" id="in-end" required></label>
@@ -110,7 +111,7 @@
         <p class="label" id="found-label">On a trouvé</p>
         <div class="found-route">
           <div class="badge"><svg class="still" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc3"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc3)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg></div>
-          <div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
+          <canvas id="found-map" width="240" height="240" aria-hidden="true"></canvas><div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
         </div>
         <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
         <div class="found-fix" hidden><label class="pill primary small" for="file-gpx">Importer mes GPX</label><span class="muted small">Un fichier par jour, c'est possible.</span></div>
@@ -120,6 +121,9 @@
           <div><b id="found-perday">—</b><span>km / jour</span></div>
         </div>
       </div>
+      <p class="muted small center gpx-alt">Vous avez vos traces&nbsp;? <label class="link" for="file-gpx">Importer des GPX</label><input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></p>
+      </div>
+      <div class="col">
       <div class="pick">
         <p class="label" id="pick-label">Style de l'affiche</p>
         <div class="pick-row" id="pick-styles" role="radiogroup" aria-labelledby="pick-label"></div>
@@ -128,13 +132,13 @@
       <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
       <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
       <p class="status center" id="gen-status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
+      </div>
     </form>
     <aside class="side">
       <div class="sheet minimap" id="minimap">
         <canvas id="minimap-canvas" width="680" height="680" aria-label="Aperçu du tracé"></canvas>
         <p class="muted small center" id="minimap-msg">Le tracé apparaîtra ici dès qu'on a trouvé votre chemin.</p>
       </div>
-      <p class="muted small center gpx-alt">Vous avez vos traces&nbsp;? <label class="link" for="file-gpx">Importer des GPX</label><input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></p>
     </aside>
   </div>
 </section>
@@ -344,22 +348,22 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=28",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=28",
-  "./js/generate.js": "./js/generate.js?v=28",
-  "./js/gpx.js": "./js/gpx.js?v=28",
-  "./js/history.js": "./js/history.js?v=28",
-  "./js/model.js": "./js/model.js?v=28",
-  "./js/pictos.js": "./js/pictos.js?v=28",
-  "./js/poster.js": "./js/poster.js?v=28",
-  "./js/print.js": "./js/print.js?v=28",
-  "./js/relief.js": "./js/relief.js?v=28",
-  "./js/sources.js": "./js/sources.js?v=28",
-  "./js/styles.js": "./js/styles.js?v=28",
-  "./js/voies.js": "./js/voies.js?v=28"
+  "./js/config.js": "./js/config.js?v=29",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=29",
+  "./js/generate.js": "./js/generate.js?v=29",
+  "./js/gpx.js": "./js/gpx.js?v=29",
+  "./js/history.js": "./js/history.js?v=29",
+  "./js/model.js": "./js/model.js?v=29",
+  "./js/pictos.js": "./js/pictos.js?v=29",
+  "./js/poster.js": "./js/poster.js?v=29",
+  "./js/print.js": "./js/print.js?v=29",
+  "./js/relief.js": "./js/relief.js?v=29",
+  "./js/sources.js": "./js/sources.js?v=29",
+  "./js/styles.js": "./js/styles.js?v=29",
+  "./js/voies.js": "./js/voies.js?v=29"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=28"></script>
+<script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>

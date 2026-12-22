@@ -94,8 +94,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=28";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=28")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=29";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=29")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -107,7 +107,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=28`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=29`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -182,18 +182,25 @@ function foundState(st) {
   if (st !== "ok") drawMinimap(null);
   updateDays();
 }
-// Mini-carte du tracé, dans la colonne de droite, dès que le chemin est prêt
+// Tracé trouvé, dès que le chemin est prêt : grande mini-carte sur téléphone et tablette,
+// petite vignette dans l'encadré « On a trouvé » sur ordinateur (Julie, 22/12)
 function drawMinimap(points) {
-  const cv = $("minimap-canvas"), box = $("minimap"), ctx = cv.getContext("2d");
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  const box = $("minimap");
   box.classList.toggle("empty", !points);
   $("minimap-msg").textContent = points ? "" : "Le tracé apparaîtra ici dès qu'on a trouvé votre chemin.";
   $("minimap-msg").hidden = !!points;
+  document.querySelector("#form-infos .found").classList.toggle("mapped", !!points?.length);
+  drawTrace($("minimap-canvas"), points, { pad: 56, line: 5, halo: 12, dot: 13 });
+  drawTrace($("found-map"), points, { pad: 26, line: 5, halo: 9, dot: 11 });
+}
+function drawTrace(cv, points, { pad, line, halo, dot: radius }) {
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
   if (!points?.length) return;
   const k = Math.cos(points.reduce((s, p) => s + p[0], 0) / points.length * Math.PI / 180);
   const xs = points.map(p => p[1] * k), ys = points.map(p => -p[0]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const pad = 56, W = cv.width - 2 * pad, sc = W / Math.max(x1 - x0, y1 - y0, 1e-6);
+  const W = cv.width - 2 * pad, sc = W / Math.max(x1 - x0, y1 - y0, 1e-6);
   const ox = pad + (W - (x1 - x0) * sc) / 2, oy = pad + (W - (y1 - y0) * sc) / 2;
   const P = i => [ox + (xs[i] - x0) * sc, oy + (ys[i] - y0) * sc];
   const step = Math.max(1, Math.floor(points.length / 3000));
@@ -201,9 +208,9 @@ function drawMinimap(points) {
   ctx.beginPath();
   for (let i = 0; i < points.length; i += step) { const [x, y] = P(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
   const [ex, ey] = P(points.length - 1); ctx.lineTo(ex, ey);
-  ctx.strokeStyle = "#fff"; ctx.lineWidth = 12; ctx.stroke();
-  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = 5; ctx.stroke();
-  const dot = (i, fill) => { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke(); };
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = halo; ctx.stroke();
+  ctx.strokeStyle = "#1a1c19"; ctx.lineWidth = line; ctx.stroke();
+  const dot = (i, fill) => { const [x, y] = P(i); ctx.beginPath(); ctx.arc(x, y, radius, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = line; ctx.strokeStyle = "#fff"; ctx.stroke(); };
   dot(points.length - 1, "#1a1c19"); dot(0, "#2a9d55");
 }
 let detect = { a: null, b: null, routes: [], key: "" }, detecting = null;
@@ -512,7 +519,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=28`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=29`);
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
@@ -1328,7 +1335,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=28")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=29")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
