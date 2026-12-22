@@ -108,8 +108,8 @@ export async function chainedRoutes(a, b) {
 // Tracé d'un chemin enchaîné : chaque tronçon coupé entre ses deux bouts, mis bout à bout
 export async function loadChain(chain, onStatus = () => {}) {
   const legs = await Promise.all(chain.legs.map((l, k) => loadOrientedRoute(l.id, l.from, l.to, t => onStatus(`Tronçon ${k + 1}/${chain.legs.length} : ${t}`))));
-  let pts = [];
-  legs.forEach((r, k) => {
+  // bouts de chaque tronçon, calculés une fois : les altitudes arrivent ensuite sur les mêmes points
+  const cuts = legs.map((r, k) => {
     const l = chain.legs[k];
     let i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
     // aux deux bouts du voyage, on garde le chemin jusqu'à son terme s'il finit tout près
@@ -117,40 +117,59 @@ export async function loadChain(chain, onStatus = () => {}) {
     const n = r.points.length - 1;
     if (k === 0 && distKm(r.points[0], [l.from.lat, l.from.lon]) < 5) i0 = 0;
     if (k === chain.legs.length - 1 && distKm(r.points[n], [l.to.lat, l.to.lon]) < 5) i1 = n;
-    let seg = r.points.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
-    if (i0 > i1) seg = seg.reverse();
-    pts = pts.concat(k ? seg.slice(1) : seg);
+    return [i0, i1];
+  });
+  const join = tracks => tracks.flatMap((points, k) => {
+    const [i0, i1] = cuts[k];
+    const seg = points.slice(Math.min(i0, i1), Math.max(i0, i1) + 1);
+    if (i0 > i1) seg.reverse();
+    return k ? seg.slice(1) : seg;
   });
   const ref = legs.map(r => r.ref).find(x => /^GR/i.test(x || "")) || legs[0].ref || "";
   const rawName = legs.map(r => r.rawName || r.ref).filter(Boolean).join(" puis ");
-  return { id: chain.id, legs: chain.legs, name: [ref, rawName].filter(Boolean).join(" · "), ref, rawName, points: pts };
+  // un tronçon peut avoir déjà ses altitudes (en cache) : on attend qu'ils les aient tous, pour ne pas montrer un demi-profil
+  const late = legs.some(r => r.elevation), points = join(legs.map(r => r.points));
+  const route = { id: chain.id, legs: chain.legs, name: [ref, rawName].filter(Boolean).join(" · "), ref, rawName, points: late ? points.map(p => [p[0], p[1], null]) : points };
+  return withLateElevation(route, Promise.all(legs.map(r => r.elevation || r.points)).then(join));
 }
 
-// Tracé orienté du départ vers l'arrivée, avec altitudes
+// Tracé orienté du départ vers l'arrivée
 // Départ et arrivée au même endroit (moins d'un km) : c'est une boucle
 export const isLoop = (a, b) => !!a && !!b && distKm([a.lat, a.lon], [b.lat, b.lon]) < 1;
 
+// Le tracé (environ 1 s) est rendu dès qu'il arrive, sans altitudes. Waymarked met ~15 s à calculer celles
+// d'un long chemin : elles suivent dans `elevation`, une promesse (jamais en échec) qui donne le même tracé,
+// point pour point, avec les altitudes. Une fois tenue, `points` est remplacé et `elevation` vaut null.
+function withLateElevation(route, job) {
+  route.elevation = job.catch(() => route.points).then(pts => { route.points = pts; route.elevation = null; return pts; });
+  return route;
+}
 export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
-  onStatus("Téléchargement du tracé et des altitudes…");
+  onStatus("Téléchargement du tracé…");
   // tracé et altitudes demandés en même temps
   const ele = fetchElevationRaw(id); ele.catch(() => {});
   const r = await fetchRoute(id);
-  let cover = 0;
-  try { cover = await fetchRouteElevation(id, r, ele); } catch { cover = 0; }
-  // Waymarked couvre presque tout : on comble les trous par interpolation, sans autre appel
-  if (cover >= 0.6) interpolateElevation(r.points);
-  else {
-    r.points.forEach(p => { p[2] = null; });
-    await fillElevationOpenMeteo(r.points, (x, y) => onStatus(`Altitudes ${x}/${y}…`));
-  }
-  let pts = r.points.map(p => [+p[0].toFixed(6), +p[1].toFixed(6), p[2] == null ? null : Math.round(p[2])]);
-  const ia = nearest(pts, a.lat, a.lon), ib = nearest(pts, b.lat, b.lon);
+  const raw = r.points.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
+  let order = raw.map((_, i) => i);   // ordre des points dans le sens de la marche
+  const ia = nearest(raw, a.lat, a.lon), ib = nearest(raw, b.lat, b.lon);
   if (isLoop(a, b)) {
     // boucle : le tracé commence et finit au point le plus proche du départ
-    pts = pts.slice(ia.i).concat(pts.slice(0, ia.i));
-    if (distKm(pts[0], pts.at(-1)) > 0.05) pts.push(pts[0].slice());
-  } else if (ia.i > ib.i) pts = pts.reverse();
-  return { id, name: [r.ref, r.name].filter(Boolean).join(" · "), ref: r.ref, rawName: r.name, points: pts, offStart: ia.km, offEnd: ib.km };
+    order = order.slice(ia.i).concat(order.slice(0, ia.i));
+    if (distKm(raw[order[0]], raw[order.at(-1)]) > 0.05) order.push(order[0]);
+  } else if (ia.i > ib.i) order.reverse();
+  const build = ele => order.map(i => [raw[i][0], raw[i][1], ele(i)]);
+  const route = { id, name: [r.ref, r.name].filter(Boolean).join(" · "), ref: r.ref, rawName: r.name, points: build(() => null), offStart: ia.km, offEnd: ib.km };
+  return withLateElevation(route, (async () => {
+    let cover = 0;
+    try { cover = await fetchRouteElevation(id, r, ele); } catch { cover = 0; }
+    // Waymarked couvre presque tout : on comble les trous par interpolation, sans autre appel
+    if (cover >= 0.6) interpolateElevation(r.points);
+    else {
+      r.points.forEach(p => { p[2] = null; });
+      await fillElevationOpenMeteo(r.points);
+    }
+    return build(i => r.points[i][2] == null ? null : Math.round(r.points[i][2]));
+  })());
 }
 
 // Villages le long du tronçon parcouru, avec leur km depuis le départ

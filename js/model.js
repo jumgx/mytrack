@@ -101,6 +101,7 @@ function nearestIndex(track, lat, lon, from = 0) {
   return best;
 }
 
+export const NO_ELEVATION = "Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.";
 const fullCache = new WeakMap();
 export function buildModel(state) {
   T = LANGS[state.lang] || LANGS.fr;
@@ -173,7 +174,7 @@ export function buildModel(state) {
 
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
-  if (!prof.length) warnings.push("Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.");
+  if (!prof.length) warnings.push(NO_ELEVATION);
   for (const st of stops) st.dplus = prof.length ? elevationGain(prof.filter(p => p[0] >= st.prevKm && p[0] <= st.km)) : null;
   const trackKm = track.at(-1)[3];
   const sumKm = stops.reduce((a, s) => a + s.dist, 0);
