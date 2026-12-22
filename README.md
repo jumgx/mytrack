@@ -17,6 +17,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Portrait ou paysage**, au-dessus de l'aperçu, pour les huit styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
+   - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
@@ -48,6 +49,7 @@ Les crédits sont imprimés en tout petit, à la verticale, le long du bord droi
 - `js/poster.js` : le dessin de l'affiche (le même code sert à l'aperçu et au fichier HD).
 - `js/styles.js` : les sept autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille (portrait ou paysage) et va jusqu'au bord. Pour le style « Carte », la mise en page paysage est `LAYOUT_PAYSAGE` dans `js/config.js`.
 - `js/recit.js` : le texte proposé pour « Le récit » (phrases écrites à l'avance, faits historiques sourcés, données de la rando) et les phrases d'attente. Aucune intelligence artificielle n'est appelée.
+- `js/zoom.js` : le zoom plein écran sur l'aperçu.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
 - `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
 - `exemples/styles/` : chaque exemple dans chaque style (560 px de large), pour l'accueil et la page Exemples ; style et couleurs de chacun dans `exemples/index.json` (`style`, `colors`). À recalculer si un exemple ou un style change.
