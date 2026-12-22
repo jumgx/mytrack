@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=35">
+<link rel="stylesheet" href="css/app.css?v=36">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#styles-galerie" aria-label="Voir les huit styles d'affiches">
-    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=35" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
-    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=35" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
-    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=35" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
+    <img class="poster-img small left" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=36" alt="Affiche du chemin de Stevenson, style La frontière, bleu et rose" width="560" height="747">
+    <img class="poster-img big" src="exemples/styles/tmb-mont-blanc-crete.jpg?v=36" alt="Affiche du Tour du Mont-Blanc, style La ligne de crête, fond beige" width="560" height="784">
+    <img class="poster-img small right" src="exemples/styles/gr20-corse-minimal.jpg?v=36" alt="Affiche du GR®20 en Corse, style Minimaliste, fond brique" width="560" height="792">
   </a>
   <section class="gallery" id="styles-galerie" aria-labelledby="gal-title">
     <h2 id="gal-title">Un seul chemin, huit affiches.</h2>
@@ -72,6 +72,7 @@
   <header class="hero compact">
     <h1>Mes cartes</h1>
     <p class="lead" id="cards-lead"></p>
+    <p class="muted" id="cards-count"></p>
   </header>
   <div class="cards">
     <div class="sheet signin" id="signin" hidden>
@@ -79,7 +80,7 @@
       <p>Connectez-vous avec Google (Gmail) pour les retrouver sur votre téléphone comme sur votre ordinateur. Les autres personnes qui utilisent le site ne les voient pas.</p>
       <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
       <p class="status err" data-signin-msg role="alert"></p>
-      <p class="muted small">Google nous transmet votre nom, votre adresse e-mail et votre photo de profil. Vos cartes contiennent les réglages de l'affiche : lieux, dates, noms des marcheurs. Vos photos restent sur votre appareil.</p>
+      <p class="muted small">Google nous transmet votre nom, votre adresse e-mail et votre photo de profil. Vos cartes contiennent les réglages de l'affiche : lieux, dates, noms des marcheurs. Vos photos restent sur votre appareil. Un lien de partage dépose une copie de l'affiche en ligne ; il s'ouvre pendant 72 heures.</p>
     </div>
     <div class="sheet import" id="import-local" hidden><p></p><button type="button" class="pill primary small">Les ajouter à mon compte</button></div>
     <div class="sheet" id="cards-list" aria-live="polite"></div>
@@ -187,7 +188,18 @@
     </div>
     <button type="button" class="big primary" id="btn-share-go">Partager l'image</button>
     <p class="status" id="share-msg" aria-live="polite"></p>
-    <label class="field">Lien pour rouvrir l'affiche et la modifier <small>(sans la photo, qui reste sur cet appareil)</small><input id="share-link" readonly></label>
+    <div class="share-link">
+      <h3>Lien pour rouvrir l'affiche et la modifier</h3>
+      <p class="muted small">Valable 72 heures, sans compte pour la personne qui le reçoit. L'affiche est déposée en ligne pendant ce temps, sans la photo.</p>
+      <div class="signin" id="link-signin" hidden>
+        <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
+        <p class="status err" data-signin-msg role="alert"></p>
+        <p class="muted small">Un compte est nécessaire seulement pour créer le lien.</p>
+      </div>
+      <button type="button" class="pill ghost-b" id="link-make" hidden>Créer un lien</button>
+      <div class="link-row" id="link-done" hidden><input id="share-link" readonly aria-label="Lien de partage"><button type="button" class="pill primary small" id="link-copy">Copier</button></div>
+      <p class="status" id="link-msg" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 
@@ -210,6 +222,23 @@
     <button type="button" class="pill ghost-b" id="replace-no" autofocus>Annuler</button>
     <button type="button" class="pill primary" id="replace-yes">Ouvrir sans enregistrer</button>
   </div>
+</dialog>
+
+<dialog class="ask" id="ask-room" aria-labelledby="room-title" aria-describedby="room-text">
+  <h2 id="room-title"></h2>
+  <p id="room-text"></p>
+  <div class="room-list" id="room-list"></div>
+  <div class="ask-buttons">
+    <button type="button" class="pill ghost-b" id="room-no">Annuler</button>
+    <button type="button" class="pill ghost-b" id="room-skip" hidden>Ouvrir sans la garder</button>
+    <button type="button" class="pill primary" id="room-yes" disabled>Supprimer et enregistrer</button>
+  </div>
+</dialog>
+
+<dialog class="ask" id="tell" aria-labelledby="tell-title" aria-describedby="tell-text">
+  <h2 id="tell-title"></h2>
+  <p id="tell-text"></p>
+  <div class="ask-buttons"><button type="button" class="pill primary" id="tell-ok" autofocus>J'ai compris</button></div>
 </dialog>
 
 <!-- =============================================================== 3. ÉDITEUR -->
@@ -401,25 +430,25 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=35",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=35",
-  "./js/generate.js": "./js/generate.js?v=35",
-  "./js/gpx.js": "./js/gpx.js?v=35",
-  "./js/history.js": "./js/history.js?v=35",
-  "./js/model.js": "./js/model.js?v=35",
-  "./js/pictos.js": "./js/pictos.js?v=35",
-  "./js/poster.js": "./js/poster.js?v=35",
-  "./js/print.js": "./js/print.js?v=35",
-  "./js/recit.js": "./js/recit.js?v=35",
-  "./js/relief.js": "./js/relief.js?v=35",
-  "./js/sources.js": "./js/sources.js?v=35",
-  "./js/styles.js": "./js/styles.js?v=35",
-  "./js/voies.js": "./js/voies.js?v=35",
-  "./js/zip.js": "./js/zip.js?v=35",
-  "./js/zoom.js": "./js/zoom.js?v=35"
+  "./js/config.js": "./js/config.js?v=36",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=36",
+  "./js/generate.js": "./js/generate.js?v=36",
+  "./js/gpx.js": "./js/gpx.js?v=36",
+  "./js/history.js": "./js/history.js?v=36",
+  "./js/model.js": "./js/model.js?v=36",
+  "./js/pictos.js": "./js/pictos.js?v=36",
+  "./js/poster.js": "./js/poster.js?v=36",
+  "./js/print.js": "./js/print.js?v=36",
+  "./js/recit.js": "./js/recit.js?v=36",
+  "./js/relief.js": "./js/relief.js?v=36",
+  "./js/sources.js": "./js/sources.js?v=36",
+  "./js/styles.js": "./js/styles.js?v=36",
+  "./js/voies.js": "./js/voies.js?v=36",
+  "./js/zip.js": "./js/zip.js?v=36",
+  "./js/zoom.js": "./js/zoom.js?v=36"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=35"></script>
+<script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>

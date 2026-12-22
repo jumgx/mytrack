@@ -2,11 +2,18 @@
 // (réglages du projet), jamais les images.
 //  - Connecté avec Google : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
 //  - Sinon (ou Firebase non configuré) : dans ce navigateur (localStorage).
+// 20 cartes au plus par personne (Julie, 22/12) : en ligne, chaque carte occupe un emplacement c01 à c20,
+// seule façon de faire respecter la limite par les règles Firestore.
+// Liens de partage : shares/{code}, 72 h, voir plus bas.
 
 import { firebaseConfig, FIREBASE_VERSION } from "./firebase-config.js";
 
 const LOCAL = "mytrack:historique";
-const MAX_DOC = 900_000;            // Firestore : 1 Mio par document au plus
+export const MAX_CARDS = 20;
+export const LINK_HOURS = 72;
+const MAX_DOC = 300_000, MAX_SHARE = 150_000;   // caractères par affiche ; mêmes valeurs dans firestore.rules
+const slots = letter => Array.from({ length: 20 }, (_, i) => letter + String(i + 1).padStart(2, "0"));
+const CARD_SLOTS = slots("c"), LINK_SLOTS = slots("l");
 let fb = null;                      // { auth, db, fs, authMod }
 let user = null;
 let status = "loading";             // loading → ready (compte connu ou non) | failed (Firebase injoignable) | off
@@ -18,10 +25,17 @@ export const authStatus = () => status;
 export function onChange(fn) { listeners.add(fn); }
 const emit = () => listeners.forEach(fn => fn(user));
 
-export async function init() {
+let ready = null;                   // connexion au service, attendue par l'ouverture d'un lien
+export function init() { return ready ||= start(); }
+async function start() {
   if (!cloudAvailable()) { status = "off"; emit(); return; }
   try { await connect(); } catch (e) { status = "failed"; emit(); throw e; }
 }
+// Attend de savoir si la personne est connectée (5 s au plus)
+export const settled = () => status !== "loading" ? Promise.resolve() : new Promise(ok => {
+  const done = () => { if (status !== "loading") { listeners.delete(done); ok(); } };
+  listeners.add(done); setTimeout(() => { listeners.delete(done); ok(); }, 5000);
+});
 async function connect() {
   const cdn = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
   const [appMod, authMod, fs] = await Promise.all([
@@ -29,7 +43,7 @@ async function connect() {
   ]);
   const app = appMod.initializeApp(firebaseConfig);
   fb = { auth: authMod.getAuth(app), db: fs.getFirestore(app), fs, authMod };
-  authMod.onAuthStateChanged(fb.auth, u => { user = u; status = "ready"; emit(); });
+  authMod.onAuthStateChanged(fb.auth, u => { user = u; status = "ready"; emit(); if (u) sweepLinks().catch(() => { /* réessayé à la prochaine visite */ }); });
 }
 // Ouvre la fenêtre de Google. À appeler directement depuis un clic, sinon le navigateur la bloque.
 // Renvoie false si la personne a refermé la fenêtre.
@@ -55,40 +69,56 @@ const SIGNIN_ERRORS = {
 export async function signOut() { await fb.authMod.signOut(fb.auth); }
 
 // Projet allégé pour tenir dans un document : tracé GPX raréfié si besoin
-function compactProject(project) {
+function compactProject(project, max = MAX_DOC) {
   const p = structuredClone(project);
   let json = JSON.stringify(p);
-  while (json.length > MAX_DOC && p.route?.points?.length > 200) {
+  while (json.length > max && p.route?.points?.length > 200) {
     p.route.points = p.route.points.filter((_, i, a) => i % 2 === 0 || i === a.length - 1);
     json = JSON.stringify(p);
   }
+  if (json.length > max) throw new Error("cette affiche contient trop de données pour être enregistrée.");
   return json;
 }
 
 // Hors ligne, Firestore attend sans fin : au bout de 15 s on prévient au lieu de laisser croire que c'est fait.
 const inTime = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("pas de réponse du serveur. Vérifiez votre connexion internet, puis réessayez.")), 15000))]);
 
-// Enregistre une entrée et renvoie son identifiant. `replaces` : version précédente de la même carte,
-// supprimée dans la même opération (les règles Firestore autorisent créer et supprimer, pas modifier).
-export async function addEntry(entry, replaces = null) {
-  const rec = { ...entry, project: compactProject(entry.project), date: new Date().toISOString() };
-  if (fb && user) {
-    const { fs, db } = fb;
-    const col = fs.collection(db, "users", user.uid, "exports"), ref = fs.doc(col), batch = fs.writeBatch(db);
-    batch.set(ref, { ...rec, createdAt: fs.serverTimestamp() });
-    if (replaces) batch.delete(fs.doc(col, replaces));
-    await inTime(batch.commit());
-    return ref.id;
-  } else {
-    const all = localList().filter(e => e.id !== replaces), id = "l" + Date.now();
-    all.unshift({ ...rec, id });
-    // le stockage local est limité : on garde les 50 dernières entrées
-    while (all.length) {
-      try { localStorage.setItem(LOCAL, JSON.stringify(all.slice(0, 50))); break; } catch { all.pop(); }
-    }
-    if (!all.length) throw new Error("la mémoire de ce navigateur est pleine ou désactivée.");
+// Plus de place : la page demande quelle carte supprimer. `items` : les cartes déjà enregistrées.
+export class FullError extends Error {
+  constructor(items) { super(`vous avez déjà ${items.length} cartes, le maximum est de ${MAX_CARDS}.`); this.code = "full"; this.items = items; }
+}
+const FIELDS = { title: 500, participants: 500, dates: 500, format: 200, output: 20, size: 100, fileName: 500 };
+function record(entry, date) {
+  const rec = { dpi: +entry.dpi || 0, date, project: compactProject(projectOf(entry)) };
+  for (const [k, n] of Object.entries(FIELDS)) rec[k] = String(entry[k] ?? "").slice(0, n);
+  return rec;
+}
+
+// Enregistre une carte et renvoie son identifiant. `replaces` : cartes dont elle prend la place (version précédente,
+// ou cartes choisies par la personne), supprimées dans la même opération : tout réussit, ou rien ne change.
+export async function addEntry(entry, replaces = []) {
+  const rec = record(entry, new Date().toISOString()), items = await list(), gone = replaces.filter(id => items.some(e => e.id === id));
+  const left = items.length - gone.length;
+  // une carte qui en remplace une autre passe toujours, même pour un compte déjà au-dessus de la limite
+  if (left >= MAX_CARDS && !gone.length) throw new FullError(items);
+  if (fb && user) return cloudAdd(rec, gone);
+  const id = "l" + Date.now() + Math.random().toString(36).slice(2, 6);
+  try { localStorage.setItem(LOCAL, JSON.stringify([{ ...rec, id }, ...localList().filter(e => !gone.includes(e.id))])); }
+  catch { throw new Error("la mémoire de ce navigateur est pleine ou désactivée."); }
+  return id;
+}
+async function cloudAdd(rec, gone = []) {
+  const { fs, db } = fb, col = fs.collection(db, "users", user.uid, "exports"), data = { ...rec, createdAt: fs.serverTimestamp() };
+  const own = gone.find(id => CARD_SLOTS.includes(id));
+  return inTime(fs.runTransaction(db, async tx => {
+    let id = own;
+    // emplacement libre, revérifié ici : un autre appareil a pu l'occuper entre-temps
+    for (const c of id ? [] : CARD_SLOTS) if (!(await tx.get(fs.doc(col, c))).exists()) { id = c; break; }
+    if (!id) throw new FullError(await list());
+    tx.set(fs.doc(col, id), data);
+    for (const g of gone) if (g !== id) tx.delete(fs.doc(col, g));
     return id;
-  }
+  }));
 }
 
 function localList() { try { return JSON.parse(localStorage.getItem(LOCAL)) || []; } catch { return []; } }
@@ -96,18 +126,21 @@ function localList() { try { return JSON.parse(localStorage.getItem(LOCAL)) || [
 // Cartes gardées dans ce navigateur avant la connexion : ajoutées au compte seulement si la personne le demande
 // (l'ordinateur peut être partagé). Chacune quitte le navigateur une fois écrite en ligne.
 export const localCount = () => localList().length;
+// Renvoie le nombre de cartes restées dans le navigateur, faute de place dans le compte.
 export async function importLocal() {
-  for (const { id, ...rec } of localList().reverse()) {
-    const { fs, db } = fb;
-    await inTime(fs.setDoc(fs.doc(fs.collection(db, "users", user.uid, "exports")), { ...rec, createdAt: fs.serverTimestamp() }));
-    localStorage.setItem(LOCAL, JSON.stringify(localList().filter(e => e.id !== id)));
+  let room = MAX_CARDS - (await list()).length;
+  for (const e of localList()) {   // les plus récentes d'abord
+    if (room-- <= 0) break;
+    await cloudAdd(record(e, e.date));
+    localStorage.setItem(LOCAL, JSON.stringify(localList().filter(x => x.id !== e.id)));
   }
+  return localList().length;
 }
 
 export async function list() {
   if (fb && user) {
     const { fs, db } = fb;
-    const q = fs.query(fs.collection(db, "users", user.uid, "exports"), fs.orderBy("date", "desc"), fs.limit(100));
+    const q = fs.query(fs.collection(db, "users", user.uid, "exports"), fs.orderBy("date", "desc"), fs.limit(200));
     const snap = await inTime(fs.getDocs(q));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
@@ -119,4 +152,51 @@ export function projectOf(entry) { return typeof entry.project === "string" ? JS
 export async function remove(id) {
   if (fb && user) { const { fs, db } = fb; await inTime(fs.deleteDoc(fs.doc(db, "users", user.uid, "exports", id))); return; }
   localStorage.setItem(LOCAL, JSON.stringify(localList().filter(e => e.id !== id)));
+}
+
+// ---------------------------------------------------------------- liens de partage
+// L'affiche est déposée dans shares/{code} ; le lien ne contient que le code. Les règles refusent la lecture
+// après 72 h. Effacement : à la visite suivante de la personne, ou dès que quelqu'un ouvre le lien expiré
+// (l'effacement automatique de Firestore, « TTL », est payant).
+const CODE = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+function newCode() {   // 10 signes tirés au hasard, sans biais : impossible à deviner
+  let s = "";
+  while (s.length < 10) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 256 - 256 % CODE.length && s.length < 10) s += CODE[b % CODE.length];
+  return s;
+}
+const endOf = d => (d.data({ serverTimestamps: "estimate" }).createdAt?.toMillis() || 0) + LINK_HOURS * 36e5;
+async function myLinks() {
+  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.collection(db, "users", user.uid, "links")));
+  return snap.docs.map(d => ({ slot: d.id, code: d.data().code, end: endOf(d) }));
+}
+export async function createShare(project) {
+  const { fs, db } = fb, json = compactProject(project, MAX_SHARE), links = await myLinks(), now = Date.now();
+  const free = LINK_SLOTS.find(s => !links.some(l => l.slot === s)), old = free ? null : links.find(l => l.end <= now);
+  if (!free && !old) throw new Error(`vous avez déjà ${LINK_SLOTS.length} liens valables. Le prochain se libère le ${dateTime(Math.min(...links.map(l => l.end)))}.`);
+  const slot = free || old.slot, code = newCode(), batch = fs.writeBatch(db), createdAt = fs.serverTimestamp();
+  if (old) batch.delete(fs.doc(db, "shares", old.code));
+  batch.set(fs.doc(db, "shares", code), { project: json, slot, createdAt });
+  batch.set(fs.doc(db, "users", user.uid, "links", slot), { code, createdAt });
+  await inTime(batch.commit());
+  return { code, end: now + LINK_HOURS * 36e5 };
+}
+export const dateTime = t => new Date(t).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+// Renvoie l'affiche, ou null si le lien a expiré ou n'existe pas (les règles ne font pas la différence).
+export async function readShare(code) {
+  await init();
+  if (!fb) throw new Error("le service en ligne n'est pas disponible.");
+  const { fs, db } = fb, ref = fs.doc(db, "shares", code);
+  try { const d = await inTime(fs.getDoc(ref)); return d.exists() ? JSON.parse(d.data().project) : null; }
+  catch (e) {
+    if (e.code !== "permission-denied") throw e;
+    fs.deleteDoc(ref).catch(() => { /* rien à effacer */ });
+    return null;
+  }
+}
+async function sweepLinks() {
+  const { fs, db } = fb, old = (await myLinks()).filter(l => l.end <= Date.now());
+  if (!old.length) return;
+  const batch = fs.writeBatch(db);
+  for (const l of old) { batch.delete(fs.doc(db, "shares", l.code)); batch.delete(fs.doc(db, "users", user.uid, "links", l.slot)); }
+  await batch.commit();
 }
