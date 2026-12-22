@@ -79,7 +79,7 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 ## Licences des bibliothèques
 
 - [jsPDF](https://github.com/parallax/jsPDF) (MIT), copiée dans `lib/`.
-- Polices Oswald, IBM Plex Sans Condensed et Cormorant Garamond (SIL Open Font License), chargées depuis Google Fonts.
+- Polices Oswald, IBM Plex Sans Condensed, Cormorant Garamond et celles des styles illustrés (Tiny5, Micro 5, Press Start 2P, Dela Gothic One, Mochiy Pop One, Fredoka, Bangers, Comic Neue) (SIL Open Font License), Luckiest Guy (Apache 2.0), chargées depuis Google Fonts.
 
 ## Fonctions de l'éditeur
 
