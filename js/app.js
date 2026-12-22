@@ -67,41 +67,43 @@ function followElevation(r) {
 }
 
 // ================================================================== navigation
+const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
 const SCREENS = ["accueil", "exemples", "mes-cartes", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
-  if (s === "comment") { show("accueil"); return; }
-  if (s === "styles-galerie") { show("accueil"); $(s).scrollIntoView(); return; }
+  if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
+  if (s === "infos") { show("accueil"); startForm(); return; }   // la saisie est sur l'accueil ; #infos ne sert plus qu'aux anciens liens
   if (s === "modifier") { show("infos", { keep: true }); return; }
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
   if (!SCREENS.includes(s)) s = "accueil";
-  if (s === "editeur" && !state.route) s = state.input.from ? "infos" : "accueil";
+  if (s === "editeur" && !state.route) s = "accueil";
   show(s);
 }
 function show(s, { keep = false } = {}) {
+  const stay = s === "accueil" && !$("accueil").hidden && $("home-form").contains($("form-infos"));   // lien interne à l'accueil : on garde la saisie
   for (const id of SCREENS) $(id).hidden = id !== s;
   if (s === "editeur") {
     if (undo.owner !== state) Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state });
     fillEditor(); renderPreview(); updUndo();
     requestAnimationFrame(() => document.documentElement.style.setProperty("--edbar", document.querySelector("#editeur .ed-bar").offsetHeight + "px"));
   }
-  if (s === "infos") fillInfos(keep);
-  if (s === "accueil") { $("link-resume").hidden = !state.route; renderGallery(); }
+  if (s === "infos") { placeForm("infos-form"); fillInfos(keep); }
+  if (s === "accueil") { $("link-resume").hidden = !state.route; placeForm("home-form"); if (!stay) fillInfos(false); renderHome(); }
   if (s === "exemples") renderExamples();
   if (s === "mes-cartes") renderCards();
-  if (s !== "accueil" || !["#comment", "#styles-galerie"].includes(location.hash)) window.scrollTo(0, 0);
+  if (s !== "accueil" || !HOME_PARTS.includes(location.hash.slice(1))) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
 const go = s => { if (location.hash === "#" + s) route(); else location.hash = s; };
 
 // ================================================================== choix du style avant l'éditeur
 // Style choisi sur l'accueil ou avec les quatre infos ; repris par la première version et par l'import GPX.
-let picked = { style: "carte", colors: {} };
+let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=38";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=38")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=39";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=39")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -113,7 +115,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=38`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=39`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -140,18 +142,126 @@ function renderPick() {
   styleCards($("pick-styles"), picked.style, k => { if (k !== picked.style) pickStyle(k); renderPick(); });
   $("pick-desc").textContent = `${STYLES[picked.style].label} : ${STYLES[picked.style].desc}`;
 }
-// accueil : le GR 70 dans chaque style
-async function renderGallery() {
-  const box = $("gallery"); if (box.children.length) return;
-  let ex; try { ex = (await loadExamples()).find(e => e.file.startsWith("gr70")); } catch { return; }
-  if (box.children.length) return;
-  for (const [k, v] of Object.entries(STYLES)) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "gal-card";
-    b.innerHTML = `<img src="${exImage(ex, k)}" alt="" width="560" height="747" loading="lazy" decoding="async"><b>${esc(v.label)}</b><span>${esc(v.desc)}</span>`;
-    b.setAttribute("aria-label", `Commencer avec le style ${v.label}`);
-    b.addEventListener("click", () => { pickStyle(k, ex.colors[k]); go("infos"); });
-    box.appendChild(b);
+// ================================================================== 1. accueil
+// Couleur du mur derrière l'affiche, selon son style
+const WALLS = { carte: "#dde5cf", recit: "#f3d9c4", frontiere: "#ffd3dd", horizons: "#f9de9c", cahier: "#d5dff3", mosaique: "#cfe0d6", crete: "#dcd6c6", minimal: "#c9ddd8", pixel: "#bfe0f5", blocs: "#cfe3f7", manga: "#d9d9d9", kawaii: "#fbd9e6", pop: "#ffe98a" };
+const TRAILS = ["gr70", "gr65", "tmb", "gr20", "gr71"];   // ordre des chemins connus
+let trail = "gr70", tried = "";   // chemin montré ; chemin essayé dans le formulaire
+const trailOf = k => examples.find(e => e.file.startsWith(k));
+// le style est repris avec les couleurs de l'affiche montrée
+function choosePoster(k) { pickStyle(k, trailOf(trail)?.colors[k]); renderHome(); }
+function chooseTrail(k) {
+  trail = tried = k;
+  const ex = trailOf(k), [a, b] = ex.ends;
+  pickStyle(picked.style, ex.colors[picked.style]);
+  $("in-from").value = ex.from; $("in-from")._pick = { name: ex.from, where: "France", lat: a[0], lon: a[1] };
+  $("in-to").value = ex.to; $("in-to")._pick = { name: ex.to, where: "France", lat: b[0], lon: b[1] };
+  $("in-start").value = ex.start; $("in-end").value = ex.end;
+  genStatus(""); detectRoute(); renderHome();
+}
+function trailChips(box, on, choose) {
+  if (!box.children.length) for (const k of TRAILS) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.textContent = trailOf(k).short;
+    b.addEventListener("click", () => choose(k)); box.appendChild(b);
   }
+  for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.k === on);
+}
+const setSrc = (im, u) => { if (im.getAttribute("src") !== u) im.src = u; };
+async function renderHome() {
+  try { await loadExamples(); } catch { return; }   // sans les exemples, le formulaire marche quand même
+  const ex = trailOf(trail), k = picked.style;
+  pickStyle(k, ex.colors[k]);   // ce qu'on voit est ce qu'on obtient
+  for (const el of document.querySelectorAll("[data-wall]")) el.style.backgroundColor = WALLS[k];
+  setSrc($("home-poster"), exImage(ex, k)); $("home-poster").alt = `Affiche ${ex.title}, style ${STYLES[k].label}`;
+  $("home-style").textContent = STYLES[k].label;
+  trailChips($("home-trails"), tried, chooseTrail);
+  trailChips($("gallery-trails"), trail, t => { trail = t; pickStyle(picked.style, trailOf(t).colors[picked.style]); renderHome(); });
+  const box = $("home-styles");
+  if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
+    b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=39" alt="" width="180" height="254" decoding="async">`;
+    b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
+  }
+  for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
+  radioKeys(box);
+  const on = box.querySelector("[aria-checked=true]");
+  if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  const grid = $("gallery");
+  if (!grid.children.length) {
+    for (const [s, v] of Object.entries(STYLES)) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.k = s;
+      b.innerHTML = `<img alt="" width="560" height="747" loading="lazy" decoding="async">${esc(v.label)}`;
+      b.setAttribute("aria-label", `Choisir le style ${v.label}`);
+      b.addEventListener("click", () => { choosePoster(s); toTop(); }); grid.appendChild(b);
+    }
+    grid.insertAdjacentHTML("beforeend", `<a href="#infos" data-start><span>Et votre chemin&nbsp;?</span>Créer mon affiche</a>`);
+  }
+  for (const b of grid.querySelectorAll("button")) setSrc(b.querySelector("img"), exImage(ex, b.dataset.k));
+  for (const im of document.querySelectorAll("#accueil [data-ex]")) setSrc(im, exImage(ex, im.dataset.ex));
+  const day = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  $("how-from").textContent = ex.from; $("how-to").textContent = ex.to;
+  $("how-start").textContent = day(ex.start); $("how-end").textContent = day(ex.end);
+  $("how-sum").textContent = `${ex.km} km, ${ex.stages.length} étapes et le relief traversé.`;
+  $("how-stages").innerHTML = ex.stages.map((n, i) => `<li><b>${i + 1}</b>${esc(n)}</li>`).join("");
+}
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const toTop = () => window.scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+function startForm() { toTop(); $("in-from").focus({ preventScroll: true }); }
+// Le formulaire est unique : sur l'accueil pour une nouvelle affiche, sur sa page pour « Modifier les quatre infos »
+function placeForm(where) {
+  const f = $("form-infos"), home = where === "home-form";
+  if (f.parentElement.id !== where) $(where).prepend(f);
+  f.classList.toggle("home", home);
+  genStatus(home ? "" : "Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.");
+  genLabel();
+}
+const genStatus = (t, err = false) => { $("gen-status").textContent = t; $("gen-status").classList.toggle("err", err); };
+const genLabel = () => {
+  const f = $("form-infos");
+  $("btn-generate").textContent = !f.classList.contains("home") ? "Générer ma première version" : f.dataset.st === "ok" ? "Générer mon affiche" : "Créer mon affiche";
+};
+
+// Phrases d'accroche (Julie, 22/12) : elles tournent en tête de page et dans le dernier bloc.
+// La première est fixe, les autres viennent dans un ordre tiré au sort à chaque visite.
+const HOOKS = [
+  "Vos pas ont une histoire. Affichez-la.",
+  "La trace est finie. L'objet commence.",
+  "Ne laissez pas le dénivelé dans un fichier GPX.",
+  "Du sentier au salon.",
+  "Vos jambes ont fait le travail. Vos murs méritent la preuve.",
+  "Trop beau pour rester dans Strava.",
+  "Un fichier GPX s'oublie. Une affiche, non.",
+  "Votre montre a enregistré l'effort. Le papier garde l'émotion.",
+  "Sortez votre tracé de votre téléphone.",
+  "Les photos restent dans le cloud. Le chemin, lui, s'encadre.",
+  "Le tracé exact. Sans le bruit.",
+  "Vous avez parcouru les kilomètres. Encadrez le dessin.",
+  "Un itinéraire. Des étapes. Un mur.",
+  "La géographie de votre effort.",
+  "Ce que vos chaussures ont vu, en format A3.",
+  "C'est dommage de faire 800 bornes pour un fond d'écran.",
+  "Votre mur est vide. Pas votre compteur.",
+  "Le seul souvenir de rando qui ne finira pas au fond d'un tiroir.",
+];
+const HOOK_MS = 4500;
+function setupHooks() {
+  const boxes = [...document.querySelectorAll("[data-hooks]")].map(box => {
+    const first = box.textContent, rest = HOOKS.filter(t => t !== first);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    // toutes les phrases sont empilées dans la même case : la plus longue fixe la hauteur, rien ne bouge autour
+    for (const t of rest) { const s = document.createElement("span"); s.textContent = t; box.appendChild(s); }
+    return { box, k: 0 };
+  });
+  const btn = $("hooks-pause");
+  let off = calm.matches;
+  const label = () => { btn.setAttribute("aria-pressed", off); btn.textContent = off ? "Relancer les phrases qui défilent" : "Arrêter les phrases qui défilent"; };
+  btn.addEventListener("click", () => { off = !off; label(); }); label();
+  setInterval(() => {
+    // pas de mouvement pendant la saisie, ni quand la page n'est pas visible
+    if (off || document.hidden || $("accueil").hidden || $("form-infos").contains(document.activeElement)) return;
+    for (const b of boxes) { b.box.children[b.k].className = ""; b.k = (b.k + 1) % b.box.children.length; b.box.children[b.k].className = "on"; }
+  }, HOOK_MS);
 }
 
 // ================================================================== 2. les quatre infos
@@ -159,6 +269,7 @@ async function renderGallery() {
 let sameTrip = false;   // « Modifier les quatre infos » : même rando, on garde les marcheurs
 function fillInfos(keep) {
   sameTrip = keep;
+  if (!keep) tried = "";
   if (keep) picked = { style: styleOf(state.style), colors: { ...state.styleColors } };
   renderPick();
   $("in-start").value = keep ? state.input.startDate || state.startDate || "" : "";
@@ -183,6 +294,7 @@ function updateDays() {
 // État de l'encadré « On a trouvé » : idle, busy, ok, none (rien trouvé : solution GPX, bouton Générer bloqué)
 function foundState(st) {
   const box = document.querySelector("#form-infos .found");
+  $("form-infos").dataset.st = st; genLabel();
   box.classList.toggle("none", st === "none");
   box.querySelector(".found-fix").hidden = st !== "none";
   $("btn-generate").disabled = st === "none";
@@ -227,7 +339,8 @@ function detectRoute() {
   const from = $("in-from").value.trim(), to = $("in-to").value.trim();
   if (!from || !to) return Promise.resolve();
   const pk = el => el._pick ? `@${el._pick.lat.toFixed(4)},${el._pick.lon.toFixed(4)}` : "";
-  const key = from + pk($("in-from")) + "|" + to + pk($("in-to"));
+  const known = tried && trailOf(tried).id;   // chemin connu essayé depuis l'accueil : c'est lui qu'on propose, pas un autre qui passe aux mêmes endroits
+  const key = from + pk($("in-from")) + "|" + to + pk($("in-to")) + (known ? "|" + known : "");
   if (detect.key === key && detecting) return detecting;
   detect = { a: null, b: null, routes: [], key };
   $("found-name").textContent = "On cherche votre chemin…"; $("found-sub").textContent = `${from} → ${to}`;
@@ -240,6 +353,7 @@ function detectRoute() {
       // aucun chemin direct : on essaie d'en enchaîner deux (ex. GR 65 puis Camino Francés à Saint-Jean-Pied-de-Port)
       if (!routes.length) { $("found-name").textContent = "On cherche un carrefour…"; routes = await chainedRoutes(a, b); }
       if (detect.key !== key) return;
+      if (known) routes = [...routes].sort((x, y) => (String(y.id) === String(known)) - (String(x.id) === String(known)));
       Object.assign(detect, { a, b, routes });
       if (!routes.length) {
         const abroad = !inFrance(a) || !inFrance(b);
@@ -324,8 +438,17 @@ async function generate(ev) {
   ev.preventDefault();
   const input = { from: $("in-from").value.trim(), to: $("in-to").value.trim(), startDate: $("in-start").value, endDate: $("in-end").value };
   const days = updateDays();
-  const st = (t, err = false) => { $("gen-status").textContent = t; $("gen-status").classList.toggle("err", err); };
-  if (!days || days < 1) return st("Le dernier jour doit être après le premier.", true);
+  const st = genStatus, ask = (id, t, err = true) => { st(t, err); $(id).dataset.ask = 1; $(id).focus(); delete $(id).dataset.ask; };   // ask : pas de date proposée d'office
+  if (!input.from) return ask("in-from", "Indiquez votre lieu de départ.");
+  if (!input.to) return ask("in-to", "Indiquez votre lieu d'arrivée.");
+  if (!input.startDate || !input.endDate) {   // sur l'accueil, les dates se déplient une fois le chemin trouvé
+    st(""); await detectRoute();
+    if (!detect.routes.length) return;
+    if (!$("in-start").value) return ask("in-start", "Il ne manque que vos dates : le premier jour de marche…", false);
+    if (!$("in-end").value) return ask("in-end", "Il ne manque que le dernier jour de marche.", false);
+    return;
+  }
+  if (!days || days < 1) return ask("in-end", "Le dernier jour doit être après le premier.");
   const btn = $("btn-generate"); btn.disabled = true;
   const wait = $("gen-wait"), step = wait.querySelector(".wait-step");
   if (wait.parentElement !== document.body) document.body.appendChild(wait);   // voile sur toute la page
@@ -390,7 +513,7 @@ function setupSuggest(input) {
     timer = setTimeout(async () => {
       ctl = new AbortController();
       try { items = await suggestPlaces(q, ctl.signal); } catch { return; }
-      if (input.value.trim() !== q) return;
+      if (input.value.trim() !== q || document.activeElement !== input) return;   // on est déjà passé au champ suivant
       if (!items.length) return close();
       list.innerHTML = items.map((it, i) => `<li role="option" id="${list.id}-${i}"><b>${esc(it.name)}</b><span>${esc(it.where)}</span></li>`).join("");
       [...list.children].forEach((li, i) => li.addEventListener("mousedown", e => { e.preventDefault(); pick(items[i]); }));
@@ -524,7 +647,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=38`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=39`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1794,7 +1917,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=38")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=39")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1929,6 +2052,9 @@ async function onSignIn(btn) {
 // ================================================================== branchements
 function setup() {
   // accueil
+  setupHooks();
+  document.addEventListener("click", e => { if (e.target.closest("[data-start]")) { e.preventDefault(); startForm(); } });
+  for (const id of ["in-from", "in-to"]) $(id).addEventListener("input", () => { if (tried) { tried = ""; renderHome(); } genStatus(""); });
   // quatre infos
   $("form-infos").addEventListener("submit", generate);
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
@@ -2012,7 +2138,7 @@ function setup() {
   const jm15 = () => iso(new Date(Date.now() - 15 * 864e5));
   for (const id of ["in-start", "in-end"]) {
     const el = $(id);
-    const prefill = () => { if (!el.value) { el.value = id === "in-end" && $("in-start").value ? $("in-start").value : jm15(); updateDays(); } };
+    const prefill = () => { if (!el.value && !el.dataset.ask) { el.value = id === "in-end" && $("in-start").value ? $("in-start").value : jm15(); updateDays(); } };
     el.addEventListener("pointerdown", prefill); el.addEventListener("focus", prefill);
   }
   // sous-titre : vide = automatique ; au premier clic, le texte calculé est proposé pour être retouché
