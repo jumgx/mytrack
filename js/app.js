@@ -1,6 +1,7 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, BLEED_MM, MARKS_MM, paletteFor } from "./config.js";
+import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, customKey, CUSTOM_CM } from "./config.js";
+import { sheetFor, posterPdf } from "./print.js";
 import { parseGpx, mergeTracks, distKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
 import { isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
@@ -27,7 +28,7 @@ const blank = () => ({
   overrides: { distance: "", dplus: "", days: "", top: "" },
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, regions: [], attribution: "",
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
-  format: "A3", output: "jpg", dpi: 300, bleed: false, lang: "fr",
+  format: "A3", output: "jpg", dpi: 300, bleed: false, sheet: false, lang: "fr",
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -451,11 +452,24 @@ function renderSwatches() {
   $("mono").checked = !!state.mono;
   $("swatches").classList.toggle("off", !!state.mono);
 }
+// Feuille A sur laquelle poser l'affiche, si l'option est cochée et utile (PDF, format de cadre hors série A)
+function activeSheet() {
+  const s = state.sheet && state.output === "pdf" ? sheetFor(formatOf(state.format)) : null;
+  return s && !s.exact ? s : null;
+}
 function renderPrintTips() {
-  $("bleed-f").hidden = state.output !== "pdf";
+  const f = formatOf(state.format), fit = sheetFor(f), sheet = activeSheet();
+  $("sheet-f").hidden = !!fit?.exact || !fit;
+  $("sheet").checked = !!sheet;
+  if (fit) $("sheet-name").textContent = fit.name;
+  $("sheet-help").hidden = $("sheet-f").hidden && !!fit;
+  $("sheet-help").textContent = !fit ? "Ce format dépasse la feuille A0 : il faut un imprimeur grand format."
+    : sheet ? `Demandez une impression ${sheet.name} « à 100 % » (sans « ajuster à la page »), puis coupez le long des traits : l'affiche fera exactement ${f.label}.`
+    : `L'affiche garde sa taille exacte (${f.label}), centrée sur la feuille, avec des traits de coupe. Fichier PDF.`;
+  $("bleed-f").hidden = state.output !== "pdf" || !!sheet;   // la feuille A comprend déjà les traits et le blanc autour
   $("bleed").checked = !!state.bleed;
   const tips = PRINT_TIPS[state.format] || [];
-  $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
+  $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${fit && !fit.exact ? `<li>Imprimeur ou reprographie près de chez vous : cochez l'option « feuille ${fit.name} » ci-dessus, et demandez s'il peut aussi faire la coupe.</li>` : ""}${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
     <p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour un imprimeur professionnel, choisissez PDF avec fonds perdus et traits de coupe, et demandez-lui sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
 }
 function renderFormats() {
@@ -468,6 +482,19 @@ function renderFormats() {
     b.addEventListener("click", () => { state.format = k; state.dpi = f.dpi; $("dpi").value = f.dpi; renderFormats(); changed(); });
     $("formats").appendChild(b);
   }
+  // cadre d'une autre taille
+  const f = formatOf(state.format), box = $("custom-format");
+  box.classList.toggle("on", !!f.custom);
+  $("custom-w").value = f.custom ? String(f.w / 10).replace(".", ",") : ""; $("custom-h").value = f.custom ? String(f.h / 10).replace(".", ",") : "";
+  $("custom-msg").textContent = f.custom ? `Format choisi : ${f.label}, ${f.dpi} dpi conseillés.` : "";
+}
+function onCustomFormat() {
+  const a = $("custom-w").value.trim(), b = $("custom-h").value.trim();
+  if (!a || !b) return;
+  const key = customKey(a, b);
+  if (!key) { $("custom-msg").textContent = `Indiquez des tailles en centimètres, de ${CUSTOM_CM.min} à ${CUSTOM_CM.maxW} × ${CUSTOM_CM.maxH} cm au plus.`; return; }
+  state.format = key; state.dpi = formatOf(key).dpi; $("dpi").value = state.dpi;
+  renderFormats(); changed();
 }
 
 // ---------------------------------------------------------------- étapes
@@ -766,7 +793,7 @@ async function openShared(t) {
 // ---------------------------------------------------------------- dupliquer
 // L'original est rangé dans l'historique ; on continue sur la copie.
 async function keepCopy(note) {
-  const m = buildModel(state), f = FORMATS[state.format] || FORMATS.A3;
+  const m = buildModel(state), f = formatOf(state.format);
   await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
     output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() });
 }
@@ -785,7 +812,7 @@ function openWall() {
 }
 function drawWall() {
   for (const b of $("wall-frame").children) b.setAttribute("aria-checked", b.dataset.frame === wallFrame);
-  const f = FORMATS[state.format] || FORMATS.A3, src = $("preview");
+  const f = formatOf(state.format), src = $("preview");
   // scène de 260 × 170 cm ; 1 cm = 4 px (canvas 1040 × 680, agrandi pour l'écran)
   const S = 4 * 2, W = 260 * S, H = 170 * S, c = $("wall-canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d");
@@ -904,7 +931,7 @@ function onPreviewClick(e) {
 
 // ================================================================== aperçu
 export function pageLayout(formatKey, pxPerMm) {
-  const f = FORMATS[formatKey] || FORMATS.A3;
+  const f = formatOf(formatKey);
   const kmm = Math.min((f.w - 2 * f.margin) / DESIGN.mmWidth, (f.h - 2 * f.margin) / DESIGN.mmHeight);
   const pw = DESIGN.mmWidth * kmm, ph = DESIGN.mmHeight * kmm;
   return {
@@ -924,7 +951,7 @@ async function renderPreview() {
   if (!model.empty) updateSummary(model);
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;
-  const f = FORMATS[state.format] || FORMATS.A3;
+  const f = formatOf(state.format);
   wrap.style.aspectRatio = `${f.w} / ${f.h}`;
   const cssW = Math.min(wrap.clientWidth || 600, 900);
   const page = pageLayout(state.format, cssW * Math.min(window.devicePixelRatio || 1, 2) / f.w);
@@ -994,7 +1021,7 @@ async function exportHD() {
   if (model.empty) return;
   const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
   const btn = $("btn-export"); btn.disabled = true;
-  const f = FORMATS[state.format], dpi = +state.dpi || f.dpi;
+  const f = formatOf(state.format), dpi = +state.dpi || f.dpi;
   const page = pageLayout(state.format, dpi / 25.4);
   st(`Préparation ${page.wPx} × ${page.hPx} px…`);
   try {
@@ -1004,34 +1031,21 @@ async function exportHD() {
     const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.92));
     if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
     const jpg = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
-    const name = fileName(dpi);
+    const sheet = activeSheet();
+    const name = fileName(dpi) + (sheet ? "-sur-" + sheet.name : "");
     let file;
     if (state.output === "pdf") {
       st("Création du PDF…");
       const { jsPDF } = window.jspdf;
-      // option imprimeur : page agrandie (fonds perdus + zone des traits de coupe), affiche au centre.
-      // Les bords de l'affiche sont blancs : le fond perdu blanc prolonge exactement l'image.
-      const o = state.bleed ? BLEED_MM + MARKS_MM : 0;
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: [f.w + 2 * o, f.h + 2 * o], compress: true });
+      const pdf = posterPdf(jsPDF, jpg, f, { sheet, bleed: state.bleed });
       pdf.setProperties({ title: `${model.title} — ${model.participants} — ${f.label}`, creator: "MY TRACK Editions" });
-      pdf.addImage(jpg, "JPEG", o, o, f.w, f.h, undefined, "NONE");
-      if (state.bleed) {
-        // traits de coupe : 5 mm de long, à 3 mm de la coupe (hors du fond perdu)
-        pdf.setDrawColor(0); pdf.setLineWidth(0.1);
-        const L = 5, g = BLEED_MM, xs = [o, o + f.w], ys = [o, o + f.h];
-        for (const x of xs) for (const y of ys) {
-          const sx = x === o ? -1 : 1, sy = y === o ? -1 : 1;
-          pdf.line(x + sx * g, y, x + sx * (g + L), y);
-          pdf.line(x, y + sy * g, x, y + sy * (g + L));
-        }
-      }
       file = { blob: pdf.output("blob"), name: name + ".pdf" };
     } else file = { blob: new Blob([jpg], { type: "image/jpeg" }), name: name + ".jpg" };
     const q = qualityIssues(info);
     if (q.length) renderQuality(info);
     download(file.blob, file.name);
-    st(`Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
-    history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label,
+    st(`Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi` + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "") + (info.missingTiles ? ` (attention : ${info.missingTiles} morceau(x) de carte manquant(s), réessayez)` : "."), !!info.missingTiles);
+    history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (sheet ? ` sur ${sheet.name}` : ""),
       output: state.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project: projectCopy() })
       .catch(e => console.warn("Historique non enregistré", e));
   } catch (e) { st(e.message, true); }
@@ -1114,7 +1128,7 @@ async function renderExamples() {
     card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
     const pal = PALETTES[ex.palette] || PALETTES.noir;
     card.style.setProperty("--ex", pal.accent);
-    card.querySelector(".look span:last-child").textContent = `Tracé ${pal.label.toLowerCase()} · ${(FORMATS[ex.format] || FORMATS.A3).label}`;
+    card.querySelector(".look span:last-child").textContent = `Tracé ${pal.label.toLowerCase()} · ${formatOf(ex.format).label}`;
     const cv = card.querySelector("canvas"), cx = cv.getContext("2d");
     cx.scale(1.4, 1.4);
     if (!drawIcon(cx, ex.icon, 1, 1, pal.accent)) cv.hidden = true;
@@ -1195,6 +1209,12 @@ function setup() {
     changed();
   });
   $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
+  $("sheet").addEventListener("change", e => {
+    state.sheet = e.target.checked;
+    if (state.sheet) { state.output = "pdf"; $("output").value = "pdf"; }   // seul le PDF garantit la taille imprimée
+    renderPrintTips(); changed({ preview: false });
+  });
+  for (const id of ["custom-w", "custom-h"]) $(id).addEventListener("change", onCustomFormat);
   $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); changed(); });
   $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));

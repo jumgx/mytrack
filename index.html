@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=23">
+<link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body>
 
@@ -30,9 +30,9 @@
     </div>
   </header>
   <a class="posters" href="#exemples" aria-label="Voir les exemples d'affiches">
-    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=23" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
-    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=23" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
-    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=23" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
+    <img class="poster-img small left" src="exemples/gr20-corse.jpg?v=25" alt="Affiche du GR®20 en Corse, tracé bordeaux" width="480" height="679" loading="lazy">
+    <img class="poster-img big" src="exemples/gr65-compostelle.jpg?v=25" alt="Affiche du GR®65, chemin de Saint-Jacques, tracé orange" width="480" height="679">
+    <img class="poster-img small right" src="exemples/tmb-mont-blanc.jpg?v=25" alt="Affiche du Tour du Mont-Blanc, tracé vert" width="480" height="672" loading="lazy">
   </a>
   <div class="steps" id="comment">
     <div class="card"><span class="num">1</span><h2>Quatre infos</h2><p>Date de début, date de fin, départ, arrivée. Rien d'autre pour commencer.</p></div>
@@ -240,10 +240,20 @@
 
       <div class="pane" data-pane="format" hidden>
         <div id="formats" role="radiogroup" aria-label="Format"></div>
+        <div id="custom-format">
+          <p class="label-s">Autre taille de cadre <small>(en cm)</small></p>
+          <div class="two">
+            <label class="field">Largeur<input id="custom-w" inputmode="decimal" placeholder="40"></label>
+            <label class="field">Hauteur<input id="custom-h" inputmode="decimal" placeholder="50"></label>
+          </div>
+          <p class="muted small" id="custom-msg" aria-live="polite"></p>
+        </div>
         <div class="two">
           <label class="field">Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
           <label class="field">Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
         </div>
+        <label class="check" id="sheet-f"><input type="checkbox" id="sheet"><span>Mon imprimeur n'a que des feuilles A4, A3, A2… : poser l'affiche sur une feuille <b id="sheet-name">A2</b></span></label>
+        <p class="muted small" id="sheet-help"></p>
         <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur</label>
         <div id="quality" class="quality" aria-live="polite"></div>
         <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
@@ -266,19 +276,20 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/config.js": "./js/config.js?v=23",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=23",
-  "./js/generate.js": "./js/generate.js?v=23",
-  "./js/gpx.js": "./js/gpx.js?v=23",
-  "./js/history.js": "./js/history.js?v=23",
-  "./js/model.js": "./js/model.js?v=23",
-  "./js/pictos.js": "./js/pictos.js?v=23",
-  "./js/poster.js": "./js/poster.js?v=23",
-  "./js/sources.js": "./js/sources.js?v=23",
-  "./js/voies.js": "./js/voies.js?v=23"
+  "./js/config.js": "./js/config.js?v=25",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=25",
+  "./js/generate.js": "./js/generate.js?v=25",
+  "./js/gpx.js": "./js/gpx.js?v=25",
+  "./js/history.js": "./js/history.js?v=25",
+  "./js/model.js": "./js/model.js?v=25",
+  "./js/pictos.js": "./js/pictos.js?v=25",
+  "./js/poster.js": "./js/poster.js?v=25",
+  "./js/print.js": "./js/print.js?v=25",
+  "./js/sources.js": "./js/sources.js?v=25",
+  "./js/voies.js": "./js/voies.js?v=25"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=23"></script>
+<script type="module" src="js/app.js?v=25"></script>
 </body>
 </html>
