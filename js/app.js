@@ -99,8 +99,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "carte", colors: {} };
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=34";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=34")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=35";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=35")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -112,7 +112,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=34`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=35`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -522,7 +522,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=34`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=35`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1689,7 +1689,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=34")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=35")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -1722,6 +1722,18 @@ function renderAccounts() {
     link.classList.toggle("on", !!u);
     box.style.visibility = st === "loading" ? "hidden" : "";   // évite de montrer « Se connecter » à quelqu'un qui l'est déjà
   }
+}
+
+// Une autre affiche va remplacer celle en cours, pas enregistrée : renvoie true si la personne accepte.
+// Échap, un clic à côté ou le retour du navigateur valent « Annuler ».
+function askReplace(title) {
+  const box = $("ask-replace");
+  if (box.open) return Promise.resolve(false);
+  $("replace-new").textContent = title;
+  $("replace-old").textContent = buildModel(state).title || state.title || "Affiche sans titre";
+  box.returnValue = "";
+  box.showModal();
+  return new Promise(done => box.addEventListener("close", () => done(box.returnValue === "ok"), { once: true }));
 }
 
 let cardsRun = 0;
@@ -1761,7 +1773,7 @@ async function renderCards() {
     open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
     open.addEventListener("click", async () => {
       const unsaved = state.route && kept?.json !== JSON.stringify(projectCopy());
-      if (unsaved && !confirm("Votre affiche en cours n'est pas enregistrée. La remplacer par celle-ci ?")) return;
+      if (unsaved && !await askReplace(title)) return;
       open.disabled = true; open.textContent = "Ouverture…";
       try { await applyProject(history.projectOf(e)); setKept(isCard(e) ? e.id : null); go("editeur"); }
       catch (err) { alert("Cette carte n'a pas pu être ouverte : " + err.message); }
@@ -1868,6 +1880,14 @@ function setup() {
   $("ask-cancel").addEventListener("click", closeAsk);
   $("ask-signin").addEventListener("click", e => { if (e.target.id === "ask-signin") closeAsk(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeAsk(); });
+  $("replace-yes").addEventListener("click", () => $("ask-replace").close("ok"));
+  $("replace-no").addEventListener("click", () => $("ask-replace").close());
+  // clic sur le voile : la cible est la fenêtre elle-même, mais hors de son cadre
+  $("ask-replace").addEventListener("click", e => {
+    const r = $("ask-replace").getBoundingClientRect();
+    if (e.target.id === "ask-replace" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("ask-replace").close();
+  });
+  window.addEventListener("hashchange", () => $("ask-replace").close());
   $("import-local").querySelector("button").addEventListener("click", async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = "Ajout en cours…";
     try { await history.importLocal(); } catch (err) { alert("Certaines cartes n'ont pas pu être ajoutées : " + err.message); }

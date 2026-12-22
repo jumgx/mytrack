@@ -441,3 +441,13 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .zoom-status{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;margin:0;padding:8px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:500;pointer-events:none}
 .zoom-status:empty{display:none}
 @media (prefers-reduced-motion:reduce){.zoom-stage canvas.smooth{transition:none}}
+
+/* question posée sur le voile vert (même vert que l'attente) */
+.ask{width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:auto}
+.ask[open]{animation:fadein .2s ease both}
+.ask::backdrop{background:rgba(31,132,67,.86);backdrop-filter:blur(3px)}
+.ask h2{margin:0;padding:28px 24px 0;font-size:22px;line-height:1.25}
+.ask p{margin:12px 0 0;padding:0 24px;overflow-wrap:anywhere}
+.ask-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:24px}
+@media (max-width:480px){.ask-buttons{flex-direction:column-reverse}}
+@media (prefers-reduced-motion:reduce){.ask[open]{animation:none}}
