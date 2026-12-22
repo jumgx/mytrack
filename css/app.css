@@ -300,6 +300,9 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .ed-cta svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #btn-dup,#btn-history{color:var(--ink2)}
 @media (min-width:980px){.ed-cta{margin-left:8px}.ed-bar .ed-cta .pill{height:42px;padding:0 20px;font-size:15px}}
+/* seul le résumé du trajet se réduit : sans cela, « Enregistrer » sort de l'écran à droite sous 1 520 px */
+@media (min-width:980px){.ed-right{flex:none}.ed-left a{flex:none;white-space:nowrap}}
+@media (min-width:980px) and (max-width:1180px){.ed-bar .saved,.ed-left .muted{display:none}}
 /* Badge « Beta » à côté du logo : version pas encore définitive */
 .beta{margin-left:10px;align-self:center;background:#fd7e14;color:var(--ink);font:800 13px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;box-shadow:0 0 0 3px rgba(253,126,20,.25);white-space:nowrap}
 @media (max-width:560px){.beta{margin-left:6px;font-size:11px;padding:5px 8px}}
