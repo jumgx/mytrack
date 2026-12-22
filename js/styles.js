@@ -9,6 +9,7 @@ import { drawPhoto, loadLogo } from "./poster.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
 import { loadRelief } from "./relief.js";
 import { pixel } from "./pixel.js";
+import { manga, kawaii, pop } from "./bd.js";
 
 // ================================================================== textes, dans les trois langues
 const elide = n => /^[AEIOUYÉÈÊÀÂÎÔÛŒ]/i.test(n);
@@ -894,7 +895,8 @@ function credits(c, text, W, H, k) {
 }
 
 // ================================================================== entrée
-const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, picto: picto(d) }) };
+const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, picto: picto(d) }),
+  ...Object.fromEntries(Object.entries({ manga, kawaii, pop }).map(([k, g]) => [k, (c, d, choix) => g(c, d, choix, { fit, picto: picto(d) })])) };
 
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
 export async function renderStyle(canvas, model, page, { onProgress } = {}) {
