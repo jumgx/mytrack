@@ -287,10 +287,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 /* charte : ajustements mobile */
 @media (max-width:560px){.bar{height:72px}.brand img{height:56px}.bar-links a[href="#comment"]{display:none}.eyebrow{letter-spacing:.18em;font-size:12px}}
 
-/* en-tête qui rétrécit au défilement */
-.bar,.brand img{transition:height .25s ease}
-html.scrolled .bar{height:60px}html.scrolled .bar .brand img{height:44px}
-@media (max-width:560px){html.scrolled .bar{height:52px}html.scrolled .bar .brand img{height:38px}}
+/* en-tête qui rétrécit au défilement ; la marge rend la hauteur perdue, sinon la page remonte sous le seuil et l'en-tête oscille */
+.bar{transition:height .25s ease,margin-bottom .25s ease}.brand img{transition:height .25s ease}
+html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{height:44px}
+@media (max-width:560px){html.scrolled .bar{height:52px;margin-bottom:20px}html.scrolled .bar .brand img{height:38px}}
 @media (prefers-reduced-motion:reduce){.bar,.brand img{transition:none}}
 /* chemin introuvable : la solution dans le message */
 .found-fix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}.found-fix[hidden]{display:none}
