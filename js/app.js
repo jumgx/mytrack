@@ -1725,6 +1725,18 @@ function renderAccounts() {
   }
 }
 
+// Une autre affiche va remplacer celle en cours, pas enregistrée : renvoie true si la personne accepte.
+// Échap, un clic à côté ou le retour du navigateur valent « Annuler ».
+function askReplace(title) {
+  const box = $("ask-replace");
+  if (box.open) return Promise.resolve(false);
+  $("replace-new").textContent = title;
+  $("replace-old").textContent = buildModel(state).title || state.title || "Affiche sans titre";
+  box.returnValue = "";
+  box.showModal();
+  return new Promise(done => box.addEventListener("close", () => done(box.returnValue === "ok"), { once: true }));
+}
+
 let cardsRun = 0;
 async function renderCards() {
   const run = ++cardsRun, u = history.currentUser(), st = history.authStatus();
@@ -1762,7 +1774,7 @@ async function renderCards() {
     open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
     open.addEventListener("click", async () => {
       const unsaved = state.route && kept?.json !== JSON.stringify(projectCopy());
-      if (unsaved && !confirm("Votre affiche en cours n'est pas enregistrée. La remplacer par celle-ci ?")) return;
+      if (unsaved && !await askReplace(title)) return;
       open.disabled = true; open.textContent = "Ouverture…";
       try { await applyProject(history.projectOf(e)); setKept(isCard(e) ? e.id : null); go("editeur"); }
       catch (err) { alert("Cette carte n'a pas pu être ouverte : " + err.message); }
@@ -1869,6 +1881,14 @@ function setup() {
   $("ask-cancel").addEventListener("click", closeAsk);
   $("ask-signin").addEventListener("click", e => { if (e.target.id === "ask-signin") closeAsk(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeAsk(); });
+  $("replace-yes").addEventListener("click", () => $("ask-replace").close("ok"));
+  $("replace-no").addEventListener("click", () => $("ask-replace").close());
+  // clic sur le voile : la cible est la fenêtre elle-même, mais hors de son cadre
+  $("ask-replace").addEventListener("click", e => {
+    const r = $("ask-replace").getBoundingClientRect();
+    if (e.target.id === "ask-replace" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("ask-replace").close();
+  });
+  window.addEventListener("hashchange", () => $("ask-replace").close());
   $("import-local").querySelector("button").addEventListener("click", async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = "Ajout en cours…";
     try { await history.importLocal(); } catch (err) { alert("Certaines cartes n'ont pas pu être ajoutées : " + err.message); }

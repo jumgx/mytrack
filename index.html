@@ -202,6 +202,16 @@
   </div>
 </div>
 
+<dialog class="ask" id="ask-replace" aria-labelledby="replace-title" aria-describedby="replace-text replace-tip">
+  <h2 id="replace-title">Ouvrir une autre affiche&nbsp;?</h2>
+  <p id="replace-text">«&nbsp;<b id="replace-new"></b>&nbsp;» va prendre la place de votre affiche en cours, «&nbsp;<b id="replace-old"></b>&nbsp;». Les changements que vous n'avez pas enregistrés seront perdus.</p>
+  <p class="muted small" id="replace-tip">Pour les garder, annulez, revenez à votre affiche, puis touchez «&nbsp;Enregistrer&nbsp;».</p>
+  <div class="ask-buttons">
+    <button type="button" class="pill ghost-b" id="replace-no" autofocus>Annuler</button>
+    <button type="button" class="pill primary" id="replace-yes">Ouvrir sans enregistrer</button>
+  </div>
+</dialog>
+
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
