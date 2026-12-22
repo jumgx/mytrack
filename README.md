@@ -81,7 +81,8 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 - **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni le compte en ligne ni les liens de partage ne la contiennent.
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
-- **Partager** : le projet est compressé dans le lien lui-même (`#p=…`), rien n'est envoyé à un serveur.
+- **Un style ou les huit** : au téléchargement (onglet Format) comme au partage, on choisit le style affiché ou les huit, tous au même format. Huit styles : un PDF de huit pages, ou un ZIP de huit JPG (`js/zip.js`).
+- **Partager** : images de 1 200 px de large, envoyées par le menu de partage de l'appareil (ou téléchargées s'il n'existe pas). Pour le lien modifiable, le projet est compressé dans le lien lui-même (`#p=…`), rien n'est envoyé à un serveur.
 - **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
 - **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
