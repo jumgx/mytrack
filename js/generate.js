@@ -16,6 +16,16 @@ export function nearest(track, lat, lon) {
   return { i: best, km: Math.sqrt(bd) * 111.2 };
 }
 
+// Faut-il prolonger jusqu'au bout du chemin ? Oui si le lieu est à l'écart du tracé et que le chemin finit tout près
+// (Saint-Jacques : la commune est repérée à 2 km du Francés, qui finit à la cathédrale). Un lieu posé sur le chemin
+// reste où il est : un hameau 4 km après le bout du chemin compterait sinon 4 km jamais marchés.
+export function goesToEnd(points, end, p) {
+  const d = distKm(end, [p.lat, p.lon]);
+  if (d >= 5) return false;
+  const off = nearest(points, p.lat, p.lon).km;
+  return off > 1 || (off > 0.3 && d < 1);
+}
+
 // `picked` : lieu choisi dans les suggestions pendant la saisie (coordonnées déjà connues, aucun appel)
 export async function findPlace(name, picked) {
   if (picked && picked.name && bare(picked.name) === bare(name)) return { name: picked.name, display: picked.where, lat: picked.lat, lon: picked.lon, type: picked.type };
@@ -112,11 +122,10 @@ export async function loadChain(chain, onStatus = () => {}) {
   const cuts = legs.map((r, k) => {
     const l = chain.legs[k];
     let i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
-    // aux deux bouts du voyage, on garde le chemin jusqu'à son terme s'il finit tout près
-    // (Saint-Jacques : la ville est repérée à 3 km au nord, le Francés finit à la cathédrale)
+    // aux deux bouts du voyage, le chemin peut aller jusqu'à son terme (voir goesToEnd)
     const n = r.points.length - 1;
-    if (k === 0 && distKm(r.points[0], [l.from.lat, l.from.lon]) < 5) i0 = 0;
-    if (k === chain.legs.length - 1 && distKm(r.points[n], [l.to.lat, l.to.lon]) < 5) i1 = n;
+    if (k === 0 && goesToEnd(r.points, r.points[0], l.from)) i0 = 0;
+    if (k === chain.legs.length - 1 && goesToEnd(r.points, r.points[n], l.to)) i1 = n;
     return [i0, i1];
   });
   const join = tracks => tracks.flatMap((points, k) => {
@@ -175,11 +184,11 @@ export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
 // Villages le long du tronçon parcouru, avec leur km depuis le départ
 export async function placesForTrack(points, a, b, onStatus = () => {}) {
   let ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
-  // un chemin qui finit tout près de l'arrivée va jusqu'à son terme (Saint-Jacques : la cathédrale)
+  // le chemin peut aller jusqu'à son terme (voir goesToEnd)
   const n = points.length - 1;
   if (!isLoop(a, b) && ia < ib) {
-    if (distKm(points[0], [a.lat, a.lon]) < 5) ia = 0;
-    if (distKm(points[n], [b.lat, b.lon]) < 5) ib = n;
+    if (goesToEnd(points, points[0], a)) ia = 0;
+    if (goesToEnd(points, points[n], b)) ib = n;
   }
   const seg = withKm(isLoop(a, b) ? points : points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1));
   const sparse = [];
