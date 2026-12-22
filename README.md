@@ -14,7 +14,8 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : renommer un village, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette, ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
-   - **Style** : le style de l'affiche (carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste) et ses couleurs ; chiffres affichés. Pour le style « Carte » : couleur du tracé (noir par défaut), cadrage, noms de régions.
+   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs sont juste au-dessus de l'aperçu (pour la frontière, deux couleurs au choix) ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
+   - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Historique** : les réglages de chaque affiche téléchargée (pas les images) sont gardés, pour la rouvrir, la modifier ou la recréer. Connecté avec un compte Google, l'historique est personnel et suit la personne sur tous ses appareils (Firebase). Sans connexion, il reste dans le navigateur.
@@ -47,6 +48,7 @@ Les crédits sont imprimés en bas de chaque affiche.
 - `js/styles.js` : les sept autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille et va jusqu'au bord.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
 - `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
+- `exemples/styles/` : chaque exemple dans chaque style (560 px de large), pour l'accueil et la page Exemples ; style et couleurs de chacun dans `exemples/index.json` (`style`, `colors`). À recalculer si un exemple ou un style change.
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
