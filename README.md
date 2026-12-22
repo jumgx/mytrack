@@ -8,13 +8,13 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 
 ## Utilisation
 
-1. **Accueil** : la page explique l'outil. « Commencer » ouvre la saisie.
-2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX. Une seule trace GPX donne une rando à la journée : départ et arrivée avec leurs coordonnées GPS, sans nombre d'étapes ni frise.
+1. **Accueil** : la saisie est dès l'arrivée, à côté d'une affiche d'exemple ; cinq chemins connus s'essaient d'un clic, et le style choisi est repris. Les phrases d'accroche tournent (liste `HOOKS` dans `js/app.js`).
+2. **Quatre infos** : lieu de départ, lieu d'arrivée, puis premier et dernier jour, qui se déplient une fois le chemin trouvé. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX. Une seule trace GPX donne une rando à la journée : départ et arrivée avec leurs coordonnées GPS, sans nombre d'étapes ni frise.
 3. **Première version** : « Générer » télécharge le tracé, puis les villages le long du chemin (les altitudes arrivent ensuite et complètent le profil et le dénivelé), et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : choisir un village de la liste ou taper un autre lieu (station, refuge, col, hébergement…) parmi ceux trouvés dans OpenStreetMap le long du chemin, garder un nom non vérifié si le lieu est introuvable, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette (styles Carte, La frontière et Minimaliste), changer le lieu ou la date de départ (jour 0), ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
    - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix) ; pour « Le récit », le texte de l'affiche, proposé puis modifiable en entier ou chargé depuis un fichier texte.
-   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste, pixel, blocs, manga, kawaii, pop. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les treize styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
+   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste, pixel, blocs, manga, kawaii, pop. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les treize styles avec votre chemin. Le style peut aussi être choisi dès l'accueil.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Portrait ou paysage**, au-dessus de l'aperçu, pour tous les styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
    - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
@@ -58,7 +58,7 @@ Les crédits sont imprimés en tout petit, à la verticale, le long du bord droi
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
 - Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
-- `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour la page « Exemples » (forme du tracé, km, jours).
+- `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour l'accueil et la page « Exemples » (forme du tracé, km, jours, étapes, coordonnées des deux bouts). La page « Exemples » (`#exemples`) n'est plus liée depuis l'accueil.
 
 ## Héberger sur GitHub Pages
 
