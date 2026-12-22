@@ -147,6 +147,8 @@ function tileJobs(frame, k, mapOut, layer) {
 // ------------------------------------------------------------------ rendu
 // page : { wPx, hPx, poster: {x, y, k} }  (k = px de sortie par px de maquette)
 export async function renderPoster(canvas, model, page, { onProgress } = {}) {
+  // autres styles que « Carte » : module chargé seulement quand on en choisit un
+  if (model.style && model.style !== "carte") return (await import("./styles.js")).renderStyle(canvas, model, page, { onProgress });
   const [, logo] = await Promise.all([loadFonts(), loadLogo()]);
   canvas.width = page.wPx; canvas.height = page.hPx;
   const ctx = canvas.getContext("2d");
@@ -479,14 +481,15 @@ export function photoBox(photo) {
     ? { w: size + 16, h: size + 16, imgW: size, imgH: size }
     : { w: size + 28, h: size * 0.8 + 28 + 46, imgW: size, imgH: size * 0.8 };
 }
-function drawPhoto(ctx, photo, P, stops, free, k) {
+// area : largeur et bas de la zone où la photo peut se placer toute seule
+export function drawPhoto(ctx, photo, P, stops, free, k, area = { w: L.map.w, h: L.map.h - L.map.fade }) {
   const b = photoBox(photo);
   let cx = photo.x, cy = photo.y;
   if (cx == null || cy == null) {
     // place libre : loin du tracé, sans toucher un nom ; on préfère le haut de la carte
     const pts = P.filter((_, i) => i % 4 === 0);
     let best = null;
-    for (let y = b.h / 2 + 20; y <= L.map.h - L.map.fade - b.h / 2; y += 30) for (let x = b.w / 2 + 20; x <= L.map.w - b.w / 2 - 20; x += 30) {
+    for (let y = b.h / 2 + 20; y <= area.h - b.h / 2; y += 30) for (let x = b.w / 2 + 20; x <= area.w - b.w / 2 - 20; x += 30) {
       const box = [x - b.w / 2, y - b.h / 2, x + b.w / 2, y + b.h / 2];
       if (free.hitsTrack(...box) || free.taken.some(t => free.overlap(t, box))) continue;
       let dmin = Infinity;
@@ -494,7 +497,7 @@ function drawPhoto(ctx, photo, P, stops, free, k) {
       const score = Math.min(dmin, 120) - y / 40;   // assez loin suffit ; ensuite, le plus haut
       if (!best || score > best.score) best = { score, x, y };
     }
-    if (!best) best = { x: L.map.w - b.w / 2 - 24, y: b.h / 2 + 24 };   // aucune place libre : coin haut droit
+    if (!best) best = { x: area.w - b.w / 2 - 24, y: b.h / 2 + 24 };   // aucune place libre : coin haut droit
     cx = best.x; cy = best.y;
   }
   const img = photo.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;

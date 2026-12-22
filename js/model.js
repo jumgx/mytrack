@@ -1,6 +1,6 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, TILES, DEFAULTS, paletteFor } from "./config.js";
+import { PALETTES, TILES, DEFAULTS, paletteFor, styleOf } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
 
 // Langues de l'affiche
@@ -45,7 +45,8 @@ const nf = n => Math.round(n).toLocaleString(T.locale, { useGrouping: true }).re
 // on garde le plus gros lieu d'après OpenStreetMap (ville > bourg > village > hameau, puis population,
 // puis fiche Wikidata) ; l'arrivée est toujours nommée. Les autres étapes sont un simple point.
 // Chaque étape peut forcer son choix (stage.onMap = true / false, case « Carte »).
-export const maxNamed = format => format === "carte-postale" ? 8 : 12;
+// Les styles autres que « Carte » ont la place de nommer jusqu'à 15 étapes ; au-delà, même règle.
+export const maxNamed = (format, style = "carte", n = Infinity) => format === "carte-postale" ? 8 : style !== "carte" && n <= 15 ? 15 : 12;
 export const MANY_STAGES = 12;
 const TYPE_RANK = { city: 4, town: 3, village: 2, hamlet: 1 };
 export const placeScore = s => s.lat == null ? -1 : (TYPE_RANK[s.type] || 0) * 10 + Math.log10((+s.pop || 0) + 1) + (s.wd ? 1 : 0);
@@ -167,7 +168,7 @@ export function buildModel(state) {
     prevKm = km;
   });
 
-  const named = pickNamed(stops, maxNamed(state.format));
+  const named = pickNamed(stops, maxNamed(state.format, styleOf(state.style), stops.length));
   stops.forEach((st, k) => { st.onMap = typeof st.forced === "boolean" ? st.forced : named.has(k); delete st.forced; delete st.score; });
   if (stops[0] && stops[0].km < 1 && stops.length > 1)
     warnings.push(`L'étape 1 « ${stops[0].name} » est au point de départ (0 km). Une étape, c'est le lieu où l'on arrive le soir : supprimez-la si c'est le départ.`);
@@ -218,6 +219,8 @@ export function buildModel(state) {
     ],
     palette: pal,
     map: state.map || {},
+    style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
+    credit: { custom: state.attribution || "", track: state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
     attribution: state.attribution || `${TILES.credit} — tracé : ${state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
   };
 }
