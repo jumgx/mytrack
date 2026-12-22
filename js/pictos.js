@@ -90,14 +90,14 @@ const DRAW = { coquille, ane, croix, corse, france, montblanc, pyrenees, sentier
 export const PICTO_IDS = Object.keys(DRAW);
 
 // Dessine le picto `name` dans un carré de `size` (unités du contexte) dont le coin haut gauche est (x, y)
-export function drawPicto(ctx, name, x, y, size, color = "#111") {
+export function drawPicto(ctx, name, x, y, size, color = "#111", dessin = "#fff") {   // dessin : couleur du motif, sur le disque
   const f = DRAW[name]; if (!f) return false;
   const t = ctx.getTransform(), scale = Math.hypot(t.a, t.b) || 1;
   const px = Math.max(64, Math.min(1200, Math.ceil(size * scale)));
   const c = document.createElement("canvas"); c.width = c.height = px;
   const g = c.getContext("2d"); g.scale(px / 200, px / 200);
   g.fillStyle = color; g.beginPath(); g.arc(100, 100, 96, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#fff"; f(g, color);
+  g.fillStyle = dessin; f(g, color);
   g.globalCompositeOperation = "destination-in"; g.beginPath(); g.arc(100, 100, 96, 0, Math.PI * 2); g.fill();   // rien ne dépasse du disque
   ctx.drawImage(c, x, y, size, size);
   return true;

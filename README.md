@@ -9,12 +9,12 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 ## Utilisation
 
 1. **Accueil** : la page explique l'outil. « Commencer » ouvre la saisie.
-2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX.
+2. **Quatre infos** : premier jour, dernier jour, lieu de départ, lieu d'arrivée. L'outil trouve le GR (ou le chemin balisé) qui passe par les deux lieux, propose de choisir s'il y en a plusieurs, et compte les jours de marche. Vous pouvez aussi importer vos traces GPX. Une seule trace GPX donne une rando à la journée : départ et arrivée avec leurs coordonnées GPS, sans nombre d'étapes ni frise.
 3. **Première version** : « Générer » télécharge le tracé, puis les villages le long du chemin (les altitudes arrivent ensuite et complètent le profil et le dénivelé), et découpe le parcours en journées régulières qui s'arrêtent dans un village, de préférence avec un hébergement. Le titre, la citation et le pictogramme sont proposés selon le chemin.
 4. **Affiner** dans l'éditeur :
    - **Étapes** : choisir un village de la liste ou taper un autre lieu (station, refuge, col, hébergement…) parmi ceux trouvés dans OpenStreetMap le long du chemin, garder un nom non vérifié si le lieu est introuvable, passer au village précédent ou suivant, ajouter un jour de repos, corriger les km ou la date, choisir le côté de l'étiquette (styles Carte, La frontière et Minimaliste), changer le lieu ou la date de départ (jour 0), ajouter ou supprimer une étape, redécouper, ou coller une liste depuis Excel (ville / km / date).
-   - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix).
-   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs sont juste au-dessus de l'aperçu (pour la frontière, deux couleurs au choix) ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
+   - **Textes** : titre, sous-titre, marcheurs, dates, citation (suggestions selon la voie) et pictogramme (âne, coquille, croix) ; pour « Le récit », le texte de l'affiche, proposé puis modifiable en entier ou chargé depuis un fichier texte.
+   - **Style**, à côté de l'aperçu : carte, le récit, la frontière, les horizons, écrit à pied, la mosaïque, la ligne de crête, minimaliste. Les couleurs (une palette, puis une couleur libre ; pour la frontière, deux couleurs au choix) et la taille des textes (de 80 à 140 %, réglée style par style) sont juste au-dessus de l'aperçu ; « Comparer en grand » calcule les huit styles avec votre chemin. Le style peut aussi être choisi dès l'accueil ou avec les quatre infos.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Portrait ou paysage**, au-dessus de l'aperçu, pour les huit styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
@@ -34,9 +34,9 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
 | Villages, hébergements, stations, cols et autres lieux nommés le long du tracé | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) : serveur d'OSM France, puis overpass-api.de et d'autres en secours | ODbL ; serveurs publics, à ménager |
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
-| Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
+| Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » (trait de côte) | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 
-Les crédits sont imprimés en bas de chaque affiche.
+Les crédits sont imprimés en tout petit, à la verticale, le long du bord droit de chaque affiche.
 
 **Sources du relief (Terrain Tiles, [liste d'origine](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))** : Mapzen ; Europe : *Produced using Copernicus data and information funded by the European Union - EU-DEM layers* ; Autriche : © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich ; Royaume-Uni : © Environment Agency copyright and/or database right 2015 ; Norvège : © Kartverket ; monde : 3DEP, SRTM et GMTED2010, *courtesy of the U.S. Geological Survey*, et ETOPO1, *U.S. National Oceanic and Atmospheric Administration*. D'autres sources s'ajoutent hors d'Europe (voir la liste d'origine).
 
@@ -47,6 +47,7 @@ Les crédits sont imprimés en bas de chaque affiche.
 - `js/config.js` : couleurs, polices, formats de sortie, fonds de carte, positions de chaque bloc de l'affiche.
 - `js/poster.js` : le dessin de l'affiche (le même code sert à l'aperçu et au fichier HD).
 - `js/styles.js` : les sept autres styles ; leurs noms et leurs palettes sont dans `js/config.js` (`STYLES`). Chacun se compose d'après la taille de la feuille (portrait ou paysage) et va jusqu'au bord. Pour le style « Carte », la mise en page paysage est `LAYOUT_PAYSAGE` dans `js/config.js`.
+- `js/recit.js` : le texte proposé pour « Le récit » (phrases écrites à l'avance, faits historiques sourcés, données de la rando) et les phrases d'attente. Aucune intelligence artificielle n'est appelée.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
 - `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
 - `exemples/styles/` : chaque exemple dans chaque style (560 px de large), pour l'accueil et la page Exemples ; style et couleurs de chacun dans `exemples/index.json` (`style`, `colors`). À recalculer si un exemple ou un style change.

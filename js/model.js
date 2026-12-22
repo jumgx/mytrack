@@ -1,7 +1,8 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, TILES, DEFAULTS, paletteFor, styleOf } from "./config.js";
+import { PALETTES, TILES, DEFAULTS, paletteFor, styleOf, textSizeOf } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
+import { storyText } from "./recit.js";
 
 // Langues de l'affiche
 export const LANGS = {
@@ -13,7 +14,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => "Le " + t, range: (a, b) => `Du ${a} au ${b}`,
     stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"],
-    stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro",
+    stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro", start: "Départ", end: "Arrivée", both: "Départ et arrivée",
   },
   en: {
     label: "English", locale: "en-GB", west: "W",
@@ -23,7 +24,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => t, range: (a, b) => `${a} – ${b}`,
     stats: ["Distance", "Elevation gain", "Stages", "Highest point"],
-    stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero",
+    stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero", start: "Start", end: "Finish", both: "Start and finish",
   },
   es: {
     label: "Español", locale: "es-ES", west: "O",
@@ -33,7 +34,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} de ${m}${y ? " de " + y : ""}`,
     one: t => "El " + t, range: (a, b) => `Del ${a} al ${b}`,
     stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"],
-    stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero",
+    stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero", start: "Salida", end: "Llegada", both: "Salida y llegada",
   },
 };
 let T = LANGS.fr;
@@ -124,7 +125,11 @@ export function buildModel(state) {
     if (s.lat == null) {   // étape placée à un km donné (pas de village trouvé)
       i = from;
       while (i < full.length - 1 && full[i][3] - full[i0][3] < s.kmTarget) i++;
-    } else i = nearestIndex(full, s.lat, s.lon, from);
+    } else {
+      i = nearestIndex(full, s.lat, s.lon, from);
+      // boucle ou aller-retour dont l'arrivée est exactement le départ : c'est la fin de la trace, pas le début
+      if (s === state.stages.at(-1) && full[i][3] - full[i0][3] < 0.3 && full.at(-1)[3] > 1 && distKm([s.lat, s.lon], full.at(-1)) < 0.3) i = full.length - 1;
+    }
     // si la ville est plus proche d'un passage antérieur, on garde quand même l'ordre des étapes
     idx.push(i); from = i;
   }
@@ -192,10 +197,12 @@ export function buildModel(state) {
   const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : "—");
   const topEle = maxElevation(track);
   const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
+  // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (Julie, 22/12)
+  const day = stops.length === 1 && !stops[0].restAfter;
   const nDays = stops.length + stops.filter(s => s.restAfter).length;
   const stagesTxt = (ov.days || T.stagesLabel).replace("{n}", nDays);
 
-  const startName = state.start?.name || "";
+  let startName = state.start?.name || "";
   const endName = stops.at(-1)?.name || "";
   // champs facultatifs : affichés seulement s'ils ont été personnalisés (demande de Julie, 21/12).
   // `suggested` sert de proposition dans le formulaire.
@@ -203,17 +210,31 @@ export function buildModel(state) {
   const subtitle = state.subtitle ? fill(state.subtitle) : "";
   const subtitleSuggested = fill(T.subtitle);
   const defaultLabels = Object.values(LANGS).map(l => l.startLabel);
-  const startLabel = state.start?.label && !defaultLabels.includes(state.start.label) ? state.start.label : "";
+  let startLabel = state.start?.label && !defaultLabels.includes(state.start.label) ? state.start.label : "";
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
   const startEle = track[0][2];
-  const coords = state.start?.showCoords === false ? "" :
-    `${dms(sp.lat, "N", "S")} · ${dms(sp.lon, "E", T.west)}${startEle != null ? " · alt. " + nf(startEle) + " m" : ""}`;
+  const gpsOf = p => state.start?.showCoords === false ? "" : `${dms(p.lat, "N", "S")} · ${dms(p.lon, "E", T.west)}`;
+  const gps = gpsOf(sp);
+  const coords = !gps ? "" : `${gps}${startEle != null ? " · alt. " + nf(startEle) + " m" : ""}`;
+
+  if (day) {
+    const words = k => Object.values(LANGS).map(l => l[k]), e = stops[0], plain = (n, k) => !n || words(k).includes(n);
+    e.gps = gpsOf(e);
+    if (plain(startName, "start")) startName = T.start;
+    if (plain(e.name, "end")) e.name = T.end;
+    if (e.km > 1 && distKm(track[0], [e.lat, e.lon]) < 0.3) {   // même lieu : un seul nom
+      const own = startName !== T.start ? startName : e.name !== T.end ? e.name : "";
+      startName = e.name = own || T.both; if (own && !startLabel) startLabel = T.both;
+      e.both = true;
+    }
+  }
 
   const lastDate = stops.at(-1)?.date || start;
-  return {
+  const model = {
+    day, textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops, offsetKm,
-    start: { name: startName, label: startLabel, coords, ...mark },
+    start: { name: startName, label: startLabel, coords, gps, ...mark },
     regions: (state.regions || []).map(r => r.names?.[state.lang || "fr"] ? { ...r, t: r.names[state.lang || "fr"] } : r),
     quote: state.quote || {},
     title: state.title ?? DEFAULTS.title,
@@ -222,7 +243,7 @@ export function buildModel(state) {
     datesText: state.datesText || datesText(start, lastDate),
     stats: [
       { k: T.stats[0], v: distanceTxt }, { k: T.stats[1], v: dplusTxt },
-      { k: T.stats[2], v: stagesTxt }, { k: T.stats[3], v: topTxt },
+      { k: T.stats[2], v: day ? "" : stagesTxt }, { k: T.stats[3], v: topTxt },
     ],
     palette: pal,
     map: state.map || {},
@@ -231,4 +252,8 @@ export function buildModel(state) {
     credit: { custom: state.attribution || "", track: state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
     attribution: state.attribution || `${TILES.credit} — tracé : ${state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
   };
+  // texte du style « Le récit » : celui de la personne, sinon le texte proposé
+  model.storyAuto = model.style === "recit" ? storyText(model, state) : "";
+  model.story = String(state.story || "").trim() || model.storyAuto;
+  return model;
 }

@@ -4,8 +4,9 @@
 // Contrairement au style « Carte », ces affiches vont jusqu'au bord et s'adaptent aux proportions du format :
 // chaque style reçoit la taille de la feuille en px de maquette (W, H) et se compose en fonction d'elle.
 
-import { STYLES, STYLE_FONTS, RELIEF, FORMATS, DUO_MIN, contraste, styleOf, styleColor } from "./config.js";
-import { drawPhoto } from "./poster.js";
+import { STYLES, STYLE_FONTS, RELIEF, FORMATS, DUO_MIN, contraste, styleOf, styleColor, hsl, hex } from "./config.js";
+import { drawPhoto, loadLogo } from "./poster.js";
+import { drawPicto, PICTO_IDS } from "./pictos.js";
 import { loadRelief } from "./relief.js";
 
 // ================================================================== textes, dans les trois langues
@@ -15,24 +16,21 @@ const auFr = n => /^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux "
 const TXT = {
   fr: {
     locale: "fr-FR", day: "Jour", start: "Départ", by: "par", from: n => "départ " + deFr(n), climb: v => `${v} de montée`, top: v => `${v} au plus haut`,
-    walk: (n, pl) => `${n} ${pl ? "marchent" : "marche"}. `, stage: (d, a, b, km) => `${d}, ${a ? deFr(a) + " " : ""}${auFr(b)}, ${km} km`, up: m => `, ${m} m de montée`, high: m => `, un point haut à ${m} m`,
-    white: "Le blanc, c’est le chemin.", foot: "Écrit à pied", lines: "Une ligne par jour : ce sont les vrais détours du chemin, agrandis et mis bout à bout.",
-    seen: (km, m) => `vu du km ${km}, à ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "Le relief réel, vu du point le plus ouvert de chaque étape.", realMany: "Le relief réel, vu du point le plus ouvert de chaque tronçon.",
-    high2: "Plus l’étape est longue, plus la bande est haute. Reliefs accentués.", high2Many: "Plus le tronçon est long, plus la bande est haute. Reliefs accentués.", fine: m => `Ligne fine : ${m} m d’altitude`, track: "Tracé", stageOf: "km",
+    foot: "Écrit à pied", lines: "Une ligne par jour : le vrai tracé de chaque étape, tourné pour tenir dans la ligne.", lineDay: "Le vrai tracé de la journée, tourné pour tenir dans la page.", end: "Arrivée", both: "Départ et arrivée", oneHorizon: "L’horizon du jour",
+    seen: (km, m) => `vu du km ${km}, à ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "Le relief réel, vu du point le plus ouvert de chaque étape.", realDay: "Le relief réel, vu du point le plus ouvert de la journée. Reliefs accentués.", realMany: "Le relief réel, vu du point le plus ouvert de chaque tronçon.",
+    high2: "Plus l’étape est longue, plus la bande est haute. Reliefs accentués.", high2Many: "Plus le tronçon est long, plus la bande est haute. Reliefs accentués.", track: "Tracé", stageOf: "km",
   },
   en: {
     locale: "en-GB", day: "Day", start: "Start", by: "by", from: n => "from " + n, climb: v => `${v} climbed`, top: v => `${v} at the highest`,
-    walk: (n, pl) => `${n} ${pl ? "walk" : "walks"}. `, stage: (d, a, b, km) => `${d}, ${a ? "from " + a + " " : ""}to ${b}, ${km} km`, up: m => `, ${m} m of climbing`, high: m => `, high point at ${m} m`,
-    white: "The white line is the trail.", foot: "Written on foot", lines: "One line per day: the real twists of the trail, enlarged and laid end to end.",
-    seen: (km, m) => `seen from km ${km}, at ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "The real skyline, seen from the most open point of each stage.", realMany: "The real skyline, seen from the most open point of each section.",
-    high2: "The longer the stage, the taller the band. Relief exaggerated.", high2Many: "The longer the section, the taller the band. Relief exaggerated.", fine: m => `Thin line: ${m} m above sea level`, track: "Route",
+    foot: "Written on foot", lines: "One line per day: the real track of each stage, turned to fit the line.", lineDay: "The real track of the day, turned to fit the page.", end: "Finish", both: "Start and finish", oneHorizon: "Today’s horizon",
+    seen: (km, m) => `seen from km ${km}, at ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "The real skyline, seen from the most open point of each stage.", realDay: "The real skyline, seen from the most open point of the day. Relief exaggerated.", realMany: "The real skyline, seen from the most open point of each section.",
+    high2: "The longer the stage, the taller the band. Relief exaggerated.", high2Many: "The longer the section, the taller the band. Relief exaggerated.", track: "Route",
   },
   es: {
     locale: "es-ES", day: "Día", start: "Salida", by: "por", from: n => "desde " + n, climb: v => `${v} de subida`, top: v => `${v} en lo más alto`,
-    walk: (n, pl) => `${n} ${pl ? "caminan" : "camina"}. `, stage: (d, a, b, km) => `${d}, ${a ? "de " + a + " " : ""}a ${b}, ${km} km`, up: m => `, ${m} m de subida`, high: m => `, punto más alto a ${m} m`,
-    white: "Lo blanco es el camino.", foot: "Escrito a pie", lines: "Una línea por día: las curvas reales del camino, ampliadas y puestas una tras otra.",
-    seen: (km, m) => `visto desde el km ${km}, a ${m} m`, horizons: (d, h) => `${d}, ${h} horizonte${h > 1 ? "s" : ""}`, real: "El relieve real, visto desde el punto más abierto de cada etapa.", realMany: "El relieve real, visto desde el punto más abierto de cada tramo.",
-    high2: "Cuanto más larga es la etapa, más alta es la franja. Relieve acentuado.", high2Many: "Cuanto más largo es el tramo, más alta es la franja. Relieve acentuado.", fine: m => `Línea fina: ${m} m de altitud`, track: "Trazado",
+    foot: "Escrito a pie", lines: "Una línea por día: el trazado real de cada etapa, girado para caber en la línea.", lineDay: "El trazado real del día, girado para caber en la página.", end: "Llegada", both: "Salida y llegada", oneHorizon: "El horizonte del día",
+    seen: (km, m) => `visto desde el km ${km}, a ${m} m`, horizons: (d, h) => `${d}, ${h} horizonte${h > 1 ? "s" : ""}`, real: "El relieve real, visto desde el punto más abierto de cada etapa.", realDay: "El relieve real, visto desde el punto más abierto del día. Relieve acentuado.", realMany: "El relieve real, visto desde el punto más abierto de cada tramo.",
+    high2: "Cuanto más larga es la etapa, más alta es la franja. Relieve acentuado.", high2Many: "Cuanto más largo es el tramo, más alta es la franja. Relieve acentuado.", track: "Trazado",
   },
 };
 
@@ -87,6 +85,28 @@ function fit(pts, x, y, w, h) {
   return f;
 }
 
+// Coupe un texte en lignes d'au plus maxW ; les retours à la ligne sont gardés
+function lignes(c, s, font, maxW) {
+  c.font = font; const out = [];
+  for (const p of String(s).split("\n")) { let l = ""; for (const w of p.trim().split(/\s+/)) { const t = l ? l + " " + w : w; if (l && c.measureText(t).width > maxW) { out.push(l); l = w; } else l = t; } if (l) out.push(l); }
+  return out;
+}
+// Citation prête à poser : corps réduit si elle est longue. null s'il n'y en a pas.
+function citation(c, d, F, size, maxW, max = 3) {
+  const t = String(d.quote?.text || "").trim(); if (!t) return null;
+  const q = d.lang === "en" ? ["“", "”"] : ["«\u00a0", "\u00a0»"]; let L;
+  for (; ; size -= .5) { L = lignes(c, q[0] + t + q[1], `500 ${size}px ${F}`, maxW); if (L.length <= max || size <= 11) break; }
+  if (L.length > max + 2) d.issues.push(`La citation fait ${L.length} lignes : raccourcissez-la.`);
+  const by = String(d.quote.author || "").replace(/_/g, "").trim();
+  return { L, by, size, lh: size * 1.25, h: L.length * size * 1.25 + (by ? size * 1.15 : 0) };
+}
+// y : ligne de base de la première ligne
+function poserCitation(c, q, x, y, F, col, al, maxW) {
+  q.L.forEach((l, i) => txt(c, l, x, y + i * q.lh, `500 ${q.size}px ${F}`, col, al));
+  if (q.by) { c.globalAlpha = .8; fitTxt(c, q.by, x, y + q.L.length * q.lh, 500, q.size * .78, F, col, al, maxW, 7); c.globalAlpha = 1; }
+}
+const picto = d => PICTO_IDS.includes(d.quote?.icon) ? d.quote.icon : "";
+
 // Flèche du nord, pour les cartes tournées de `rot`
 function nord(c, x, y, rot, col, F) {
   const ux = Math.sin(rot), uy = -Math.cos(rot), g = Math.atan2(-uy, -ux), q = v => [x + ux * 20 + Math.cos(v) * 10, y + uy * 20 + Math.sin(v) * 10];
@@ -98,7 +118,7 @@ function nord(c, x, y, rot, col, F) {
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
   const num = (n, k = 0) => n.toLocaleString(T.locale, { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: true }).replace(/\u202f/g, "\u00a0");
-  const d = { ...model, T, num, W: page.W, H: page.H, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0, credit: [] };
+  const d = { ...model, T, num, W: page.W, H: page.H, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
   const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
@@ -138,12 +158,17 @@ function prepare(model, page, opts) {
   d.many = d.stops.some(s => s.onMap === false);   // beaucoup d'étapes : seules quelques-unes sont nommées
   d.shown = d.many ? d.stops.filter(s => s.onMap !== false) : d.stops;
   // départ sur la carte : nom vide si la case « Carte » du jour 0 est décochée
-  d.zero = { name: model.start.onMap === false ? "" : model.start.name, km: 0, n: 0, side: model.start.side, dy: model.start.dy };
+  d.zero = { name: model.start.onMap === false ? "" : model.start.name, gps: model.start.gps, km: 0, n: 0, side: model.start.side, dy: model.start.dy };
   // les étiquettes réglées à la main se placent d'abord : les autres s'écartent d'elles
   d.byHand = t => t.side === "L" || t.side === "R" || !!t.dy;
   d.handFirst = (a, get = t => t) => [...a.filter(t => d.byHand(get(t))), ...a.filter(t => !d.byHand(get(t)))];
   // légende d'une étape : date et km du jour, ou km depuis le départ quand on ne montre que quelques étapes
-  d.info = s => d.many ? `km ${num(Math.round(s.km))}` : `${s.date}, ${s.kmTxt}`;
+  // rando à la journée : « Arrivée » et ses coordonnées, sans numéro d'étape
+  // « Départ », « Arrivée » : pas répétés quand c'est déjà le nom du lieu
+  const sauf = (mot, nom) => mot.toLowerCase() === String(nom || "").trim().toLowerCase() ? "" : mot;
+  d.debut = d.day ? [sauf(T.start, model.start.name), model.start.gps].filter(Boolean).join(", ") : T.start;
+  d.info = s => d.day ? [sauf(s.both ? T.both : T.end, s.name), s.gps].filter(Boolean).join(", ") : d.many ? `km ${num(Math.round(s.km))}` : `${s.date}, ${s.kmTxt}`;
+  d.bouts = d.day ? [...(d.stops[0]?.both ? [] : [{ ...d.zero, name: model.start.name, sub: d.debut }]), ...d.stops.map(s => ({ ...s, sub: d.info(s) }))] : null;
   d.join = (...t) => t.filter(Boolean).join(", ");
   // relief : charge les altitudes sous un rectangle de la feuille (transformation f), détail en px de maquette
   d.relief = async (box, unit, o = {}) => {
@@ -210,7 +235,8 @@ async function frontiere(c, d, duo) {
       let e = side === "L" ? 1e9 : -1e9;
       for (let y = y1 - 6; y <= y2 + 6; y++) if (y >= 0 && y < HH) e = side === "L" ? Math.min(e, mn[y]) : Math.max(e, mx[y]);
       if (d.loop) for (const g of [apT, apB]) if (g === apT ? y1 < apT[1] : y2 > apB[1]) e = side === "L" ? Math.min(e, g[0]) : Math.max(e, g[0]);   // au-dessus ou en dessous de la boucle
-      const av = side === "L" ? e - GP - M : W - M - e - GP, li = []; let cur = "", bad = false;
+      const av = side === "L" ? e - GP - M : W - M - e - GP, li = [];
+      if (d.day) { c.font = `600 14px ${F}`; if (Math.max(c.measureText(d.debut).width, c.measureText(d.info(d.stops[0])).width) > av) return null; c.font = big(S); } let cur = "", bad = false;
       for (const w of words) {
         const t = cur + (cur && !cur.endsWith("-") ? " " : "") + w;
         if (c.measureText(t).width <= av) cur = t; else { if (cur) li.push(cur); cur = w; if (c.measureText(w).width > av) bad = true; }
@@ -280,7 +306,7 @@ async function frontiere(c, d, duo) {
   }
   for (const [t, b] of out) {
     const L = b.side === "L", x = L ? b.e - GP : b.e + GP, co = d.loop ? A : L ? B : A, al = L ? "right" : "left";
-    txt(c, t.n ? `${t.n}.  ${d.info(t)}` : T.start, x, b.y0 + 13, `600 14px ${F}`, co, al);
+    txt(c, t.n ? d.info(t) : d.debut, x, b.y0 + 13, `600 14px ${F}`, co, al);
     b.li.forEach((s, i) => txt(c, s, x, b.y0 + 28 + (i + 1) * b.L - 4, big(b.S), co, al));
   }
   if (fail.length) d.issues.push(`Pas assez de place pour ${fail.map(t => `« ${t.name} »`).join(", ")} : retirez un nom (case « Carte » dans Étapes) ou raccourcissez-le.`);
@@ -288,8 +314,8 @@ async function frontiere(c, d, duo) {
   c.textBaseline = "middle";
   for (const s of d.many ? d.stops.filter(s => s.onMap === false) : []) { c.fillStyle = "#fff"; c.beginPath(); c.arc(...pos(s).p, 4, 0, 7); c.fill(); }
   for (const t of items) {
-    const r = t.n ? 12 : 9; c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, r, 0, 7); c.fill();
-    if (t.n) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center");
+    const no = t.n && !d.day, r = no ? 12 : 9; c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, r, 0, 7); c.fill();
+    if (no) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center");
   }
   c.textBaseline = "alphabetic";
   const fc = d.loop ? A : fs === "L" ? B : A, fx = fs === "L" ? M : W - M, al = fs === "L" ? "left" : "right";
@@ -298,7 +324,7 @@ async function frontiere(c, d, duo) {
   if (rot) {   // flèche du nord
     nord(c, fs === "L" ? W - 70 : 70, H - 84, rot, d.loop || fs === "L" ? A : B, F);
   }
-  return { turn, sides: d.loop ? ["Dedans", "Autour"] : ["Gauche", "Droite"], sign: [fx, H - 18, fc, al], credit: [fs === "L" ? W - M : M, H - 18, d.loop ? A : fs === "L" ? A : B, fs === "L" ? "right" : "left"] };
+  return { turn, sides: d.loop ? ["Dedans", "Autour"] : ["Gauche", "Droite"], sign: [fx, H - 18, fc, al] };
 }
 
 // Chemin plus large que haut, nord en haut : une couleur au-dessus (A), l'autre en dessous (B).
@@ -315,7 +341,7 @@ function frontiereCouchee(c, d, A, B, NUM, raw) {
     for (let k = 0; k <= q; k++) { const x = Math.round(a[0] + (b[0] - a[0]) * k / q), y = a[1] + (b[1] - a[1]) * k / q; if (x >= 0 && x < WW) { mn[x] = Math.min(mn[x], y); mx[x] = Math.max(mx[x], y); } }
   }
   const items = [d.zero, ...d.shown].map(t => ({ ...t, p: f(d.at(t.km)) })).filter(t => t.name || t.n);
-  const info = t => t.n ? `${t.n}.  ${d.info(t)}` : T.start;
+  const info = t => t.n ? d.info(t) : d.debut;
   // coupe un nom en q lignes au plus, la plus longue étant la plus courte possible
   const couper = (name, q) => {
     const w = name.toUpperCase().split(/(?<=-)| /), sp = a => a.reduce((s, x) => s + (s && !s.endsWith("-") ? " " : "") + x, "");
@@ -371,60 +397,102 @@ function frontiereCouchee(c, d, A, B, NUM, raw) {
   if (r.fail.length) d.issues.push(`Pas assez de place pour ${r.fail.map(t => `« ${t.name} »`).join(", ")} : retirez un nom (case « Carte » dans Étapes) ou raccourcissez-le.`);
   c.textBaseline = "middle"; c.fillStyle = "#fff";
   if (d.many) for (const s of d.stops.filter(s => s.onMap === false)) { c.beginPath(); c.arc(...f(d.at(s.km)), 4, 0, 7); c.fill(); }
-  for (const t of items) { c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, t.n ? 12 : 9, 0, 7); c.fill(); if (t.n) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center"); }
+  for (const t of items) { c.fillStyle = "#fff"; c.beginPath(); c.arc(...t.p, t.n && !d.day ? 12 : 9, 0, 7); c.fill(); if (t.n && !d.day) txt(c, `${t.n}`, t.p[0], t.p[1] + 1, `700 13px ${F}`, NUM, "center"); }
   c.textBaseline = "alphabetic";
   fitTxt(c, d.title, M, H - 92, 700, 19, F, A, "left", W - 2 * M); fitTxt(c, d.names, M, H - 68, 400, 18, F, A, "left", W - 2 * M); fitTxt(c, d.join(d.dates, d.dist), M, H - 45, 400, 18, F, A, "left", W - 2 * M);
-  return { sign: [M, H - 18, A, "left"], credit: [W - M, H - 18, A, "right"] };
+  return { sign: [M, H - 18, A, "left"] };
 }
 
-// ================================================================== 2. ÉCRIT À PIED : les détours de chaque étape deviennent une ligne d'écriture
-async function cahier(c, d) {
-  const { W, H, T } = d, F = '"Schibsted Grotesk"', INK = d.mono ? "#2b2b2b" : "#1B2C8A", RED = d.mono ? "#111111" : "#D92B45", TX = "#1A1A2A", n = d.stops.length;
+// ================================================================== 2. ÉCRIT À PIED : sur chaque ligne du cahier, le vrai tracé de la journée
+async function cahier(c, d, choice) {
+  const { W, H, T } = d, F = '"Schibsted Grotesk"', duo = STYLES.cahier.colors[choice]?.c || [choice], INK = d.mono ? "#2b2b2b" : duo[0], RED = d.mono ? "#111111" : duo[1] || duo[0], TX = "#1A1A2A", n = d.stops.length;
   c.fillStyle = "#FDFDFB"; c.fillRect(0, 0, W, H);
-  const stp = n <= 16 ? 2 : 1, HEAD = 200, FOOT = 172;   // hauteurs du titre et des mentions du bas
-  const G = Math.min(54, (H - HEAD - FOOT) / ((n - 1) * stp + 1.5)), u = G / 4;
-  const tw = d.small ? 205 : 225, mgX = Math.ceil(tw / G) * G;
+  const HEAD = Math.min(200, H * .16), FOOT = 158, tw = d.small ? 190 : 215, RH = H - HEAD - FOOT;   // hauteurs du titre et des mentions du bas, largeur des noms
+  // une ligne par jour ; quand il y a beaucoup de jours, plusieurs colonnes, pour que les tracés restent grands
+  let best = null;
+  for (let co = 1; co <= 4; co++) { const ro = Math.ceil(n / co), h = RH / ro, w = W / co - tw - 40; if (w < 60) break; const v = Math.min(h, w / 3); if (!best || v > best.v * 1.08) best = { v, co, ro, h }; }
+  const { co, ro } = best, rh = best.h, cw = W / co, G = clamp(rh / Math.max(1, Math.round(rh / 50)), 18, 60), u = G / 4;
+  const y0 = HEAD, q0 = y0 % u;
   c.lineWidth = G < 24 ? .45 : .7; c.strokeStyle = "rgba(120,150,215,.42)"; c.beginPath();
-  for (let y = u * 2; y < H; y += u) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  for (let y = q0; y < H; y += u) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
   c.strokeStyle = "rgba(120,110,190,.5)"; c.beginPath();
-  for (let x = mgX % G; x < W; x += G) { c.moveTo(x, 0); c.lineTo(x, H); }
-  for (let y = u * 2; y < H; y += G) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
-  c.strokeStyle = "#E2566E"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(mgX, 0); c.lineTo(mgX, H); c.stroke();
-  const rowY = k => u * 2 + k * G, r0 = Math.ceil((HEAD + G * .5) / G);
-  const mxk = Math.max(...d.stops.map(s => s.km - s.prevKm), 1), x0 = mgX + G * .5, LW = W - x0 - G * 1.2;
-  c.strokeStyle = INK; c.lineCap = "round"; c.lineJoin = "round";
+  for (let x = tw % G; x < W; x += G) { c.moveTo(x, 0); c.lineTo(x, H); }
+  for (let y = y0 % G; y < H; y += G) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+  c.strokeStyle = "#E2566E"; c.lineWidth = 1.6; c.beginPath();
+  for (let i = 0; i < co; i++) { c.moveTo(i * cw + tw, i ? HEAD : 0); c.lineTo(i * cw + tw, i ? H - FOOT + 10 : H); } c.stroke();
+  c.lineCap = c.lineJoin = "round";
   d.stops.forEach((s, i) => {
-    const y = rowY(r0 + i * stp), L = s.km - s.prevKm;
-    if (L > .3) {
-      const raw = d.samp(s.prevKm, s.km, .012, 3, 6000).map(p => [p[0] * d.kmPer, p[1] * d.kmPer]);
-      // direction générale (lissage large) : l'écriture, ce sont les écarts autour d'elle
-      const g = 22, r = g * 3, k = []; for (let q = -r; q <= r; q++) k.push(Math.exp(-q * q / 2 / g / g));
-      const bs = raw.map((_, q) => { let a = 0, b = 0, w = 0; for (let j = -r; j <= r; j++) { const t = clamp(q + j, 0, raw.length - 1), v = k[j + r]; a += raw[t][0] * v; b += raw[t][1] * v; w += v; } return [a / w, b / w]; });
-      const dv = raw.map((p, q) => { const a = bs[Math.max(0, q - 3)], b = bs[Math.min(bs.length - 1, q + 3)], h = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / h, uy = (b[1] - a[1]) / h, X = p[0] - bs[q][0], Y = p[1] - bs[q][1]; return [X * ux + Y * uy, -X * uy + Y * ux]; });
-      const pc = dv.map(v => Math.abs(v[1])).sort((a, b) => a - b)[Math.floor(dv.length * .93)] || .01, kk = G * .62 / Math.max(pc, .004), m = G * (stp === 2 ? 1.05 : .62), soft = v => m * Math.tanh(v / m), LL = LW * L / mxk;
-      const Q = dv.map((v, q) => { const yy = soft(v[1] * kk), xx = soft(v[0] * kk * 1.15); return [x0 + LL * q / (dv.length - 1) + xx - yy * .28, y - G * .42 + yy]; });
-      let lo = 1e9, hi = -1e9; Q.forEach(p => { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }); Q.forEach(p => p[0] = x0 + (p[0] - lo) / (hi - lo) * LL);
-      const pen = Math.min(1, .45 + G / 60);
-      for (let q = 1; q < Q.length; q++) { const a = Q[q - 1], b = Q[q], t = Math.atan2(b[1] - a[1], b[0] - a[0]); c.lineWidth = (.9 + 2.3 * Math.abs(Math.sin(t - .6)) ** 1.4) * pen; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }
+    const X = Math.floor(i / ro) * cw, Y = y0 + (i % ro) * rh, mg = X + tw, bw = cw - tw - (co > 1 ? 34 : 62), bh = rh * (n > 1 ? .84 : .9), cy = Y + rh / 2, x0 = mg + 20;
+    if (s.km - s.prevKm > .3) {
+      // forme exacte du tracé, sans déformation : la carte est seulement tournée (jamais retournée), dans le sens où elle est la plus grande
+      const R = d.samp(s.prevKm, s.km, .02, 1.2, 4000), dec = R.filter((_, q) => q % 6 === 0 || q === R.length - 1); let b = null;
+      for (let g = 0; g < 180; g += 2) {
+        const cs = Math.cos(g * Math.PI / 180), sn = Math.sin(g * Math.PI / 180); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+        for (const p of dec) { const x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs; a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, y); b1 = Math.max(b1, y); }
+        const k = Math.min(bw / (a1 - a0 || 1e-9), bh / (b1 - b0 || 1e-9)); if (!b || k > b.k) b = { k, cs, sn };
+      }
+      const e = R.at(-1), dx = (e[0] - R[0][0]) * b.cs - (e[1] - R[0][1]) * b.sn; if (dx < 0) { b.cs = -b.cs; b.sn = -b.sn; }   // on lit de gauche à droite
+      const f = fit(R.map(p => [p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs]), x0, cy - bh / 2, bw, bh), Q0 = R.map(p => f([p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs]));
+      const lo = Math.min(...Q0.map(p => p[0])) - x0, Q = Q0.map(p => [p[0] - lo, p[1]]);   // calé contre la marge
+      const pen = clamp(.5 + rh / 170, .5, 1.5); c.strokeStyle = INK;
+      for (let q = 1; q < Q.length; q++) { const a = Q[q - 1], z = Q[q], t = Math.atan2(z[1] - a[1], z[0] - a[0]); c.lineWidth = (1.5 + 1.7 * Math.abs(Math.sin(t - .6)) ** 1.4) * pen; c.beginPath(); c.moveTo(...a); c.lineTo(...z); c.stroke(); }
+      const rd = clamp(rh * .05, 2, 6); c.fillStyle = RED; c.beginPath(); c.arc(...Q[0], rd, 0, 7); c.fill();
+      c.fillStyle = "#FDFDFB"; c.strokeStyle = RED; c.lineWidth = rd * .5; c.beginPath(); c.arc(...Q.at(-1), rd, 0, 7); c.fill(); c.stroke();
     }
-    const f = z => `600 ${z}px ${F}`;
-    if (G * stp >= 34) {
-      txt(c, s.name, mgX - 14, y - 13, f(fitSize(c, s.name, 15, 9, f, mgX - 34)), TX, "right");
-      fitTxt(c, `${s.date}, ${s.kmTxt}`, mgX - 14, y + 4, 400, 12.5, F, TX, "right", mgX - 34);
+    const f = z => `600 ${z}px ${F}`, xt = mg - 12, wt = tw - 26;
+    if (d.day) d.bouts.forEach((b, j) => {   // rando à la journée : départ et arrivée, avec leurs coordonnées
+      const y = cy + (j - (d.bouts.length - 1) / 2) * 74; txt(c, b.name, xt, y - 8, f(fitSize(c, b.name, 17, 9, f, wt)), TX, "right");
+      const mot = b.both ? T.both : j ? T.end : T.start, r = mot === b.name ? 0 : 16;
+      if (r) fitTxt(c, mot, xt, y + 9, 400, 12.5, F, TX, "right", wt); fitTxt(c, b.gps || "", xt, y + 9 + r, 400, 12.5, F, TX, "right", wt);
+    });
+    else if (rh >= 32) {
+      txt(c, s.name, xt, cy - 2, f(fitSize(c, s.name, 15.5, 9, f, wt)), TX, "right");
+      fitTxt(c, `${s.date}, ${s.kmTxt}`, xt, cy + 14, 400, 12.5, F, TX, "right", wt);
     } else {   // lignes serrées : nom et km sur la même ligne
-      const z = Math.min(13, G * .68), km = `${d.num(s.dist, 0)} km`; c.font = `400 ${z}px ${F}`; const wk = c.measureText("000 km").width + 8;
-      txt(c, km, mgX - 10, y - G * .2, `400 ${z}px ${F}`, TX, "right");
-      txt(c, s.name, mgX - 10 - wk, y - G * .2, f(fitSize(c, s.name, z, 6, f, mgX - wk - 26)), TX, "right");
+      const z = Math.min(12.5, rh * .72), km = `${d.num(s.dist, 0)} km`; c.font = `400 ${z}px ${F}`; const wk = c.measureText("000 km").width + 6;
+      txt(c, km, xt, cy + z * .35, `400 ${z}px ${F}`, TX, "right");
+      txt(c, s.name, xt - wk, cy + z * .35, f(fitSize(c, s.name, z, 6, f, wt - wk)), TX, "right");
     }
   });
-  if (G < 14) d.issues.push(`${n} jours sur une page : les lignes sont très serrées, ce style convient mieux jusqu'à 80 jours environ.`);
-  const zt = fitSize(c, T.foot, 118, 40, z => `800 ${z}px ${F}`, W - x0 - 30);
-  txt(c, T.foot, x0 - 6, Math.min(rowY(r0) - G * stp * .8 - 14, 215 - zt * .3) - (HEAD - 200), `800 ${zt}px ${F}`, RED, "left", -zt * .03);
-  const y = Math.min(H - 100, rowY(r0 + (n - 1) * stp) + Math.max(48, G * .9)), RW = W - x0 - 30, who = d.join(d.names ? `${T.by} ${d.names}` : "", d.dates);
+  if (rh < 20) d.issues.push(`${n} jours sur une page : les tracés sont petits. Un format plus grand les rendra plus lisibles.`);
+  const x0 = tw + 24, RW = W - x0 - 40, zt = fitSize(c, T.foot, HEAD * .59, 34, z => `800 ${z}px ${F}`, RW);
+  txt(c, T.foot, x0 - 6, HEAD * .5 + zt * .36, `800 ${zt}px ${F}`, RED, "left", -zt * .03);
+  const y = H - FOOT + 52, who = d.join(d.names ? `${T.by} ${d.names}` : "", d.dates);
   if (who) fitTxt(c, who + ".", x0, y, 700, 27, F, RED, "left", RW);
   fitTxt(c, d.join(d.title, d.dist), x0, y + 28, 400, 17, F, TX, "left", RW);
-  fitTxt(c, T.lines, x0, y + 51, 400, 17, F, TX, "left", RW);
-  return { sign: [W / 2, H - 17, TX, "center"], credit: [W - 40, H - 17, TX, "right"] };
+  fitTxt(c, d.day ? T.lineDay : T.lines, x0, y + 51, 400, 17, F, TX, "left", RW);
+  return { sign: [x0, H - 17, TX, "left"] };
+}
+
+// Noms des étapes sur la carte, sans chevaucher le chemin ni les autres noms (minimaliste, mosaïque).
+// it : [{ s : étape, p : point }] ; halo : couleur sous les lettres ; r : rayon des repères ; pris : places déjà occupées
+function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false }) {
+  const { W } = d, pris = it.map(({ p }) => [p[0] - r - 2, p[1] - r - 2, 2 * r + 4, 2 * r + 4]), R0 = r + 13;
+  const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > bas - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of P) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
+  d.handFirst(it, o => o.s).forEach(({ s, p }) => {
+    if (!s.name) return;
+    const sub = d.day ? s.gps || "" : "", zs = S * .72, h = S + (sub ? zs * 1.25 : 0);
+    c.font = `400 ${zs}px ${F}`; const ws = sub ? c.measureText(sub).width : 0;
+    c.font = `600 ${S}px ${F}`; const w = Math.max(ws, c.measureText(s.name).width); let b = null;
+    // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
+    const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
+    const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
+    for (let R = R0; R <= R0 + 148 && !b; R += 6) for (const [sd, dx, dy, v] of lieux(R)) { const cx = p[0] + dx, y = p[1] + dy - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = v * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R: Math.max(R, Math.abs(s.dy || 0)) }; }
+    if (!b && d.byHand(s)) {   // aucune place libre : le choix de la personne l'emporte, et on le signale
+      const sd = cotes[0], x = clamp(sd > 0 ? p[0] + R0 : p[0] - R0 - w, 30, W - 30 - w), y = clamp(p[1] + (s.dy || 0) - h / 2, 40, bas - 10 - h);
+      b = { x, y, sd, R: Math.abs(s.dy || 0) }; d.issues.push(`Le nom « ${s.name} » touche le chemin, un autre nom ou le bord : essayez l'autre côté ou un autre décalage dans Étapes.`);
+    }
+    if (!b) { d.issues.push(`Pas de place libre pour « ${s.name} » : décochez « Carte » pour une étape voisine, ou raccourcissez le nom.`); return; }
+    pris.push([b.x, b.y, w, h]);
+    if (b.R > R0 + 22) { const ex = b.sd > 0 ? b.x - 5 : b.x + w + 5, ey = b.y + h / 2, a = Math.atan2(ey - p[1], ex - p[0]); for (const [col, l] of fond ? [[INK, 1.3]] : [[halo, 4], [INK, 1.5]]) { c.strokeStyle = col; c.lineWidth = l; c.beginPath(); c.moveTo(p[0] + Math.cos(a) * (r + 4), p[1] + Math.sin(a) * (r + 4)); c.lineTo(ex, ey); c.stroke(); } }
+    const xt = b.sd > 0 ? b.x : b.x + w, al = b.sd > 0 ? "left" : "right", ecrire = (t, y, font) => {
+      if (!fond) { c.font = font; c.textAlign = al; c.lineJoin = "round"; c.strokeStyle = halo; c.lineWidth = 6; c.strokeText(t, xt, y); c.textAlign = "left"; }
+      txt(c, t, xt, y, font, INK, al);
+    };
+    if (fond) { c.fillStyle = halo; c.globalAlpha = .85; c.fillRect(b.x - 4, b.y - 1, w + 8, h + 3); c.globalAlpha = 1; }
+    ecrire(s.name, b.y + S * .84, `600 ${S}px ${F}`); if (sub) ecrire(sub, b.y + S + zs * .95, `400 ${zs}px ${F}`);
+  });
+  return pris;
 }
 
 // ================================================================== 3. LA MOSAÏQUE : la carte en triangles, la trace d'une seule couleur
@@ -434,8 +502,11 @@ const TONS = {
   terre: [["#4A1D2B", "#692C35", "#8A4040", "#A9594B", "#C3775C", "#D79877", "#E6B99A", "#F1D8C2", "#FBF2E7"], "#1238D6", "#4A1D2B"],
   mono: [["#808080", "#8E8E8E", "#9C9C9C", "#AAAAAA", "#B8B8B8", "#C6C6C6", "#D4D4D4", "#E4E4E4", "#F7F7F5"], "#0A0A0A", "#141414"],
 };
+// couleur libre : le relief prend la teinte choisie, la trace prend la couleur vive la plus éloignée
+const vive = (h, L) => { const t = hsl(h)[0]; return L.map(v => [Math.abs(((hsl(v)[0] - t + 1.5) % 1) - .5), v]).sort((a, b) => b[0] - a[0])[0][1]; };
+const tonLibre = h => { const [t, s] = hsl(h); const P = [.15, .23, .32, .42, .53, .65, .77, .87, .965].map((l, i) => hex(t, s * (1 - i * .06), l)); return [P, vive(h, ["#FF4A1C", "#FFC21A", "#1238D6"]), P[0]]; };
 async function mosaique(c, d, ton) {
-  const { W, H, T } = d, [P, TR, INK] = TONS[ton], F = '"Familjen Grotesk"', L = d.shown, n = L.length, cols = d.large ? d.small ? 4 : 6 : d.small ? 3 : n > 12 ? 5 : 4, rws = Math.ceil(n / cols), BH = 128 + rws * 46, MH = H - BH;
+  const { W, H, T } = d, [P, TR, INK] = TONS[ton] || tonLibre(ton), F = '"Familjen Grotesk"', L = d.bouts || d.shown, n = L.length, cols = d.day ? 2 : d.large ? d.small ? 4 : 6 : d.small ? 3 : n > 12 ? 5 : 4, rws = Math.ceil(n / cols), BH = 128 + rws * 46, MH = H - BH;
   c.fillStyle = P[8]; c.fillRect(0, 0, W, H);
   const P0 = d.samp(0, d.totalKm, .05, 1.5, 9000), f = fit(P0, W * .107, 75, W * .786, MH - 150), S = P0.map(f);
   const nx = d.large ? Math.round(36 * W / d.S) : 36, s = W / nx, ny = Math.ceil(MH / s), E = [];
@@ -464,26 +535,35 @@ async function mosaique(c, d, ton) {
   const disc = (p, r) => { c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); };
   if (d.many) d.stops.filter(q => q.onMap === false).forEach(q => disc(f(d.at(q.km)), 4));
   if (!d.loop) disc(f(d.at(0)), 10);
-  c.textBaseline = "middle"; L.forEach(q => { const p = f(d.at(q.km)); disc(p, 14); txt(c, `${q.n}`, p[0], p[1] + 1, `700 16px ${F}`, INK, "center"); }); c.textBaseline = "alphabetic";
+  // noms des étapes dont la case « Carte » est cochée (Julie, 22/12)
+  poserNoms(c, d, [d.zero, ...d.shown].slice(d.loop && d.stops.at(-1).onMap !== false ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S.filter((_, i) => i % 6 === 0),
+    { S: n > 13 ? 17 : 20, F, INK, halo: P[8], bas: MH - 6, r: 14 });
+  c.textBaseline = "middle"; d.shown.forEach(q => { const p = f(d.at(q.km)); disc(p, d.day ? 10 : 14); if (!d.day) txt(c, `${q.n}`, p[0], p[1] + 1, `700 16px ${F}`, INK, "center"); }); c.textBaseline = "alphabetic";
   c.fillStyle = P[8]; c.fillRect(0, MH, W, BH);
-  const M = 48, y = MH + 52, who = d.join(d.names, d.dates), where = d.join(d.dist, d.start.name && T.from(d.start.name));
+  const M = 48, y = MH + 52, who = d.join(d.names, d.dates), where = d.join(d.dist, !d.day && d.start.name && T.from(d.start.name));
   c.font = `600 18px ${F}`; const rw = Math.min(W * .55, Math.max(c.measureText(who).width, c.measureText(where).width));
   fitTxt(c, d.title, M, y, 700, 38, F, INK, "left", W - 2 * M - rw - 36, 14);
   fitTxt(c, who, W - M, y - 14, 600, 18, F, INK, "right", rw); fitTxt(c, where, W - M, y + 8, 400, 18, F, INK, "right", rw);
   const cw = (W - 2 * M) / cols;
   L.forEach((q, i) => {
     const x = M + Math.floor(i / rws) * cw, yy = y + 50 + (i % rws) * 46;
-    txt(c, `${q.n}`, x, yy, `700 18px ${F}`, ton === "bleu" ? INK : TR);
-    fitTxt(c, q.name, x + 28, yy, 600, 18, F, INK, "left", cw - 44); fitTxt(c, d.info(q), x + 28, yy + 18, 400, 14, F, INK, "left", cw - 44);
+    if (!d.day) txt(c, `${q.n}`, x, yy, `700 18px ${F}`, contraste(TR, P[8]) < 2.6 ? INK : TR);
+    fitTxt(c, q.name, x + 28, yy, 600, 18, F, INK, "left", cw - 44); fitTxt(c, q.sub || d.info(q), x + 28, yy + 18, 400, 14, F, INK, "left", cw - 44);
   });
-  return { sign: [M, H - 16, INK, "left"], credit: [W - M, H - 16, INK, "right"] };
+  return { sign: [M, H - 16, INK, "left"] };
 }
 
 // ================================================================== 4. LES HORIZONS : la ligne d'horizon réelle de chaque étape
-async function horizons(c, d) {
+// Une seule couleur : la teinte choisie, du plus clair (le ciel) au plus foncé (le premier plan) ; la couleur elle-même remplace la nuance la plus proche
+function camaieu(h) {
+  const [t, s, l] = hsl(h), L = [.91, .79, .64, .48, .33, .2], i = L.reduce((b, v, q) => Math.abs(v - l) < Math.abs(L[b] - l) ? q : b, 0);
+  return [...L.map((v, q) => q === i ? h : hex(t, s * (q < 2 ? .8 : 1), v)), hex(t, Math.min(s, .6), .13)];
+}
+async function horizons(c, d, choice) {
   const { W, H, T } = d, F = '"Bricolage Grotesque"', RT = 6371000 * 1.16, g_ = h => d.mono ? gris(h) : h;   // RT : rayon terrestre, réfraction comprise
-  const [U, O, PK, Y, G, I, N] = ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#FFE27A", "#0C5A43", "#CFE8F2", "#141B3C"].map(g_);
-  const SETS = [[I, PK, O, N], [Y, I, G, N], [PK, O, U, N], [O, Y, PK, G], [I, U, N, O], [Y, O, N, U], [G, I, Y, O], [PK, Y, U, G], [U, PK, O, N], [Y, G, U, PK], [O, PK, N, Y], [I, G, O, U]];
+  const [U, O, PK, Y, G, I, N0] = ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#FFE27A", "#0C5A43", "#CFE8F2", "#141B3C"].map(g_);
+  const mono1 = choice.startsWith("#") ? camaieu(choice).map(g_) : null, N = mono1 ? mono1[6] : N0;
+  const SETS = mono1 ? [[0, 2, 3, 5], [1, 3, 4, 5], [0, 1, 3, 4], [2, 3, 4, 5], [1, 2, 4, 5], [0, 2, 4, 5]].map(q => q.map(i => mono1[i])) : [[I, PK, O, N], [Y, I, G, N], [PK, O, U, N], [O, Y, PK, G], [I, U, N, O], [Y, O, N, U], [G, I, Y, O], [PK, Y, U, G], [U, PK, O, N], [Y, G, U, PK], [O, PK, N, Y], [I, G, O, U]];
   let prev = [], recent = [];
   const pick = () => { const q = SETS.find(q => !prev.includes(q[0]) && !recent.includes(q)) || SETS.find(q => !prev.includes(q[0])) || SETS[0]; recent = [...recent, q].slice(-7); return prev = q; };
   // beaucoup d'étapes : une bande par tronçon entre deux étapes nommées
@@ -525,16 +605,16 @@ async function horizons(c, d) {
     c.restore();
     const ink = contraste(C[0], N) >= contraste(C[0], "#FFFFFF") ? N : "#fff", fz = Math.min(19, sh * .3), r = T.seen(d.num(Math.round(p[3])), d.num(Math.round(z0 - 4)));
     c.font = `500 ${fz * .84}px ${F}`; const rw = Math.min(W * .4, c.measureText(r).width);
-    fitTxt(c, `${s.first < s.n ? s.first + "–" : ""}${s.n}  ${s.name}`, 40, y0 + Math.min(27, sh * .36), 700, fz, F, ink, "left", W - 100 - rw);
+    fitTxt(c, d.day ? d.bouts.map(b => d.join(b.name, b.gps)).join("  →  ") : `${s.first < s.n ? s.first + "–" : ""}${s.n}  ${s.name}`, 40, y0 + Math.min(27, sh * .36), 700, fz, F, ink, "left", W - 100 - rw);
     fitTxt(c, r, W - 40, y0 + Math.min(27, sh * .36), 500, fz * .84, F, ink, "right", rw);
     y0 += sh;
   });
-  const t = T.horizons(d.stats[2].v, n), fs = fitSize(c, t, 112, 40, z => `800 ${z}px ${F}`, W - 80, z => -z * .013);
+  const t = d.day ? T.oneHorizon : T.horizons(d.stats[2].v, n), fs = fitSize(c, t, 112, 40, z => `800 ${z}px ${F}`, W - 80, z => -z * .013);
   txt(c, t, 36, 150, `800 ${fs}px ${F}`, N, "left", -fs * .013);
   const half = (W - 110) / 2;
   fitTxt(c, d.title, 40, H - 84, 700, 21, F, N, "left", half); fitTxt(c, d.join(d.names, d.dates, d.dist), 40, H - 58, 500, 18, F, N, "left", half);
-  fitTxt(c, d.many ? T.realMany : T.real, W - 40, H - 84, 400, 15, F, N, "right", half); fitTxt(c, d.many ? T.high2Many : T.high2, W - 40, H - 62, 400, 15, F, N, "right", half);
-  return { sign: [40, H - 17, N, "left"], credit: [W - 40, H - 17, N, "right"] };
+  fitTxt(c, d.day ? T.realDay : d.many ? T.realMany : T.real, W - 40, H - 84, 400, 15, F, N, "right", half); if (!d.day) fitTxt(c, d.many ? T.high2Many : T.high2, W - 40, H - 62, 400, 15, F, N, "right", half);
+  return { sign: [40, H - 17, N, "left"] };
 }
 
 // ================================================================== 5. LA LIGNE DE CRÊTE : le profil d'altitude sépare la carte du récapitulatif
@@ -545,11 +625,16 @@ const CRETES = {   // récapitulatif, terres basses, terres hautes, tracé, text
   beige: ["#E9DCC3", "#C2B48F", "#F3E9D3", "#B8321C", "#33281B", "#A3BEC2", "#4A3A26"], monoclair: ["#FFFFFF", "#BDBDBD", "#EFEFED", "#101010", "#1B1B1B", "#C9CCCE", "#2A2A2A"],
   mono: ["#1B1B1B", "#CFCFCF", "#F7F7F5", "#101010", "#F4F4F2", "#B4B8BA"],
 };
+// couleur libre : celle du récapitulatif ; la carte prend la même teinte, en clair
+function creteLibre(h) {
+  const [t, s] = hsl(h), clair = contraste(h, "#1C211E") > contraste(h, "#FFFFFF");
+  return [h, hex(t, Math.min(s, .35), .79), "#F7F3E9", vive(h, ["#D92D27", "#1C49D1"]), clair ? hex(t, Math.min(s, .4), .13) : "#F8F5EC", "#A9C6CC", ...(clair ? [hex(t, Math.min(s, .4), .2)] : [])];
+}
 async function crete(c, d, ton) {
-  const { W, H, T } = d, [BASE, LO, HI, TR, TX, SEA_, INK = BASE] = CRETES[ton], F = '"Barlow Condensed"', L = d.shown, n = L.length, M = 48;
+  const { W, H, T } = d, [BASE, LO, HI, TR, TX, SEA_, INK = BASE] = CRETES[ton] || creteLibre(ton), F = '"Barlow Condensed"', L = d.bouts || d.shown, n = L.length, M = 48;
   // en paysage, le récapitulatif tient en deux colonnes : titre et chiffres à gauche, étapes à droite
   const ML = d.large, BW = ML ? W * .47 - M : W - 2 * M, BX = M + BW / 2;
-  const co = ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44;
+  const co = d.day ? n : ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44;
   const under = ML ? Math.max(292, 84 + ro * rh + 26) : 340 + ro * rh + 26;               // hauteur du récapitulatif, sous le profil
   const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
   const P0 = d.samp(0, d.totalKm, .08, 2), f = fit(P0, W * .1, ML ? 60 : 80, W * .8, C0 - (ML ? 110 : 150)), P = P0.map(f);
@@ -572,16 +657,16 @@ async function crete(c, d, ton) {
   const rond = (p, t, r) => { c.fillStyle = INK; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
   if (d.many) d.stops.filter(v => v.onMap === false).forEach(v => { const p = f(d.at(v.km)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); });
   if (!d.loop) rond(P[0], "", 9);
-  L.forEach(v => rond(f(d.at(v.km)), `${v.n}`, 14));
+  d.shown.forEach(v => rond(f(d.at(v.km)), d.day ? "" : `${v.n}`, d.day ? 9 : 14));
   const photo = photoOf(c, d, { w: W - 88, h: C0 - 60 }, P, []);
   // profil d'altitude = bord supérieur du récapitulatif
   const N = Math.round(X1 - X0), al = [];
   for (let i = 0; i <= N; i++) { let a = 0; for (let j = 0; j < 5; j++) a += d.at(clamp((i + (j - 2) / 5) / N * d.totalKm, 0, d.totalKm))[2] || 0; al.push(a / 5); }
   const am = Math.min(...al), ax = Math.max(...al), Y = a => C0 + CH * (1 - (a - am) / (ax - am || 1)), cr = al.map((a, i) => [X0 + i, Y(a)]);
   c.fillStyle = BASE; line(c, [[0, H], [0, cr[0][1]], ...cr, [W, cr.at(-1)[1]], [W, H]]); c.closePath(); c.fill();
-  if (INK !== BASE) { c.strokeStyle = INK; c.lineWidth = 2.6; line(c, [[-5, cr[0][1]], ...cr, [W + 5, cr.at(-1)[1]]]); c.stroke(); }   // fond clair : la crête est soulignée
+  // pas de trait sur la crête, même sur fond clair (Julie, 22/12)
   let der = -99;
-  L.forEach(v => {
+  if (!d.day) L.forEach(v => {
     const x = X0 + v.km / d.totalKm * N, y = Y(al[clamp(Math.round(x - X0), 0, N)]);
     c.strokeStyle = TX; c.globalAlpha = .45; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x, C0 + CH + 14); c.stroke(); c.globalAlpha = 1;
     if (x - der > 15) { txt(c, `${v.n}`, x, C0 + CH + 34, `700 19px ${F}`, TX, "center"); der = x; }
@@ -599,208 +684,212 @@ async function crete(c, d, ton) {
   const gp = it.length > 1 ? (BW - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;
   it.forEach(([t, b], i) => { if (b) { c.fillStyle = TX; c.fillRect(x, yy - ns, wd[i], ns * 1.4); } txt(c, t, x + (b ? 14 : 0), yy, `${b ? 700 : 600} ${ns}px ${F}`, b ? BASE : TX); x += wd[i] + gp; });
   const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 : yy + 52, rr = Math.min(rh, (H - 44 - r0) / ro);
-  L.forEach((v, i) => { const X = LX + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = v.n > 99 ? 36 : 26; txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
+  L.forEach((v, i) => { const X = LX + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = d.day ? 0 : v.n > 99 ? 36 : 26; if (!d.day) txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, v.sub || d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
   if (rr < 34) d.issues.push("Beaucoup d'étapes nommées pour ce format : la liste du bas est serrée. Décochez « Carte » pour quelques étapes.");
-  return { photo, sign: [M, H - 15, TX, "left"], credit: [W - M, H - 15, TX, "right"] };
+  return { photo, sign: [M, H - 15, TX, "left"] };
 }
 
 // ================================================================== 6. MINIMALISTE : un fond au choix, une seule encre (claire ou foncée selon le fond)
 async function minimal(c, d, choice) {
   const { W, H, T } = d, fond = d.mono ? gris(choice) : choice, F = '"Familjen Grotesk"', INK = contraste(fond, "#FFFFFF") >= contraste(fond, "#1A1C19") ? "#FFFFFF" : "#1A1C19";
   c.fillStyle = fond; c.fillRect(0, 0, W, H);
-  const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - (d.large ? 185 : 297), sx = d.small ? .2 : d.loop ? .205 : .24;   // en paysage : titre à gauche, marcheurs et dates à droite
-  let f = d.large ? fit(P0, W * .2, 90, W * .6, BAS - 220) : fit(P0, W * sx, 130, W * (1 - 2 * sx), BAS - 330);
-  // contexte : le trait de côte s'il y a la mer près du chemin, sinon une courbe de niveau
+  const LQ = d.large ? W - 120 : Math.min(W - 140, 820), Q = citation(c, d, F, 19, LQ), hq = Q ? Q.h + 22 : 0;   // la citation, sous les dates
+  const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - (d.large ? 165 : 290) - hq, sx = d.small ? .2 : d.loop ? .205 : .24;   // en paysage : titre à gauche, marcheurs et dates à droite
+  let f = d.large ? fit(P0, W * .2, 90, W * .6, BAS - 180) : fit(P0, W * sx, 120, W * (1 - 2 * sx), BAS - 240);
+  // pas de traits de relief (Julie, 22/12) ; seul le trait de côte est dessiné quand la mer borde le chemin (Corse…)
   const g = 5, nx = Math.ceil(W / g) + 1, ny = Math.ceil(H / g) + 1;
-  const grille = async () => { const ele = await d.under(f, 0, 0, W + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g)); if (e != null) E[j * nx + i] = e; } d.fillEle(ele); return E; };
+  const grille = async () => { const ele = await d.under(f, 0, 0, W + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g)); if (e != null) E[j * nx + i] = e; } return E; };
   let E = await grille();
   const X = P0.map(p => f(p)), xs = X.map(p => p[0]), ys = X.map(p => p[1]), mm = (a, h) => a.reduce((x, y) => h(x, y)), bx = [mm(xs, Math.min) - 130, mm(xs, Math.max) + 130, mm(ys, Math.min) - 130, mm(ys, Math.max) + 130];
   let m = 0, t = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i * g > bx[0] && i * g < bx[1] && j * g > bx[2] && j * g < bx[3]) { t++; if (E[j * nx + i] <= 0) m++; }
-  const mer = m / t > .03;
-  if (mer) { f = d.large ? fit(P0, W * .27, 110, W * .46, BAS - 270) : fit(P0, W * .27, 220, W * .46, BAS - 500); E = await grille(); }
-  const flou = (E, r) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const O = new Float32Array(E.length); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let a = 0, w = 0; for (let q = -r; q <= r; q++) { const x = i + q * dx, y = j + q * dy; if (x < 0 || y < 0 || x >= nx || y >= ny) continue; const v = E[y * nx + x]; if (!isNaN(v)) { a += v; w++; } } O[j * nx + i] = w ? a / w : NaN; } E = O; } return E; };
-  let niv = 0;
-  if (mer) E = E.map(v => v <= 0 ? -20 : Math.min(20, v + 5));
-  else { E = flou(flou(E, 7), 7); const al = []; for (let i = 0; i <= 400; i++) al.push(d.at(d.totalKm * i / 400)[2] || 0); al.sort((a, b) => a - b); niv = Math.round(al[200] / 100) * 100; }
-  // lignes de niveau (marching squares), mises bout à bout
-  const seg = new Map(), K = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`, add = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const k = K(...p); (seg.get(k) || seg.set(k, []).get(k)).push(q); } };
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const v = [E[j * nx + i], E[j * nx + i + 1], E[(j + 1) * nx + i + 1], E[(j + 1) * nx + i]].map(v => v - niv - .01); if (v.some(isNaN)) continue;
-    const co = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], Q = [];
-    for (let q = 0; q < 4; q++) { const a = v[q], b = v[(q + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), A = co[q], B = co[(q + 1) % 4]; Q.push([(A[0] + (B[0] - A[0]) * t) * g, (A[1] + (B[1] - A[1]) * t) * g]); } }
-    for (let q = 0; q + 1 < Q.length; q += 2) add(Q[q], Q[q + 1]);
-  }
-  const vu = new Set(), Ls = [], suivre = k => { const l = []; while (k) { vu.add(k); l.push(k.split(",").map(Number)); k = (seg.get(k) || []).map(p => K(...p)).find(q => !vu.has(q)); } return l; };
-  for (const [k, v] of seg) if (v.length === 1 && !vu.has(k)) Ls.push(suivre(k));
-  for (const k of seg.keys()) if (!vu.has(k)) { const l = suivre(k); if (l.length > 2) l.push(l[0]); Ls.push(l); }
-  const long = l => l.reduce((a, p, i) => i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
-  c.save(); c.beginPath(); c.rect(0, 0, W, BAS - 20); c.clip(); c.strokeStyle = INK; c.globalAlpha = .6; c.lineWidth = 1.5; c.lineJoin = "round";
-  Ls.filter(l => long(l) > (mer ? 60 : 260)).forEach(l => { for (let r = 0; r < 2; r++) l = l.map((p, i) => i && i < l.length - 1 ? [(l[i - 1][0] + 2 * p[0] + l[i + 1][0]) / 4, (l[i - 1][1] + 2 * p[1] + l[i + 1][1]) / 4] : p); line(c, l); c.stroke(); });
-  c.restore();
-  const gr = c.createLinearGradient(0, BAS - 170, 0, BAS - 20); gr.addColorStop(0, fond + "00"); gr.addColorStop(1, fond); c.fillStyle = gr; c.fillRect(0, BAS - 170, W, 170);
-  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
-  // étapes et noms, sans chevaucher le chemin ni les autres noms
-  if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
-  const it = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S = it.length > 13 ? 17 : 20, pris = it.map(({ p }) => [p[0] - 11, p[1] - 11, 22, 22]);
-  const seuil = P.filter((_, i) => i % 3 === 0);
-  const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > BAS - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of seuil) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
-  d.handFirst(it, o => o.s).forEach(({ s, p }) => {
-    c.font = `600 ${S}px ${F}`; const w = c.measureText(s.name).width, h = S; let b = null;
-    // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
-    const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
-    const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
-    if (s.name) for (let R = 22; R <= 170 && !b; R += 6) for (const [sd, dx, dy, v] of lieux(R)) { const cx = p[0] + dx, y = p[1] + dy - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = v * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R: Math.max(R, Math.abs(s.dy || 0)) }; }
-    if (!b && s.name && d.byHand(s)) {   // aucune place libre : le choix de la personne l'emporte, et on le signale
-      const sd = cotes[0], x = clamp(sd > 0 ? p[0] + 22 : p[0] - 22 - w, 30, W - 30 - w), y = clamp(p[1] + (s.dy || 0) - h / 2, 40, BAS - 10 - h);
-      b = { x, y, sd, R: Math.abs(s.dy || 0) }; d.issues.push(`Le nom « ${s.name} » touche le chemin, un autre nom ou le bord : essayez l'autre côté ou un autre décalage dans Étapes.`);
+  if (m / t > .03) {
+    f = d.large ? fit(P0, W * .27, 110, W * .46, BAS - 230) : fit(P0, W * .27, 200, W * .46, BAS - 400); E = (await grille()).map(v => v <= 0 ? -20 : Math.min(20, v + 5));
+    // trait de côte (marching squares), mis bout à bout
+    const seg = new Map(), K = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`, add = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const k = K(...p); (seg.get(k) || seg.set(k, []).get(k)).push(q); } };
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const v = [E[j * nx + i], E[j * nx + i + 1], E[(j + 1) * nx + i + 1], E[(j + 1) * nx + i]].map(v => v - .01); if (v.some(isNaN)) continue;
+      const co = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], Q = [];
+      for (let q = 0; q < 4; q++) { const a = v[q], b = v[(q + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), A = co[q], B = co[(q + 1) % 4]; Q.push([(A[0] + (B[0] - A[0]) * t) * g, (A[1] + (B[1] - A[1]) * t) * g]); } }
+      for (let q = 0; q + 1 < Q.length; q += 2) add(Q[q], Q[q + 1]);
     }
-    c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
-    if (!b) { if (s.name) d.issues.push(`Pas de place libre pour « ${s.name} » : décochez « Carte » pour une étape voisine, ou raccourcissez le nom.`); return; }
-    pris.push([b.x, b.y, w, h]);
-    if (b.R > 44) { c.lineWidth = 1.3; c.beginPath(); const ex = b.sd > 0 ? b.x - 5 : b.x + w + 5, ey = b.y + h / 2, a = Math.atan2(ey - p[1], ex - p[0]); c.moveTo(p[0] + Math.cos(a) * 13, p[1] + Math.sin(a) * 13); c.lineTo(ex, ey); c.stroke(); }
-    c.fillStyle = fond; c.globalAlpha = .85; c.fillRect(b.x - 4, b.y - 1, w + 8, h + 3); c.globalAlpha = 1; txt(c, s.name, b.x, b.y + h * .84, `600 ${S}px ${F}`, INK);
-  });
+    const vu = new Set(), Ls = [], suivre = k => { const l = []; while (k) { vu.add(k); l.push(k.split(",").map(Number)); k = (seg.get(k) || []).map(p => K(...p)).find(q => !vu.has(q)); } return l; };
+    for (const [k, v] of seg) if (v.length === 1 && !vu.has(k)) Ls.push(suivre(k));
+    for (const k of seg.keys()) if (!vu.has(k)) { const l = suivre(k); if (l.length > 2) l.push(l[0]); Ls.push(l); }
+    const long = l => l.reduce((a, p, i) => i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+    c.save(); c.beginPath(); c.rect(0, 0, W, BAS - 20); c.clip(); c.strokeStyle = INK; c.globalAlpha = .6; c.lineWidth = 1.5; c.lineJoin = "round";
+    Ls.filter(l => long(l) > 60).forEach(l => { for (let r = 0; r < 2; r++) l = l.map((p, i) => i && i < l.length - 1 ? [(l[i - 1][0] + 2 * p[0] + l[i + 1][0]) / 4, (l[i - 1][1] + 2 * p[1] + l[i + 1][1]) / 4] : p); line(c, l); c.stroke(); });
+    c.restore();
+    const gr = c.createLinearGradient(0, BAS - 170, 0, BAS - 20); gr.addColorStop(0, fond + "00"); gr.addColorStop(1, fond); c.fillStyle = gr; c.fillRect(0, BAS - 170, W, 170);
+  } else d.credit = [];   // aucun relief dessiné : seule la source du tracé est à citer
+  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
+  if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
+  const it = [d.zero, ...d.shown].slice(d.loop && d.shown.length ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
+  for (const { p } of it) { c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); }
+  const pris = poserNoms(c, d, it, P.filter((_, i) => i % 3 === 0), { S: it.length > 13 ? 17 : 20, F, INK, halo: fond, bas: BAS, r: 9, fond: true });
   const photo = photoOf(c, d, { w: W - 88, h: BAS - 80 }, P, pris.map(b => [b[0], b[1], b[0] + b[2], b[1] + b[3]]));
-  const gros = (d.rest ? d.ref : d.title).toUpperCase(), pet = d.rest.toUpperCase(), e1 = z => z * .14, e2 = z => z * .2; let y = BAS + 72;
+  const gros = (d.rest ? d.ref : d.title).toUpperCase(), pet = d.rest.toUpperCase(), e1 = z => z * .14, e2 = z => z * .2, ic = picto(d); let y = BAS + 72;
+  // titre, avec le pictogramme devant s'il y en a un ; le dessin du picto est en couleur du fond
+  const titre = (x, max, size, centre) => {
+    const kz = ic ? 1.32 : 0, z = fitSize(c, gros, size, 22, z => `500 ${z}px ${F}`, max - size * kz, e1); c.font = `500 ${z}px ${F}`;
+    const w = c.measureText(gros).width + e1(z) * (gros.length - 1), all = w + z * kz, x0 = centre ? x - all / 2 : x;
+    if (ic) drawPicto(c, ic, x0, y - z * .35 - z * .52, z * 1.04, INK, fond);
+    txt(c, gros, x0 + z * kz, y, `500 ${z}px ${F}`, INK, "left", e1(z));
+  };
   if (d.large) {
-    const M = 60, w = W * .56, w2 = W - 2 * M - w - 40, z1 = fitSize(c, gros, 74, 24, z => `500 ${z}px ${F}`, w, e1);
-    txt(c, gros, M, y, `500 ${z1}px ${F}`, INK, "left", e1(z1));
+    const M = 60, w = W * .56, w2 = W - 2 * M - w - 40;
+    titre(M, w, 74, false);
     if (pet) { const z2 = fitSize(c, pet, 23, 10, z => `500 ${z}px ${F}`, w, e2); txt(c, pet, M, y + 42, `500 ${z2}px ${F}`, INK, "left", e2(z2)); }
     fitTxt(c, d.names, W - M, y + 10, 600, 24, F, INK, "right", w2); fitTxt(c, d.join(d.dates, d.dist), W - M, y + 42, 400, 21, F, INK, "right", w2);
-    if (!mer && Ls.length) txt(c, T.fine(d.num(niv)), M, H - 17, `400 12px ${F}`, INK, "left");
-    return { photo, sign: [W / 2, H - 17, INK, "center"], credit: [W - M, H - 17, INK, "right"] };
+    if (Q) poserCitation(c, Q, M, y + 80, F, INK, "left", LQ);
+    return { photo, sign: [W - M, H - 17, INK, "right"] };
   }
-  const z1 = fitSize(c, gros, 82, 24, z => `500 ${z}px ${F}`, W - 160, e1); txt(c, gros, W / 2, y, `500 ${z1}px ${F}`, INK, "center", e1(z1));
+  titre(W / 2, W - 140, 82, true);
   if (pet) { const z2 = fitSize(c, pet, 25, 10, z => `500 ${z}px ${F}`, W - 160, e2); y += 48; txt(c, pet, W / 2, y, `500 ${z2}px ${F}`, INK, "center", e2(z2)); }
-  y += 54; fitTxt(c, d.names, W / 2, y, 600, 24, F, INK, "center", W - 120); fitTxt(c, d.join(d.dates, d.dist), W / 2, y + (d.names ? 32 : 4), 400, 21, F, INK, "center", W - 120);
-  if (!mer && Ls.length) txt(c, T.fine(d.num(niv)), 40, H - 17, `400 12px ${F}`, INK, "left");
-  return { photo, sign: [W / 2, H - 40, INK, "center"], credit: [W - 40, H - 17, INK, "right"] };
+  y += 54; fitTxt(c, d.names, W / 2, y, 600, 24, F, INK, "center", W - 120); y += d.names ? 32 : 4; fitTxt(c, d.join(d.dates, d.dist), W / 2, y, 400, 21, F, INK, "center", W - 120);
+  if (Q) poserCitation(c, Q, W / 2, y + 46, F, INK, "center", LQ);
+  return { photo, sign: [W / 2, H - 26, INK, "center"] };
 }
 
 // ================================================================== 7. LE RÉCIT : le voyage raconté, le blanc entre les mots est le chemin
 const ETAPES = ["#2447E0", "#0B8A4B", "#C81E78", "#A86400", "#008791", "#7C33C4", "#16213F", "#6E8200", "#0B74BC", "#7A1F52", "#A0561A", "#56657A"];
 const VILLES = ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78", "#7C33C4", "#008791", "#C92A2A", "#A86400", "#0B74BC", "#6E8200", "#B0307A", "#1F7A5C"];
 async function recit(c, d, choice) {
-  const { W, H, T } = d, vil = choice !== "etapes", F = '"Barlow Condensed"', INK = !d.mono ? vil ? "#14150F" : "#17643A" : "#8A8A86", RED = d.mono ? "#111111" : "#FF4B2B", M = 46;
-  const col = i => d.mono ? "#0A0A0A" : choice === "villes" ? VILLES[i % VILLES.length] : vil ? choice : ETAPES[i % ETAPES.length];
+  const { W, H, T } = d, F = '"Barlow Condensed"', INK = d.mono ? "#8A8A86" : "#14150F", M = 46, CORPS = 27, logo = await loadLogo();
+  const libre = choice.startsWith("#"), ACC = d.mono ? "#111111" : libre ? choice : "#FF4B2B";   // titre, points et villes : la couleur choisie (Julie, 22/12)
+  const col = i => d.mono ? "#0A0A0A" : libre ? choice : i < 0 ? ACC : (choice === "villes" ? VILLES : ETAPES)[i % 12];
   c.fillStyle = "#F7F8F4"; c.fillRect(0, 0, W, H);
-  const up = t => t.replace(/[\u00a0\u202f]/g, " ").toLocaleUpperCase(T.locale), lang = d.lang === "en" || d.lang === "es" ? d.lang : "fr";
-  let prev = d.start.name, a0 = 0;
-  const SU = d.stops.map(s => {
-    const day = s.when ? s.when.toLocaleDateString(T.locale, { weekday: "long", day: "numeric", month: "long" }) : s.date;
-    let hi = -1; for (; a0 < d.track.length && d.track[a0][3] <= s.km; a0++) if (d.track[a0][3] >= s.prevKm && d.track[a0][2] != null) hi = Math.max(hi, d.track[a0][2]);
-    const r = T.stage(day, prev, s.name, d.num(s.dist, 1)) + (s.dplus != null ? T.up(d.num(Math.round(s.dplus / 10) * 10)) : "") + (hi > 0 ? T.high(d.num(Math.round(hi))) : "") + ". "; prev = s.name;
-    return up(r);
-  });
-  const intro = d.names ? up(T.walk(d.names, /[&,+]| (et|and|y|e) /i.test(d.names))) : "";
-  const NM = d.stops.map(q => lang === "fr" ? up(q.name).replace(/^LES? /, "") : up(q.name));
-  // flux de texte : une liste de [caractère, couleur]
-  const flux = [...intro].map(h => [h, INK]), KN = [];
-  const DEP = lang === "fr" ? up(d.start.name || "").replace(/^LES? /, "") : up(d.start.name || ""), KD = DEP && SU.length ? SU[0].indexOf(DEP, up(d.stops[0].date || "").length ? SU[0].indexOf(",") : 0) : -1;   // nom du départ
-  SU.forEach((t, i) => { const at = t.lastIndexOf(NM[i]); KN.push(at < 0 || !NM[i] ? -1 : flux.length + at); for (const h of t.split("")) flux.push([h, vil ? INK : col(i)]); });
-  const size = 21, lh = 22, top = 44, R0 = Math.floor((H - top - 150) / lh);
-  // Nord en haut ; le numéro de chaque étape, dans le blanc du chemin, donne l'ordre de lecture.
-  // Au choix : carte tournée pour que l'arrivée soit en bas (flèche du nord à l'appui), les villes se lisent alors dans l'ordre.
-  const raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), turn = !d.loop && Math.abs(an) > Math.PI / 5, rot = turn && !d.north ? an : 0;
+  const up = t => String(t || "").replace(/[\u00a0\u202f]/g, " ").toLocaleUpperCase(T.locale);
+
+  // ---- bas de page : pictogramme et titre, marcheurs, citation ; logo à droite
+  const LW = d.small ? 140 : 160, LH = logo ? LW * logo.height / logo.width : 0, RQ = W - 2 * M - LW - 40;
+  const Q = citation(c, d, F, 20, RQ), ic = picto(d), FOOT = Math.max(150, 128 + (Q ? Q.h + 12 : 0)), yT = H - FOOT + 62;
+  const wi = ic ? 60 : 0;
+  if (ic) drawPicto(c, ic, M, yT - 42, 50, ACC);
+  fitTxt(c, d.title, M + wi, yT, 700, 44, F, ACC, "left", W - 2 * M - wi - (d.north ? 0 : 80));
+  const who = d.join(d.names, d.dates);
+  fitTxt(c, [who && who + ".", d.dist + "."].filter(Boolean).join(" "), M, yT + 34, 500, 23, F, d.mono ? "#333333" : INK, "left", Q ? W - 2 * M : RQ);
+  if (Q) poserCitation(c, Q, M, yT + 34 + 14 + Q.lh, F, d.mono ? "#333333" : INK, "left", RQ);
+  if (logo) { c.save(); if (d.mono && "filter" in c) c.filter = "grayscale(1)"; c.drawImage(logo, W - M - LW, H - 26 - LH, LW, LH); c.restore(); }
+
+  // ---- le chemin
+  // Nord en haut. Au choix : carte tournée pour que l'arrivée soit en bas (flèche du nord à l'appui).
+  const top = 44, bas = H - FOOT, raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), turn = !d.loop && Math.abs(an) > Math.PI / 5, rot = turn && !d.north ? an : 0;
   const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];
-  const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + lh * 1.5, W * (d.loop ? .7 : .644), R0 * lh - lh * 3), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
-  c.font = `700 ${size}px ${F}`; c.textAlign = "left";
-  // intervalles occupés par le chemin sur la ligne de texte j
-  const rang = j => {
-    const ya = top + j * lh, yb = ya + lh, iv = [], mg = [];
-    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (Math.max(a[1], b[1]) >= ya + 1 - V * .5 && Math.min(a[1], b[1]) <= yb - 1 + V * .5) iv.push([Math.min(a[0], b[0]) - V, Math.max(a[0], b[0]) + V]); }
-    iv.sort((a, b) => a[0] - b[0]);
-    for (const v of iv) { const l = mg.at(-1); if (l && v[0] <= l[1] + 14) l[1] = Math.max(l[1], v[1]); else mg.push([...v]); }
-    return mg;
-  };
-  const RG = Array.from({ length: R0 }, (_, j) => rang(j));
-  // ville d'étape : au bord du chemin, sur la ligne où se trouve le point d'étape (l'arrivée d'abord)
-  const lieu = i => i < 0 ? { nom: DEP, k: intro.length + KD, km: 0, name: d.start.name, col: d.mono ? "#0A0A0A" : choice === "villes" ? RED : choice } : { nom: NM[i], k: KN[i], km: d.stops[i].km, name: d.stops[i].name, col: col(i) };
-  const anc = new Map(), named = d.shown.map(s => s.n - 1).filter(i => KN[i] >= 0);
-  // chemin couché (nord en haut) : une ville ne doit pas se retrouver plus près du numéro d'une autre étape que du sien
-  const couche = turn && !rot, PT = couche ? [...(KD < 0 ? [] : [-1]), ...named].map(i => [i, f(d.at(lieu(i).km))]) : [];
-  const ecart = (p, x, w, j) => Math.hypot(Math.max(x - p[0], 0, p[0] - x - w), top + (j + .5) * lh - p[1]);
-  const ambigu = (i, p, x, w, j) => PT.some(([q, o]) => q !== i && ecart(o, x, w, j) < ecart(p, x, w, j) + 6);
-  if (vil) [...named.slice(-1), ...(d.loop || KD < 0 ? [] : [-1]), ...named.slice(0, -1)].forEach(i => {
-    const p = f(d.at(lieu(i).km)), j0 = Math.floor((p[1] - top) / lh), w = c.measureText(lieu(i).nom).width + 6;
-    for (const dj of [0, 1, -1, 2, -2, 3, -3]) {
-      const j = j0 + dj; if (anc.has(j) || j < 0 || j >= R0) continue;
-      const mg = RG[j]; let g = -1, bd = 60;
-      mg.forEach((v, u) => { const e = p[0] < v[0] ? v[0] - p[0] : p[0] > v[1] ? p[0] - v[1] : 0; if (e < bd) { bd = e; g = u; } });
-      if (g < 0) continue;
-      const l = [g ? mg[g - 1][1] : M, mg[g][0]], r = [mg[g][1], mg[g + 1] ? mg[g + 1][0] : W - M];
-      // bord du blanc trop loin du point d'étape : on cherchera plutôt au-dessus ou en dessous
-      const bon = x => !couche || (Math.abs((x < p[0] ? x + w : x) - p[0]) < 110 && !ambigu(i, p, x, w, j));
-      if (r[1] - r[0] >= w && bon(r[0])) { anc.set(j, { i, x: r[0], side: "d", g: l[1] }); return; }
-      if (l[1] - l[0] >= w && bon(l[1] - w)) { anc.set(j, { i, x: l[1], side: "g" }); return; }
+  const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + 34, W * (d.loop ? .7 : .644), bas - top - 68), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
+
+  // ---- le texte, en mots ; la couleur suit l'étape racontée dans la palette « une couleur par étape »
+  const brut = String(d.story || "").replace(/\s+/g, " ").trim()
+    .replace(/ (?=[:;!?»%])|(?<=[«]) |(?<=\d) (?=\d|km\b|m\b)/g, "\u00a0"), bornes = [];   // ponctuation et unités restent avec leur mot
+  if (choice === "etapes" && !d.mono) { let p = 0; const bas_ = brut.toLowerCase(); d.stops.forEach((s, i) => { const a = bas_.indexOf(s.name.toLowerCase(), p); if (a < 0) return; const e = Math.max(brut.lastIndexOf(". ", a) + 2, brut.lastIndexOf("! ", a) + 2, brut.lastIndexOf("? ", a) + 2); bornes.push([e > 1 ? e : 0, i]); p = a + s.name.length; }); }
+  c.font = `700 100px ${F}`; const larg = new Map(), wd = t => { let w = larg.get(t); if (w == null) larg.set(t, w = c.measureText(t).width / 100); return w; }, ESP = wd(" ");
+  const MOTS = []; let pos = 0;
+  for (const m of brut.split(" ")) {
+    let i = 0; for (const b of bornes) if (b[0] <= pos) i = b[1];
+    // les mots ne sont jamais coupés, sauf après un trait d'union
+    m.split(/(?<=-)/).forEach((t, q) => { const u = up(t); if (u) MOTS.push({ t: u, w: wd(u), colle: q > 0, col: bornes.length ? col(i) : INK }); }); pos += m.length + 1;
+  }
+  const N = MOTS.length;
+
+  // ---- les étapes : une bulle de couleur avec le numéro, puis le nom, au bord du chemin (Julie, 22/12)
+  const noms = [...(d.loop || !d.zero.name ? [] : [{ i: -1, no: "", nom: up(d.zero.name), km: 0, gps: d.zero.gps }]), ...d.shown.map(s => ({ i: s.n - 1, no: d.day ? "" : `${s.n}`, nom: up(s.name), km: s.km, gps: s.gps }))];
+  for (const o of noms) { o.p = f(d.at(o.km)); o.w = wd(o.nom); o.gps = d.day ? o.gps || "" : ""; o.wg = o.gps ? wd(o.gps) * .72 + .35 : 0; }
+  const ordre = [...noms.filter(o => o.i === d.stops.length - 1), ...noms.filter(o => o.i < 0), ...noms.filter(o => o.i >= 0 && o.i < d.stops.length - 1)];
+
+  // Compose la page pour un corps et un interligne donnés : places des étapes, puis texte dans ce qui reste
+  const composer = (size, lh, draw) => {
+    const R0 = Math.floor((bas - top) / lh), bulle = size * 1.02;
+    const RG = Array.from({ length: R0 }, () => []);
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), x = [Math.min(a[0], b[0]) - V, Math.max(a[0], b[0]) + V];
+      for (let j = Math.max(0, Math.floor((y0 - V * .5 + 1 - top) / lh)); j < R0 && top + j * lh + 1 - V * .5 <= y1; j++) if (y0 <= top + (j + 1) * lh - 1 + V * .5) RG[j].push([...x]);
     }
-    // au-dessus ou en dessous du chemin, à la verticale du point
-    for (const strict of couche ? [true, false] : []) for (const dj of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
-      const j = j0 + dj; if (anc.has(j) || j < 0 || j >= R0) continue;
-      const lim = [M, ...RG[j].flat(), W - M];
-      for (let u = 0; u < lim.length; u += 2) {
-        const [a, b] = [lim[u], lim[u + 1]], x = clamp(p[0] - w / 2, a, b - w);
-        if (b - a < w || Math.abs(x + w / 2 - p[0]) > w / 2 + 30) continue;
-        // une ville trop près du bord laisserait un trou : elle se colle au bord
-        const x1 = x - a < 60 ? a : b - x - w < 60 && b - w - a >= 60 ? b - w : x;
-        if (strict && ambigu(i, p, x1, w, j)) continue;
-        anc.set(j, { i, x: x1, side: "m" }); return;
+    // de l'air autour des deux gros points, départ et arrivée
+    for (const p of [P[0], P.at(-1)]) for (let j = 0; j < R0; j++) if (top + j * lh < p[1] + 11 && top + (j + 1) * lh > p[1] - 11) RG[j].push([p[0] - 17, p[0] + 17]);
+    const unir = (iv, gap = 14) => { iv.sort((a, b) => a[0] - b[0]); const m = []; for (const v of iv) { const l = m.at(-1); if (l && v[0] <= l[1] + gap) l[1] = Math.max(l[1], v[1]); else m.push([...v]); } return m; };
+    const CH = RG.map(v => unir(v)), PR = CH.map(() => []), lab = [], rates = [];
+    const ecart = (p, x, w, j) => Math.hypot(Math.max(x - p[0], 0, p[0] - x - w), Math.max(top + j * lh - p[1], 0, p[1] - top - (j + 1) * lh));
+    for (const o of ordre) {
+      const w = bulle + size * .28 + (o.w + o.wg) * size, j0 = Math.floor((o.p[1] - top) / lh); let b = null;
+      for (let dj = -7; dj <= 7; dj++) {
+        const j = j0 + dj; if (j < 0 || j >= R0) continue;
+        const pris = [...CH[j], ...PR[j]], xs = [o.p[0] - w / 2, o.p[0] - w * .15, o.p[0] - w * .85];
+        for (const v of CH[j]) xs.push(v[1] + 1, v[0] - w - 1);
+        for (const x of xs) {
+          if (x < M || x + w > W - M || pris.some(v => x < v[1] && x + w > v[0])) continue;
+          const e = ecart(o.p, x, w, j); let q = e + Math.abs(dj) * 3;
+          // une ville ne doit pas se retrouver plus près du point d'une autre étape que du sien
+          for (const z of noms) if (z !== o && ecart(z.p, x, w, j) < e + 8) q += 90;
+          if (!b || q < b.q) b = { q, j, x, w, o, g: x < o.p[0] };
+        }
       }
+      if (!b || b.q > 420) { rates.push(o); continue; }
+      PR[b.j].push([b.x - size * .3, b.x + b.w + size * .3]); lab.push(b);
     }
-    d.issues.push(`« ${lieu(i).name} » n'a pas trouvé de place au bord du chemin : ce nom reste en noir dans le texte.`);
-  });
-  const LN = flux.length, at = q => flux[((q % LN) + LN) % LN];
-  const runs = (t, cs, a, y, e) => {   // écrit une portion de ligne, couleur par couleur
-    for (let q = 0; q < t.length;) { let r = q; while (r < t.length && cs[r] === cs[q]) r++; c.fillStyle = cs[q]; put(c, t.slice(q, r), a + (q ? c.measureText(t.slice(0, q)).width + e * q : 0), y, e); q = r; }
+    let k = 0; const segs = [];
+    for (let j = 0; j < R0; j++) {
+      let x = M; const ob = unir([...CH[j].map(v => [...v, 1]), ...PR[j]], 0);
+      for (const v of [...ob, [W - M, W]]) { if (v[0] - x > size * (x > M && v[1] < W ? 3.6 : 1.3)) segs.push([x, v[0], j]); x = Math.max(x, v[1]); }
+    }
+    let fin = -1;
+    for (const [a, b, j] of segs) {
+      let w = 0, e = k; while (e < N * 60) { const m = MOTS[e % N], z = w + (m.colle || e === k ? 0 : ESP) + m.w; if (z * size * .95 > b - a) break; w = z; e++; }
+      if (draw && e > k && k < draw.stop) {
+        const z = Math.min(e, draw.stop), L = []; for (let q = k; q < z; q++) L.push(MOTS[q % N]);
+        draw.seg(L, a, b, top + (j + 1) * lh - lh * .5 + size * .35, size, z === draw.stop);
+      }
+      k = e; fin = j;
+    }
+    return { k, lab, rates, R0, lh, size, fin };
   };
-  // Les mots ne sont jamais coupés (sauf après un trait d'union) : la ligne est étirée pour remplir la place,
-  // et ce qui reste de vide va du côté opposé au chemin.
-  const fin = q => /[ -]/.test(at(q - 1)[0]) || at(q)[0] === " ";
-  const bloc = (s, e, a, b, y, paint, versDroite) => {
-    while (e > s && at(e - 1)[0] === " ") e--;
-    let t = "", cs = []; for (let q = s; q < e; q++) { t += at(q)[0]; cs.push(paint?.(q) || at(q)[1]); }
-    if (!t) return;
-    const w = c.measureText(t).width, g = t.length - 1, sx = clamp((b - a) / w, .94, 1.12), ls = g ? clamp(((b - a) / sx - w) / g, -.4, 3.2) : 0;
-    c.save(); c.translate(versDroite ? b - (w + ls * g) * sx : a, 0); c.scale(sx, 1); runs(t, cs, 0, y, ls); c.restore();
-  };
-  const poser = (a, b, k, y, paint, versDroite) => {   // remplit [a, b] à partir du caractère k ; renvoie le suivant
-    while (at(k)[0] === " ") k++;
-    let t = "", e = k; for (let q = k; q < k + LN; q++) { t += at(q)[0]; if (fin(q + 1)) { if (c.measureText(t.trimEnd()).width * .95 > b - a) break; e = q + 1; } }
-    bloc(k, e, a, b, y, paint, versDroite);
-    return e;
-  };
-  const finir = (a, b, e, y, paint) => {   // remplit [a, b] à reculons, pour finir pile au caractère e
-    while (at(e - 1)[0] === " ") e--;
-    let t = "", s = e; for (let q = e - 1; q > e - LN; q--) { t = at(q)[0] + t; if (at(q - 1)[0] === " " || at(q - 1)[0] === "-") { if (c.measureText(t).width * .95 > b - a) break; s = q; } }
-    bloc(s, e, a, b, y, paint, true);
-  };
-  let k = 0;
-  if (LN > 20) for (let j = 0; j < R0; j++) {
-    const y = top + (j + 1) * lh - 3, segs = []; let x = M;
-    for (const v of RG[j]) { if (v[0] - x > 14) segs.push([x, v[0]]); x = v[1]; }
-    if (W - M - x > 14) segs.push([x, W - M]);
-    const A = anc.get(j), L = A && lieu(A.i), K = L?.k, N = L?.nom.length, paint = q => A && q >= K && q < K + N ? L.col : null;
-    for (const [a, b] of segs) {
-      if (A?.side === "m" && A.x >= a - 1 && A.x < b) { if (A.x - a > 14) finir(a, A.x - 5, K, y, paint); k = poser(A.x, b, K, y, paint); }
-      else if (A?.side === "d" && Math.abs(b - A.g) < 1) { finir(a, b, K, y, paint); k = K; }
-      else if (A?.side === "g" && Math.abs(b - A.x) < 1) { finir(a, b, K + N, y, paint); k = K + N; }
-      else if (A?.side === "d" && Math.abs(a - A.x) < 1) k = poser(a, b, K, y, paint);
-      else k = poser(a, b, k, y, null, b < W - M - 1);
+
+  // ---- corps du texte : le récit remplit la feuille une fois ; s'il est court, il est répété un nombre entier de fois
+  if (N) {
+    const MIN = d.small ? 10 : 11, place = z => composer(z, z * 1.06).k, r = Math.max(1, Math.min(50, Math.ceil(place(CORPS * 1.6) / N))), but = r * N;
+    let a = MIN, b = CORPS * 1.75; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (place(m) >= but) a = m; else b = m; }
+    // l'interligne finit de caler la dernière ligne en bas
+    let m = null; for (let q = 0; q < 6; q++) for (let l = 1.02; l < 1.17; l += .02) { const s = Math.max(MIN, a - q * .3), e = composer(s, s * l), co = e.k < but ? 1e6 + but - e.k : e.k - but + q * 2 + e.rates.length * 60; if (!m || co < m.co) m = { co, s, l: s * l }; }
+    if (m.co >= 1e6) d.issues.push("Le récit est trop long pour ce format : la fin n'apparaît pas. Raccourcissez-le, réduisez la taille des textes ou choisissez un format plus grand.");
+    const seg = (L, s, e, y, z, fin) => {
+      c.font = `700 ${z}px ${F}`; const nat = L.reduce((x, m, i) => x + m.w + (m.colle || !i ? 0 : ESP), 0) * z, esp = L.filter((m, i) => i && !m.colle).length, car = L.reduce((x, m) => x + m.t.length, 0);
+      // la ligne est étirée pour toucher le chemin des deux côtés : un peu les lettres, puis les espaces
+      const sx = fin ? 1 : clamp((e - s) / nat, .94, 1.1), ls = fin || car < 2 ? 0 : clamp(((e - s) / sx - nat) / (car - 1), 0, z * .07), sp = fin || !esp ? 0 : clamp(((e - s) / sx - nat - ls * (car - 1)) / esp, 0, z * .5);
+      const large = (nat + ls * (car - 1) + sp * esp) * sx, x0 = !fin && e < W - M - 1 && s <= M + 1 ? e - large : s;   // le vide éventuel va du côté opposé au chemin
+      c.save(); c.translate(x0, 0); c.scale(sx, 1); let x = 0;
+      L.forEach((m, i) => { if (i && !m.colle) x += ESP * z + sp; c.fillStyle = m.col; put(c, m.t, x, y, ls); x += m.w * z + ls * m.t.length; }); c.restore();
+    };
+    const R = composer(m.s, m.l, { seg, stop: but }), { size, lh } = R;
+    for (const o of R.rates) d.issues.push(`« ${o.nom} » n'a pas trouvé de place au bord du chemin : décochez « Carte » pour une étape voisine ou changez la taille des textes.`);
+    // repères sur le chemin, dans la couleur de l'étape
+    const point = (p, r, v) => { c.fillStyle = v; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); };
+    if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => point(f(d.at(s.km)), 2.4, INK));
+    for (const o of noms) point(o.p, o.i < 0 || o.i === d.stops.length - 1 ? 10 : 5.5, col(o.i));
+    if (!d.loop && !noms.some(o => o.i < 0)) point(P[0], 10, ACC);
+    for (const { j, x, o, w, g } of R.lab) {
+      const y = top + (j + .5) * lh, v = col(o.i), r = size * .51; let X = x;
+      point([X + r, y], r, v); c.textBaseline = "alphabetic";
+      if (o.no) txt(c, o.no, X + r, y + size * (o.no.length > 2 ? .19 : .25), `700 ${size * (o.no.length > 2 ? .52 : .7)}px ${F}`, contraste(v, "#FFFFFF") >= 2.6 ? "#fff" : "#14150F", "center");
+      else point([X + r, y], r * .38, "#F7F8F4");
+      X += 2 * r + size * .28; txt(c, o.nom, X, y + size * .35, `700 ${size}px ${F}`, v);
+      if (o.gps) txt(c, o.gps, X + (o.w + .35) * size, y + size * .3, `600 ${size * .72}px ${F}`, v);
     }
   }
-  [P[0], P.at(-1)].slice(d.loop ? 1 : 0).forEach(p => { c.fillStyle = RED; c.beginPath(); c.arc(p[0], p[1], 11, 0, 7); c.fill(); });
-  // numéro de chaque étape nommée, dans le blanc du chemin, à côté de sa ville : l'ordre se lit quel que soit le tracé
-  const pris = d.loop ? [] : [P[0]]; c.textBaseline = "middle";
-  [...d.shown].reverse().forEach((s, q) => {
-    const p = q ? f(d.at(s.km)) : P.at(-1); if (pris.some(b => Math.hypot(b[0] - p[0], b[1] - p[1]) < 17)) return;
-    pris.push(p); txt(c, `${s.n}`, p[0], p[1] + 1, `700 ${q ? 23 : 17}px ${F}`, q ? col(s.n - 1) : "#fff", "center");
-  });
-  c.textBaseline = "alphabetic";
-  if (rot) nord(c, W - M - 22, H - 92, rot, INK, F);
-  fitTxt(c, d.title, M, H - 84, 700, 44, F, RED, "left", W - 2 * M - (rot ? 80 : 0));
-  const who = d.join(d.names, d.dates);
-  fitTxt(c, [who && who + ".", d.dist + ".", T.white].filter(Boolean).join(" "), M, H - 50, 500, 23, F, d.mono ? "#333333" : INK, "left", W - 2 * M);
-  return { turn, sign: [M, H - 17, INK, "left"], credit: [W - M, H - 17, INK, "right"] };
+  if (rot) nord(c, W - M - 22, yT - 20, rot, INK, F);
+  return { turn };
+}
+
+// Crédits en tout petit, à la verticale, le long du bord droit (Julie, 22/12). Les affiches vont jusqu'au bord :
+// chaque mot est clair ou foncé selon ce qu'il y a dessous.
+function credits(c, text, W, H, k) {
+  const F = '"IBM Plex Sans Condensed"', y0 = H - 40, room = H - 80, z = fitSize(c, text, 7, 4, z => `400 ${z}px ${F}`, room);
+  const X = Math.max(0, Math.floor((W - 20) * k)), w = Math.max(1, Math.floor(9 * k)), hh = c.canvas.height, px = c.getImageData(X, 0, w, hh).data, sum = new Float64Array(hh + 1);
+  for (let y = 0; y < hh; y++) { let a = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; a += .3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2]; } sum[y + 1] = sum[y] + a / w; }
+  c.save(); c.translate(W - 12.5, y0); c.rotate(-Math.PI / 2); c.font = `400 ${z}px ${F}`; c.globalAlpha = .85;
+  let x = 0; const sp = c.measureText(" ").width;
+  for (const m of text.split(" ")) {
+    const l = c.measureText(m).width, a = clamp(Math.floor((y0 - x - l - 8) * k), 0, hh - 1), b = clamp(Math.ceil((y0 - x + 8) * k), a + 1, hh);
+    c.fillStyle = (sum[b] - sum[a]) / (b - a) > 125 ? "#1A1C19" : "#FFFFFF"; c.fillText(m, x, 0); x += l + sp;
+  }
+  c.restore();
 }
 
 // ================================================================== entrée
@@ -808,12 +897,13 @@ const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal };
 
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
 export async function renderStyle(canvas, model, page, { onProgress } = {}) {
-  const key = styleOf(model.style), choice = model.mono && STYLES[key].colors && !STYLES[key].free ? (STYLES[key].colors[model.styleColor]?.light ? "monoclair" : "mono") : styleColor(key, model.styleColor);
+  const key = styleOf(model.style), choice = model.mono && STYLES[key].mono ? (STYLES[key].colors[model.styleColor]?.light || key === "crete" && /^#/.test(model.styleColor) && contraste(model.styleColor, "#1C211E") > contraste(model.styleColor, "#FFFFFF") ? "monoclair" : "mono") : styleColor(key, model.styleColor);
   // petite feuille (carte postale) : maquette plus étroite, donc textes proportionnellement plus gros
+  // taille des textes : même principe, réglé par la personne (state.textSize)
   // S : petit côté de la feuille, en px de maquette ; en paysage, c'est la hauteur
-  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = wMm < 130 ? 860 : 1123, k = Math.min(page.wPx, page.hPx) / S, W = page.wPx / k, H = page.hPx / k;
-  page.poster = { x: 0, y: 0, k };
-  await loadStyleFonts([model.title, model.participants, model.datesText, model.start.name, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–");
+  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, W = page.wPx / k, H = page.hPx / k;
+  page.base ??= page.poster; page.poster = { x: 0, y: 0, k };
+  await loadStyleFonts(([model.title, model.participants, model.datesText, model.start.name, model.story, model.quote?.text, model.quote?.author, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–«»“”°′″·→").toUpperCase() + [model.story, model.quote?.text, model.title].join(""));
   canvas.width = page.wPx; canvas.height = page.hPx;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
@@ -822,9 +912,9 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   // signature et sources (mention obligatoire pour OpenStreetMap et le relief)
-  c.globalAlpha = .9; txt(c, "MY TRACK Editions", r.sign[0], r.sign[1], '600 10px "Archivo"', r.sign[2], r.sign[3]);
-  const credit = model.credit.custom || [`${d.T.track} : ${model.credit.track}`, ...d.credit].join(". ");
-  c.globalAlpha = .75; fitTxt(c, credit, r.credit[0], r.credit[1], 400, 8, '"IBM Plex Sans Condensed"', r.credit[2], r.credit[3], W * (r.sign[3] === "center" && r.sign[1] === r.credit[1] ? .4 : .74), 5);
+  if (r.sign) { c.globalAlpha = .9; txt(c, "MY TRACK Editions", r.sign[0], r.sign[1], '600 10px "Archivo"', r.sign[2], r.sign[3]); }
+  c.globalAlpha = 1;
+  credits(c, model.credit.custom || [`${d.T.track} : ${model.credit.track}`, ...(Array.isArray(d.credit) ? d.credit : [])].join(". "), W, H, k);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
   return { missingTiles: d.missing, totalTiles: d.tiles, photo: r.photo || null, issues: d.issues, turn: !!r.turn, sides: r.sides };
 }
