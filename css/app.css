@@ -314,7 +314,7 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#gen-wait:not([hidden]),#preview-busy{animation:none}}
 /* jour 0 : la ville de départ en tête de la liste des étapes */
-.stage-row.start{cursor:default;background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}
+.stage-row.start{background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}.stage-row.start[aria-expanded=true]{border-color:var(--blue)}
 .stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
 .stage-edit .e-other{margin:-4px 0 4px;font-size:14px}.stage-edit .e-other summary{cursor:pointer;color:var(--trail-text)}
 /* éditeur : Partager et Télécharger mis en avant, à droite (Julie, 21/12) ; sur téléphone, 1re ligne */

@@ -130,6 +130,11 @@ function prepare(model, page, opts) {
   d.stops = model.stops.map((s, i) => ({ ...s, n: i + 1, when: s.date, date: s.dayLabel || `${T.day} ${i + 1}`, kmTxt: `${num(s.dist, 1)} km` }));
   d.many = d.stops.some(s => s.onMap === false);   // beaucoup d'étapes : seules quelques-unes sont nommées
   d.shown = d.many ? d.stops.filter(s => s.onMap !== false) : d.stops;
+  // départ sur la carte : nom vide si la case « Carte » du jour 0 est décochée
+  d.zero = { name: model.start.onMap === false ? "" : model.start.name, km: 0, n: 0, side: model.start.side, dy: model.start.dy };
+  // les étiquettes réglées à la main se placent d'abord : les autres s'écartent d'elles
+  d.byHand = t => t.side === "L" || t.side === "R" || !!t.dy;
+  d.handFirst = (a, get = t => t) => [...a.filter(t => d.byHand(get(t))), ...a.filter(t => !d.byHand(get(t)))];
   // légende d'une étape : date et km du jour, ou km depuis le départ quand on ne montre que quelques étapes
   d.info = s => d.many ? `km ${num(Math.round(s.km))}` : `${s.date}, ${s.kmTxt}`;
   d.join = (...t) => t.filter(Boolean).join(", ");
@@ -184,7 +189,7 @@ async function frontiere(c, d, duo) {
     for (let k = 0; k <= q; k++) { const y = Math.round(a[1] + (b[1] - a[1]) * k / q), x = a[0] + (b[0] - a[0]) * k / q; if (y >= 0 && y < HH) { mn[y] = Math.min(mn[y], x); mx[y] = Math.max(mx[y], x); } }
   }
   const pos = t => ({ ...t, p: f(R(d.at(t.km))) });
-  const items = [{ name: d.start.name, km: 0, n: 0 }, ...d.shown].slice(d.loop ? 1 : 0).map(pos);
+  const items = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(pos);
   const apT = P.reduce((a, b) => b[1] < a[1] ? b : a), apB = P.reduce((a, b) => b[1] > a[1] ? b : a);
   // cherche une place pour un nom à partir de y0 ; S = corps du texte
   const lay = (name, side, y0, S) => {
@@ -211,12 +216,12 @@ async function frontiere(c, d, duo) {
   if (rot) used[fs === "L" ? "R" : "L"].push([H - 135, H - 40]);   // flèche du nord
   const free = (sd, r) => !used[sd].some(u => r.y0 < u[1] + 14 && r.y0 + r.h > u[0] - 14), out = [], fail = [];
   if (d.loop) {
-    // chaque étape du côté où elle se trouve, dans l'ordre vertical, puis on écarte ce qui se touche
-    for (const sd of ["L", "R"]) {
-      const g = items.filter(t => { const y = clamp(Math.round(t.p[1]), 0, HH - 1); return (Math.abs(t.p[0] - mn[y]) <= Math.abs(t.p[0] - mx[y])) === (sd === "L"); }).sort((a, b) => a.p[1] - b.p[1]);
+    // chaque étape du côté où elle se trouve (ou du côté choisi), dans l'ordre vertical, puis on écarte ce qui se touche
+    const place = hand => { for (const sd of ["L", "R"]) {
+      const g = items.filter(t => { if (hand && (t.side === "L" || t.side === "R")) return t.side === sd; const y = clamp(Math.round(t.p[1]), 0, HH - 1); return (Math.abs(t.p[0] - mn[y]) <= Math.abs(t.p[0] - mx[y])) === (sd === "L"); }).sort((a, b) => a.p[1] + dyOf(a) - b.p[1] - dyOf(b));
       let best = null;
       for (const S of [66, 58, 50, 44, 38, 32, 26]) {
-        let ys = g.map(t => t.p[1] - S * .8), ok = null;
+        let ys = g.map(t => t.p[1] - S * .8 + dyOf(t)), ok = null;
         for (let it = 0; it < 60; it++) {
           const rs = g.map((t, i) => { for (let q = 0; q <= 260; q += 6) for (const s of [1, -1]) { const r = lay(t.name, sd, ys[i] + q * s, S); if (r && (sd !== fs || r.y0 + r.h < H - 142)) return r; } return null; });
           if (rs.some(r => !r)) break;
@@ -228,20 +233,36 @@ async function frontiere(c, d, duo) {
       }
       if (!best) { fail.push(...g); continue; }
       g.forEach((t, i) => out.push([t, best[i]]));
+    } };
+    let dyOf = t => t.dy || 0;
+    place(true);
+    if (fail.length && items.some(d.byHand)) {   // réglages impossibles à tenir : placement automatique, et on le dit
+      out.length = fail.length = 0; dyOf = () => 0; place(false);
+      d.issues.push("Les côtés ou décalages choisis ne laissent pas assez de place aux noms : placement automatique.");
     }
   } else {
     let last = "R";
-    for (const t of items) {
-      if (!t.name) continue;
+    const seek = (t, sides, dys) => {
       let b = null;
       for (const S of [66, 56, 46, 38, 30]) {
         if (S < 38 && b) break;
-        for (const sd of ["L", "R"]) for (let dy = -190; dy <= 190; dy += 4) {
+        for (const sd of sides) for (const dy of dys) {
           const r = lay(t.name, sd, t.p[1] - S * .8 + dy, S);
           if (!r || !free(sd, r)) continue;
           const co = Math.abs(dy) + (sd === last ? 30 : 0) + r.li.length * 12 + Math.abs(r.e - t.p[0]) * .45 + (66 - S) * 3;
           if (!b || co < b.co) b = { ...r, co };
         }
+      }
+      return b;
+    };
+    const auto = Array.from({ length: 96 }, (_, i) => -190 + i * 4);
+    for (const t of d.handFirst(items)) {
+      if (!t.name) continue;
+      const side = t.side === "L" || t.side === "R" ? [t.side] : ["L", "R"];
+      let b = seek(t, side, t.dy ? [t.dy] : auto);
+      if (!b && d.byHand(t)) {
+        b = seek(t, ["L", "R"], auto);
+        if (b) d.issues.push(`« ${t.name} » ne tient pas à la place choisie : placement automatique. Essayez l'autre côté ou un autre décalage.`);
       }
       if (!b) { fail.push(t); continue; }
       last = b.side; used[b.side].push([b.y0, b.y0 + b.h]); out.push([t, b]);
@@ -534,12 +555,19 @@ async function minimal(c, d, choice) {
   const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
   // étapes et noms, sans chevaucher le chemin ni les autres noms
   if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
-  const it = [{ name: d.start.name, km: 0 }, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S = it.length > 13 ? 17 : 20, pris = it.map(({ p }) => [p[0] - 11, p[1] - 11, 22, 22]);
+  const it = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S = it.length > 13 ? 17 : 20, pris = it.map(({ p }) => [p[0] - 11, p[1] - 11, 22, 22]);
   const seuil = P.filter((_, i) => i % 3 === 0);
   const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > BAS - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of seuil) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
-  it.forEach(({ s, p }) => {
+  d.handFirst(it, o => o.s).forEach(({ s, p }) => {
     c.font = `600 ${S}px ${F}`; const w = c.measureText(s.name).width, h = S; let b = null;
-    if (s.name) for (let R = 22; R <= 170 && !b; R += 6) for (const sd of [1, -1]) for (const dy of [0, -.35, .35, -.7, .7, -1, 1]) { const cx = p[0] + sd * R * Math.sqrt(1 - dy * dy * .98), y = p[1] + dy * R - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = Math.abs(dy) * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R }; }
+    // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
+    const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
+    const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
+    if (s.name) for (let R = 22; R <= 170 && !b; R += 6) for (const [sd, dx, dy, v] of lieux(R)) { const cx = p[0] + dx, y = p[1] + dy - h / 2, x = sd > 0 ? cx : cx - w, l = libre(x, y, w, h); if (l < 0) continue; const q = v * 10 - Math.min(l, 20) * .2; if (!b || q < b.q) b = { x, y, q, sd, R: Math.max(R, Math.abs(s.dy || 0)) }; }
+    if (!b && s.name && d.byHand(s)) {   // aucune place libre : le choix de la personne l'emporte, et on le signale
+      const sd = cotes[0], x = clamp(sd > 0 ? p[0] + 22 : p[0] - 22 - w, 30, W - 30 - w), y = clamp(p[1] + (s.dy || 0) - h / 2, 40, BAS - 10 - h);
+      b = { x, y, sd, R: Math.abs(s.dy || 0) }; d.issues.push(`Le nom « ${s.name} » touche le chemin, un autre nom ou le bord : essayez l'autre côté ou un autre décalage dans Étapes.`);
+    }
     c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
     if (!b) { if (s.name) d.issues.push(`Pas de place libre pour « ${s.name} » : décochez « Carte » pour une étape voisine, ou raccourcissez le nom.`); return; }
     pris.push([b.x, b.y, w, h]);
