@@ -212,7 +212,7 @@ export function buildModel(state) {
   const lastDate = stops.at(-1)?.date || start;
   return {
     warnings, lang: state.lang || "fr",
-    track, profile: prof, totalKm: trackKm, stops,
+    track, profile: prof, totalKm: trackKm, stops, offsetKm,
     start: { name: startName, label: startLabel, coords, ...mark },
     regions: (state.regions || []).map(r => r.names?.[state.lang || "fr"] ? { ...r, t: r.names[state.lang || "fr"] } : r),
     quote: state.quote || {},

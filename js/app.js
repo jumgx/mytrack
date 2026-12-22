@@ -5,7 +5,7 @@ import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
 import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
-import { nearest, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
+import { nearest, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import * as history from "./history.js";
@@ -745,11 +745,12 @@ function bindLabel(d, s) {
 }
 // ------------------------------------------------ jour 0 : lieu, date et étiquette du départ
 let fullKm = { of: null, pts: [] };   // tracé avec ses km cumulés, calculé une fois
-function kmOnRoute(p) {
+function kmTrack() {
   const raw = state.route.points;
   if (fullKm.of !== raw) fullKm = { of: raw, pts: withKm(raw) };
-  return fullKm.pts[nearest(fullKm.pts, p.lat, p.lon).i][3];
+  return fullKm.pts;
 }
+function kmOnRoute(p) { const pts = kmTrack(); return pts[nearest(pts, p.lat, p.lon).i][3]; }
 const startKm = () => state.start.lat != null ? kmOnRoute(state.start) : 0;
 function firstStageKm() {
   const s = state.stages.find(s => s.lat != null || s.kmTarget != null);
@@ -766,31 +767,114 @@ function moveStart(p) {
   changed();
   return "";
 }
+// Portion du tracé où l'étape i peut se trouver : de l'étape précédente à la suivante, et sa position actuelle
+function stageRange(i) {
+  const stops = lastModel?.stops || [], off = lastModel?.offsetKm || 0, j = stopIndexOf(i);
+  const s = state.stages[i], placed = s.lat != null || s.kmTarget != null, prev = placed ? j - 1 : j;
+  const lo = Math.max(0, (prev >= 0 ? stops[prev]?.km ?? 0 : 0) + off), next = stops[j + 1];
+  return [lo, next ? next.km + off : kmTrack().at(-1)[3], placed && stops[j] ? stops[j].km + off : lo];
+}
+// ------------------------------------------------ un lieu hors de la liste des villages
+// Propose les lieux nommés du tracé (hébergements, stations, cols…) pendant la saisie ; à défaut, cherche le nom
+// ailleurs (Nominatim, seulement sur demande : ses règles interdisent la saisie semi-automatique) et fait confirmer.
+function otherField() {
+  return `<div class="e-other"><label class="field">Pas dans la liste ? Tapez un autre lieu<input class="e-name" data-k="name" placeholder="Station, refuge, col, hameau…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg-stage"></label><ul class="sugg" id="sugg-stage" role="listbox" aria-label="Lieux proposés" hidden></ul></div>`;
+}
+let spots = { key: "", job: null };
+function loadSpots([lo, hi]) {
+  const pts = kmTrack(), key = [state.route.id, pts.length, lo.toFixed(1), hi.toFixed(1)].join();
+  if (spots.key !== key) {
+    const mine = spots = { key, job: spotsBetween(pts, lo, hi) };
+    mine.job.catch(() => { if (spots === mine) spots = { key: "", job: null }; });
+  }
+  return spots.job;
+}
+const SMALL_WORDS = /^(de|du|des|d|la|le|les|l|et|en|sur|sous|au|aux|a)$/;
+function matchSpots(list, typed, here) {
+  const words = norm(typed).split(" "), key = words.filter(w => !SMALL_WORDS.test(w)), want = key.length ? key : words;
+  const score = p => (norm(p.name) === norm(typed) ? 0 : norm(p.name).startsWith(norm(typed)) ? 1 : 2);
+  return list.filter(p => { const own = norm(p.name).split(" "); return want.every(w => own.some(o => o.startsWith(w))); })
+    .sort((a, b) => score(a) - score(b) || Math.abs(a.km - here) - Math.abs(b.km - here) || a.rank - b.rank).slice(0, 6);
+}
+function bindOther(d, { say, range, pick, rename, dist = (km, lo) => `étape de ${fmtKm(Math.max(0, km - lo))} km` }) {
+  const input = d.querySelector(".e-name"), list = d.querySelector(".sugg"), owner = state;
+  let opts = [], sel = 0, asked = 0;
+  const live = () => owner === state && input.isConnected;
+  const close = () => { asked++; list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  const mark = () => [...list.children].forEach((li, k) => {
+    li.setAttribute("aria-selected", k === sel);
+    if (k === sel) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+  });
+  const show = o => {
+    opts = o; sel = o[0]?.keep ? -1 : 0;   // un nom non vérifié n'est jamais retenu par un simple Entrée
+    list.innerHTML = o.map((x, k) => `<li role="option" id="sugg-stage-${k}"${x.p ? "" : ' class="act"'}><b>${esc(x.title)}</b><span>${esc(x.sub)}</span></li>`).join("");
+    [...list.children].forEach((li, k) => li.addEventListener("mousedown", e => { e.preventDefault(); opts[k].run(); }));
+    list.hidden = !o.length; input.setAttribute("aria-expanded", String(!!o.length)); if (o.length) { mark(); list.scrollIntoView({ block: "nearest" }); }
+  };
+  const take = p => {
+    const no = pick(p);
+    close();
+    if (no) return say(no);
+    input.value = "";
+    say(p.d > 2 ? `${p.name} : lieu trouvé, à ${fmtKm(p.d)} km du tracé. Vérifiez que c'est le bon.` : `${p.name} : lieu trouvé sur le chemin.`);
+  };
+  const extras = typed => [
+    { title: `Chercher « ${typed} » plus largement`, sub: "Dans OpenStreetMap, au-delà des abords du chemin", run: () => search(typed) },
+    ...(rename ? [{ keep: true, title: `Garder le nom « ${typed} »`, sub: "Non vérifié : seul le nom change, l'étape reste au même endroit", run: () => { rename(typed); input.value = ""; close(); say(`« ${typed} » : nom non vérifié, l'emplacement n'a pas changé.`); } }] : []),
+  ];
+  async function search(typed) {
+    close(); const me = ++asked;
+    say("Recherche du lieu…");
+    try {
+      const p = await checkPlace(typed);
+      if (!live() || me !== asked) return;
+      const keep = extras(typed).slice(1);
+      if (!p) { say(`« ${typed} » est introuvable. Vérifiez l'orthographe${keep.length ? ", ou gardez ce nom sans vérification" : ""}.`); return show(keep); }
+      say("Est-ce bien ce lieu ?");
+      show([{ p, title: p.name, sub: [p.display?.replace(p.name + ", ", ""), `à ${fmtKm(p.d)} km du tracé`].filter(Boolean).join(" · "), run: () => take(p) }, ...keep]);
+    } catch (e) { if (live()) say(e.message); }
+  }
+  async function suggest() {
+    const typed = input.value.trim(), me = ++asked;
+    if (typed.length < 2) return close();
+    let found = [], late = "";
+    try {
+      const r = range(), job = loadSpots(r);
+      const wait = setTimeout(() => { if (live() && me === asked) say("Recherche des lieux le long du chemin…"); }, 400);
+      try { found = matchSpots(await job, typed, r[2]).map(p => ({ p, at: dist(p.km, r[0]) })); } finally { clearTimeout(wait); }
+    } catch { late = "Lieux du chemin indisponibles pour le moment."; }
+    if (!live() || me !== asked) return;
+    say(late);
+    show([...found.map(({ p, at }) => ({ p, title: p.name, sub: `${p.kind} · ${at}${p.off > 0.3 ? ` · à ${fmtKm(p.off)} km du tracé` : ""}`, run: () => take({ ...p, d: p.off }) })), ...extras(typed)]);
+  }
+  input.addEventListener("focus", () => { try { loadSpots(range()).catch(() => {}); } catch { /* pas de tracé */ } if (input.value) suggest(); });
+  input.addEventListener("input", suggest);
+  input.addEventListener("keydown", e => {
+    if (list.hidden) { if (e.key === "Enter") { e.preventDefault(); suggest(); } return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = sel < 0 ? 0 : (sel + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; mark(); }
+    else if (e.key === "Enter") { e.preventDefault(); opts[sel]?.run(); }
+    else if (e.key === "Escape") { e.stopPropagation(); close(); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (live() && document.activeElement !== input) { close(); if (input.value.trim()) say(`« ${input.value.trim()} » n'est pas encore enregistré : choisissez une proposition.`); } }, 150));
+}
 function startEditor() {
   const d = document.createElement("div"); d.className = "stage-edit";
   d.innerHTML = `
     <label class="field">Lieu de départ<select class="e-near" data-k="near"><option>Chargement des villages…</option></select></label>
-    <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
+    ${otherField()}
     <label class="field">Date de départ<input type="date" class="e-date"></label>
     ${labelField()}
     <p class="status e-status"></p>`;
   const q = c => d.querySelector(c), say = t => { stageMsg = { i: DAY0, t }; const el = $("stage-list").querySelector(".e-status"); if (el && openStage === DAY0) el.textContent = t; };
   if (stageMsg.i === DAY0) q(".e-status").textContent = stageMsg.t;
-  q(".e-name").value = state.start.name || "";
   q(".e-date").value = state.startDate || "";
   bindLabel(d, state.start);
-  q(".e-name").addEventListener("change", async e => {
-    const typed = e.target.value.trim(), previous = state.start.name || "", owner = state;
-    if (!typed) { e.target.value = previous; return; }
-    say("Vérification du lieu…");
-    try {
-      const p = await checkPlace(typed);
-      if (owner !== state) return;
-      const no = p ? moveStart(p) : `« ${typed} » est introuvable. Vérifiez l'orthographe.`;
-      if (no) { e.target.value = previous; say(no); return; }
-      e.target.value = p.name;
-      say(p.d > 3 ? `${p.name} est à ${fmtKm(p.d)} km du tracé.` : `${p.name} : trouvé sur le chemin.`);
-    } catch (err) { e.target.value = previous; say(err.message); }
+  bindOther(d, {
+    say,
+    range: () => { const here = startKm(); return [Math.max(0, here - 30), Math.min(firstStageKm(), kmTrack().at(-1)[3]), here]; },
+    pick: p => moveStart(p),
+    dist: km => { const d = km - startKm(); return Math.abs(d) < 0.3 ? "au départ actuel" : `${fmtKm(Math.abs(d))} km ${d < 0 ? "plus tôt" : "plus loin"}`; },
+    rename: name => { state.start.name = state.input.from = name; $("start-name").value = name; changed(); },
   });
   // toute la randonnée se décale avec le départ : les dates des étapes repassent en calcul automatique
   q(".e-date").addEventListener("change", e => {
@@ -835,7 +919,7 @@ function stageEditor(s, i, st) {
   const d = document.createElement("div"); d.className = "stage-edit";
   d.innerHTML = `
     <label class="field">Village d'arrivée<select class="e-near" data-k="near"><option>Chargement des villages…</option></select></label>
-    <details class="e-other"><summary>Un lieu qui n'est pas dans la liste ?</summary><label class="field">Nom du lieu<input class="e-name"></label></details>
+    ${otherField()}
     <label class="check"><input type="checkbox" class="e-rest" data-k="rest"> Jour de repos après cette étape</label>
     <div class="three-f">
       <label class="field">Km du jour<input class="e-km" data-k="km" inputmode="decimal" title="Calculé automatiquement ; tapez une valeur pour la remplacer"></label>
@@ -845,25 +929,24 @@ function stageEditor(s, i, st) {
     <button type="button" class="link-danger e-del">Supprimer cette étape</button>
     <p class="status e-status"></p>`;
   const q = c => d.querySelector(c);
-  const say = t => { stageMsg = { i, t }; q(".e-status").textContent = t; };
+  const say = t => { stageMsg = { i, t }; const el = $("stage-list").querySelector(".e-status"); if (el && openStage === i) el.textContent = t; };
   if (stageMsg.i === i) q(".e-status").textContent = stageMsg.t;
-  q(".e-name").value = s.name;
   q(".e-km").value = s.km ?? ""; q(".e-km").placeholder = st ? fmtKm(st.computed) : "";
   q(".e-date").value = s.date || (st?.date ? isoDate(st.date) : "");
   q(".e-rest").checked = !!s.restAfter;
   bindLabel(d, s);
-  q(".e-name").addEventListener("change", async e => {
-    const typed = e.target.value.trim(), previous = s.name, status = q(".e-status");
-    if (!typed) { e.target.value = previous; return; }
-    say("Vérification du lieu…");
-    try {
-      const p = await checkPlace(typed);
-      if (!p) { e.target.value = previous; say(`« ${typed} » est introuvable. Vérifiez l'orthographe.`); return; }
-      Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, kmTarget: null, km: "" });
-      e.target.value = p.name;
-      say(p.d > 3 ? `${p.name} est à ${fmtKm(p.d)} km du tracé.` : `${p.name} : trouvé sur le chemin.`);
+  bindOther(d, {
+    say,
+    range: () => stageRange(i),
+    pick: p => {
+      // hors de la portion entre les deux étapes voisines, l'ordre des étapes serait faux
+      const [lo, hi] = stageRange(i), seg = kmTrack().filter(x => x[3] >= lo && x[3] <= hi);
+      if (seg.length && nearest(seg, p.lat, p.lon).km > p.d + 1) return `${p.name} n'est pas entre l'étape précédente et la suivante : changez d'abord ces étapes.`;
+      Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, type: p.type || "", pop: p.pop || 0, wd: p.wd || 0, kmTarget: null, km: "" });
       changed();
-    } catch (err) { e.target.value = previous; say(err.message); }
+      return "";
+    },
+    rename: s.lat != null || s.kmTarget != null ? name => { s.name = name; changed(); } : null,
   });
   fillNearby(q(".e-near"), i, s);
   q(".e-near").addEventListener("change", e => {
@@ -929,7 +1012,7 @@ async function checkPlace(typed) {
   const known = (state.places || []).find(p => norm(p.name) === norm(typed));
   if (known) return { name: known.name, lat: known.lat, lon: known.lon, d: known.off };
   const p = await locateNearRoute(typed);
-  return p ? { name: p.name, lat: p.lat, lon: p.lon, d: p.d } : null;
+  return p ? { name: p.name, display: p.display, lat: p.lat, lon: p.lon, d: p.d } : null;
 }
 function stopIndexOf(i) { let j = -1; for (let k = 0; k <= i; k++) if (state.stages[k].lat != null || state.stages[k].kmTarget != null) j++; return j; }
 

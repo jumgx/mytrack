@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, regionsAt, searchRoutes } from "./sources.js";
+import { geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, spotsAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
@@ -216,6 +216,24 @@ export async function placesForTrack(points, a, b, onStatus = () => {}) {
 }
 
 // Découpage en `days` journées régulières, arrêtées sur un village (avec hébergement si possible)
+// Lieux nommés à moins de 2 km du tracé, entre deux km comptés sur `full` (tracé avec ses km cumulés)
+export async function spotsBetween(full, kmA, kmB) {
+  const seg = full.filter(p => p[3] >= kmA && p[3] <= kmB);
+  if (seg.length < 2) return [];
+  const sparse = []; let last = -Infinity;
+  for (const p of seg) if (p[3] - last >= 1.5) { sparse.push(p); last = p[3]; }
+  sparse.push(seg.at(-1));
+  const out = [];
+  for (const s of await spotsAlong(sparse)) {
+    const n = nearest(seg, s.lat, s.lon);
+    if (n.km > 2) continue;
+    // un même lieu est souvent dessiné deux fois (point et bâtiment) : on garde le premier
+    if (out.some(o => bare(o.name) === bare(s.name) && distKm([o.lat, o.lon], [s.lat, s.lon]) < 1)) continue;
+    out.push({ ...s, km: seg[n.i][3], off: n.km });
+  }
+  return out;
+}
+
 export function splitStages(places, totalKm, days, endPlace) {
   const stages = [];
   let prev = 0;
