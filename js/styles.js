@@ -19,19 +19,19 @@ const auFr = n => /^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux "
 const TXT = {
   fr: {
     locale: "fr-FR", day: "Jour", start: "Départ", by: "par", from: n => "départ " + deFr(n), climb: v => `${v} de montée`, top: v => `${v} au plus haut`,
-    foot: "Écrit à pied", lines: "Une ligne par jour : le vrai tracé de chaque étape, tourné pour tenir dans la ligne.", lineDay: "Le vrai tracé de la journée, tourné pour tenir dans la page.", end: "Arrivée", both: "Départ et arrivée", oneHorizon: "L’horizon du jour",
+    foot: "Écrit à pied", lines: "Une ligne par jour : le vrai tracé de chaque étape, tourné pour tenir dans la ligne.", linesDirect: "Une ligne par jour : la direction de chaque étape, à vol d’oiseau, tournée pour tenir dans la ligne.", lineDay: "Le vrai tracé de la journée, tourné pour tenir dans la page.", end: "Arrivée", both: "Départ et arrivée", oneHorizon: "L’horizon du jour",
     seen: (km, m) => `vu du km ${km}, à ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "Le relief réel, vu du point le plus ouvert de chaque étape.", realDay: "Le relief réel, vu du point le plus ouvert de la journée. Reliefs accentués.", realMany: "Le relief réel, vu du point le plus ouvert de chaque tronçon.",
     high2: "Plus l’étape est longue, plus la bande est haute. Reliefs accentués.", high2Many: "Plus le tronçon est long, plus la bande est haute. Reliefs accentués.", track: "Tracé", stageOf: "km",
   },
   en: {
     locale: "en-GB", day: "Day", start: "Start", by: "by", from: n => "from " + n, climb: v => `${v} climbed`, top: v => `${v} at the highest`,
-    foot: "Written on foot", lines: "One line per day: the real track of each stage, turned to fit the line.", lineDay: "The real track of the day, turned to fit the page.", end: "Finish", both: "Start and finish", oneHorizon: "Today’s horizon",
+    foot: "Written on foot", lines: "One line per day: the real track of each stage, turned to fit the line.", linesDirect: "One line per day: each stage in a straight line, turned to fit.", lineDay: "The real track of the day, turned to fit the page.", end: "Finish", both: "Start and finish", oneHorizon: "Today’s horizon",
     seen: (km, m) => `seen from km ${km}, at ${m} m`, horizons: (d, h) => `${d}, ${h} horizon${h > 1 ? "s" : ""}`, real: "The real skyline, seen from the most open point of each stage.", realDay: "The real skyline, seen from the most open point of the day. Relief exaggerated.", realMany: "The real skyline, seen from the most open point of each section.",
     high2: "The longer the stage, the taller the band. Relief exaggerated.", high2Many: "The longer the section, the taller the band. Relief exaggerated.", track: "Route",
   },
   es: {
     locale: "es-ES", day: "Día", start: "Salida", by: "por", from: n => "desde " + n, climb: v => `${v} de subida`, top: v => `${v} en lo más alto`,
-    foot: "Escrito a pie", lines: "Una línea por día: el trazado real de cada etapa, girado para caber en la línea.", lineDay: "El trazado real del día, girado para caber en la página.", end: "Llegada", both: "Salida y llegada", oneHorizon: "El horizonte del día",
+    foot: "Escrito a pie", lines: "Una línea por día: el trazado real de cada etapa, girado para caber en la línea.", linesDirect: "Una línea por día: cada etapa en línea recta, girada para caber.", lineDay: "El trazado real del día, girado para caber en la página.", end: "Llegada", both: "Salida y llegada", oneHorizon: "El horizonte del día",
     seen: (km, m) => `visto desde el km ${km}, a ${m} m`, horizons: (d, h) => `${d}, ${h} horizonte${h > 1 ? "s" : ""}`, real: "El relieve real, visto desde el punto más abierto de cada etapa.", realDay: "El relieve real, visto desde el punto más abierto del día. Relieve acentuado.", realMany: "El relieve real, visto desde el punto más abierto de cada tramo.",
     high2: "Cuanto más larga es la etapa, más alta es la franja. Relieve acentuado.", high2Many: "Cuanto más largo es el tramo, más alta es la franja. Relieve acentuado.", track: "Trazado",
   },
@@ -162,7 +162,7 @@ function prepare(model, page, opts) {
   [d.ref, ...d.rest] = d.title.split(/\s+:\s+/); d.rest = d.rest.join(" : ");
   d.names = (model.participants || "").trim();
   d.dates = (model.datesText || "").replace(/^(Du|Le|Del|El) /, t => t.toLowerCase());
-  d.dist = model.stats[0].v;
+  d.dist = [model.stats[0].v, model.crow].filter(Boolean).join(" ");
   d.stops = model.stops.map((s, i) => ({ ...s, n: i + 1, when: s.date, date: s.dayLabel || `${T.day} ${i + 1}`, kmTxt: `${num(s.dist, 1)} km` }));
   d.many = d.stops.some(s => s.onMap === false);   // beaucoup d'étapes : seules quelques-unes sont nommées
   d.shown = d.many ? d.stops.filter(s => s.onMap !== false) : d.stops;
@@ -469,7 +469,7 @@ async function cahier(c, d, choice) {
   const y = H - FOOT + 52, who = d.join(d.names ? `${T.by} ${d.names}` : "", d.dates);
   if (who) fitTxt(c, who + ".", x0, y, 700, 27, F, RED, "left", RW);
   fitTxt(c, d.join(d.title, d.dist), x0, y + 28, 400, 17, F, TX, "left", RW);
-  fitTxt(c, d.day ? T.lineDay : T.lines, x0, y + 51, 400, 17, F, TX, "left", RW);
+  fitTxt(c, d.direct ? d.day ? "" : T.linesDirect : d.day ? T.lineDay : T.lines, x0, y + 51, 400, 17, F, TX, "left", RW);
   return { sign: [x0, H - 17, TX, "left"] };
 }
 
@@ -680,14 +680,14 @@ async function crete(c, d, ton) {
     c.strokeStyle = TX; c.globalAlpha = .45; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y + 4); c.lineTo(x, C0 + CH + 14); c.stroke(); c.globalAlpha = 1;
     if (x - der > 15) { txt(c, `${v.n}`, x, C0 + CH + 34, `700 19px ${F}`, TX, "center"); der = x; }
   });
-  if (d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, INK, "center"); }
+  if (d.stats[3].v && d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, INK, "center"); }
   // récapitulatif
   const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, BW, ls), yt = C0 + CH + 66 + Math.max(fs * .74, 62);
   txt(c, name, BX, yt, `700 ${fs}px ${F}`, TX, "center", ls(fs));
   const yd = yt + 48, dt = d.join(d.rest && d.ref, d.dates), ds = fitSize(c, dt, 25, 12, z => `600 ${z}px ${F}`, BW - 80), dw = c.measureText(dt).width;
   txt(c, dt, BX, yd, `600 ${ds}px ${F}`, TX, "center");
   c.strokeStyle = TX; c.lineWidth = 2; c.lineCap = "butt"; c.beginPath(); c.moveTo(M, yd - 8); c.lineTo(BX - dw / 2 - (dt ? 22 : 0), yd - 8); c.moveTo(BX + dw / 2 + (dt ? 22 : 0), yd - 8); c.lineTo(M + BW, yd - 8); c.stroke();
-  const ok = v => v && v !== "—", yy = yd + 50, S = d.stats.map(v => v.v);
+  const ok = v => v && v !== "—", yy = yd + 50, S = [d.dist, ...d.stats.slice(1).map(v => v.v)];
   const it = [ok(S[0]) && [S[0]], ok(S[1]) && [T.climb(S[1])], d.names && [d.names, true], ok(S[2]) && [S[2]], ok(S[3]) && [T.top(S[3])]].filter(Boolean);
   let ns = 26, wd; do { ns -= .5; wd = it.map(([t, b]) => { c.font = `${b ? 700 : 600} ${ns}px ${F}`; return c.measureText(t).width + (b ? 28 : 0); }); } while (ns > 11 && wd.reduce((a, b) => a + b, 0) + 22 * (it.length - 1) > BW);
   const gp = it.length > 1 ? (BW - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;

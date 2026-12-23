@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=44">
+<link rel="stylesheet" href="css/app.css?v=45">
 </head>
 <body>
 
@@ -41,7 +41,7 @@
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=44" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=45" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -84,7 +84,7 @@
       <div>
         <details open><summary>C'est vraiment gratuit&nbsp;?</summary><p>Oui, le site est gratuit en version Beta. Vous payez seulement l'impression, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Faut-il créer un compte&nbsp;?</summary><p>Non. Le compte Google est facultatif&nbsp;: il sert à retrouver vos cartes sur votre téléphone comme sur votre ordinateur.</p></details>
-        <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
+        <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Saisissez vos étapes&nbsp;: on les relie en ligne droite, sans suivre de chemin. Ou importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
         <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites, affiches commencées et téléchargées, avec le style et le format. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie.</p></details>
@@ -192,7 +192,12 @@
           <canvas id="found-map" width="240" height="240" aria-hidden="true"></canvas><div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
         </div>
         <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
-        <div class="found-fix" hidden><label class="pill primary small" for="file-gpx">Importer mes GPX</label><span class="muted small">Un fichier par jour, c'est possible.</span></div>
+        <div class="found-fix" hidden><button type="button" class="pill primary small" id="btn-manual">Saisir mes étapes</button><label class="pill ghost-b small" for="file-gpx">Importer mes GPX</label><span class="muted small">Un fichier par jour, c'est possible.</span></div>
+        <div class="manual" id="manual" hidden>
+          <ol id="manual-list"></ol>
+          <button type="button" class="link" id="manual-add">+ Ajouter une étape</button>
+          <p class="muted small">Les distances seront à vol d'oiseau. Vous pourrez ensuite taper vos vrais km.</p>
+        </div>
         <div class="three">
           <div><b id="found-days">—</b><span>jours</span></div>
           <div><b id="found-km">—</b><span>km</span></div>
@@ -200,8 +205,8 @@
         </div>
       </div>
       <div class="two">
-        <label class="field"><span>Premier jour<i> de marche</i></span><input type="date" id="in-start" required></label>
-        <label class="field"><span>Dernier jour<i> de marche</i></span><input type="date" id="in-end" required></label>
+        <label class="field"><span>Premier jour<i> de marche</i><em> (facultatif, un jour par étape)</em></span><input type="date" id="in-start" required></label>
+        <label class="field last-day"><span>Dernier jour<i> de marche</i></span><input type="date" id="in-end" required></label>
       </div>
       <p class="muted small center gpx-alt">Vous avez vos traces&nbsp;? <label class="link" for="file-gpx">Importer des GPX</label><input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></p>
       </div>
@@ -550,30 +555,30 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=44",
-  "./js/blocs.js": "./js/blocs.js?v=44",
-  "./js/compteurs.js": "./js/compteurs.js?v=44",
-  "./js/config.js": "./js/config.js?v=44",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=44",
-  "./js/generate.js": "./js/generate.js?v=44",
-  "./js/gpx.js": "./js/gpx.js?v=44",
-  "./js/history.js": "./js/history.js?v=44",
-  "./js/model.js": "./js/model.js?v=44",
-  "./js/pictos.js": "./js/pictos.js?v=44",
-  "./js/pixel.js": "./js/pixel.js?v=44",
-  "./js/poster.js": "./js/poster.js?v=44",
-  "./js/print.js": "./js/print.js?v=44",
-  "./js/recit.js": "./js/recit.js?v=44",
-  "./js/relief.js": "./js/relief.js?v=44",
-  "./js/sources.js": "./js/sources.js?v=44",
-  "./js/styles.js": "./js/styles.js?v=44",
-  "./js/traces.js": "./js/traces.js?v=44",
-  "./js/voies.js": "./js/voies.js?v=44",
-  "./js/zip.js": "./js/zip.js?v=44",
-  "./js/zoom.js": "./js/zoom.js?v=44"
+  "./js/bd.js": "./js/bd.js?v=45",
+  "./js/blocs.js": "./js/blocs.js?v=45",
+  "./js/compteurs.js": "./js/compteurs.js?v=45",
+  "./js/config.js": "./js/config.js?v=45",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=45",
+  "./js/generate.js": "./js/generate.js?v=45",
+  "./js/gpx.js": "./js/gpx.js?v=45",
+  "./js/history.js": "./js/history.js?v=45",
+  "./js/model.js": "./js/model.js?v=45",
+  "./js/pictos.js": "./js/pictos.js?v=45",
+  "./js/pixel.js": "./js/pixel.js?v=45",
+  "./js/poster.js": "./js/poster.js?v=45",
+  "./js/print.js": "./js/print.js?v=45",
+  "./js/recit.js": "./js/recit.js?v=45",
+  "./js/relief.js": "./js/relief.js?v=45",
+  "./js/sources.js": "./js/sources.js?v=45",
+  "./js/styles.js": "./js/styles.js?v=45",
+  "./js/traces.js": "./js/traces.js?v=45",
+  "./js/voies.js": "./js/voies.js?v=45",
+  "./js/zip.js": "./js/zip.js?v=45",
+  "./js/zoom.js": "./js/zoom.js?v=45"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=44"></script>
+<script type="module" src="js/app.js?v=45"></script>
 </body>
 </html>

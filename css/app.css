@@ -512,7 +512,7 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 #form-infos.home .field{gap:3px;font-size:14px;font-weight:600;color:var(--ink)}
 .field i{font-style:normal}.home .two{gap:10px}
 #form-infos.home .gpx-alt{display:none}
-#form-infos.home:not([data-st=ok]) .two,#form-infos.home:not([data-st]) .found,#form-infos.home[data-st=idle] .found{display:none}
+#form-infos.home:not([data-st=ok]):not([data-st=direct]) .two,#form-infos.home:not([data-st]) .found,#form-infos.home[data-st=idle] .found{display:none}
 #form-infos.home .found{order:0;margin:0;padding:9px 13px;border:0;border-radius:10px;background:var(--trail-tint);display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
 .home .found-route{flex:1 1 220px;gap:10px}.home .found-route b{font-size:16px}.home .found-route .muted{font-size:14px;color:var(--ink2)}
 .home .badge{width:36px;height:36px}.home .badge .walker{width:36px;height:36px}
@@ -619,3 +619,19 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .stats th{text-align:left;font-weight:400;padding:7px 0}
 .stats td{text-align:right;padding:7px 0;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.stats-top{grid-template-columns:1fr}}
+
+/* étapes saisies à la main (aucun chemin balisé) */
+.found-fix [hidden],#manual[hidden]{display:none}
+.manual{flex:1 1 100%;min-width:0;margin-top:12px}
+.manual ol{list-style:none;counter-reset:s;margin:0 0 8px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.manual li{counter-increment:s;position:relative;display:flex;align-items:center;gap:8px}
+.manual li::before{content:counter(s);flex:none;width:20px;font-weight:600;text-align:center}
+.manual li>input{flex:1;min-width:0;height:46px;border:1px solid #8d8c84;border-radius:10px;padding:0 13px;font-size:16px;background:#fff}
+.manual .del{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink2);font-size:16px;cursor:pointer}
+.manual .link{min-height:44px;padding:0;border:0;background:none;color:var(--trail-text);font:inherit;font-weight:600;cursor:pointer}
+.manual p{margin:2px 0 0}
+.field em{display:none;font-style:normal;font-weight:400;color:var(--muted)}
+[data-st=direct] .field em{display:inline}
+[data-st=direct] .last-day{display:none}[data-st=direct] .two{grid-template-columns:1fr}
+[data-st=direct] #found-label{display:none}
+.stage-edit .e-after{align-self:flex-start}

@@ -13,7 +13,7 @@ export const LANGS = {
     day1: d => d === 1 ? "1er" : String(d),
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => "Le " + t, range: (a, b) => `Du ${a} au ${b}`,
-    stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"],
+    stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"], crow: "À vol d'oiseau", straight: "lignes droites entre les étapes",
     stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro", start: "Départ", end: "Arrivée", both: "Départ et arrivée",
   },
   en: {
@@ -23,7 +23,7 @@ export const LANGS = {
     day1: d => String(d),
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => t, range: (a, b) => `${a} – ${b}`,
-    stats: ["Distance", "Elevation gain", "Stages", "Highest point"],
+    stats: ["Distance", "Elevation gain", "Stages", "Highest point"], crow: "As the crow flies", straight: "straight lines between stages",
     stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero", start: "Start", end: "Finish", both: "Start and finish",
   },
   es: {
@@ -33,7 +33,7 @@ export const LANGS = {
     day1: d => String(d),
     long: (d, m, y) => `${d} de ${m}${y ? " de " + y : ""}`,
     one: t => "El " + t, range: (a, b) => `Del ${a} al ${b}`,
-    stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"],
+    stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"], crow: "En línea recta", straight: "líneas rectas entre las etapas",
     stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero", start: "Salida", end: "Llegada", both: "Salida y llegada",
   },
 };
@@ -192,16 +192,20 @@ export function buildModel(state) {
 
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
-  if (!prof.length) warnings.push(NO_ELEVATION);
+  // étapes reliées en ligne droite : ni profil ni dénivelé, et des km à vol d'oiseau, sauf ceux que la personne a saisis
+  const direct = state.route.source === "direct", typedKm = s => s.km !== "" && s.km != null;
+  const crow = direct && !state.overrides?.distance && !(state.stages || []).every(typedKm);
+  if (direct) warnings.push(`Étapes reliées en ligne droite${crow ? " : les km sont à vol d'oiseau. Tapez vos vrais km dans chaque étape, ou la distance totale dans les réglages." : "."}`);
+  else if (!prof.length) warnings.push(NO_ELEVATION);
   for (const st of stops) st.dplus = prof.length ? elevationGain(prof.filter(p => p[0] >= st.prevKm && p[0] <= st.km)) : null;
   const trackKm = track.at(-1)[3];
   const sumKm = stops.reduce((a, s) => a + s.dist, 0);
   const totalKm = stops.length ? sumKm : trackKm;
   const ov = state.overrides || {};
   const distanceTxt = ov.distance || `${nf(totalKm)} km`;
-  const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : "—");
+  const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : direct ? "" : "—");
   const topEle = maxElevation(track);
-  const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
+  const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : direct ? "" : "—");
   // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (Julie, 22/12)
   const day = stops.length === 1 && !stops[0].restAfter;
   // deux étapes le même jour (deux sorties assemblées) : un seul jour
@@ -214,7 +218,7 @@ export function buildModel(state) {
   // `suggested` sert de proposition dans le formulaire.
   const fill = t => t.replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
   const subtitle = state.subtitle ? fill(state.subtitle) : "";
-  const subtitleSuggested = fill(T.subtitle);
+  const subtitleSuggested = fill(crow ? "{depart} → {arrivee}" : T.subtitle);
   const defaultLabels = Object.values(LANGS).map(l => l.startLabel);
   let startLabel = state.start?.label && !defaultLabels.includes(state.start.label) ? state.start.label : "";
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };
@@ -240,7 +244,7 @@ export function buildModel(state) {
 
   const lastDate = stops.at(-1)?.date || start;
   const model = {
-    day, textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
+    day, direct, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops, offsetKm,
     start: { name: startName, label: startLabel, coords, gps, ...mark },
@@ -251,15 +255,15 @@ export function buildModel(state) {
     participants: state.participants || "",
     datesText: state.datesText || datesText(start, lastDate),
     stats: [
-      { k: T.stats[0], v: distanceTxt }, { k: T.stats[1], v: dplusTxt },
+      { k: crow ? T.crow : T.stats[0], v: distanceTxt }, { k: T.stats[1], v: dplusTxt },
       { k: T.stats[2], v: day ? "" : stagesTxt }, { k: T.stats[3], v: topTxt },
     ],
     palette: pal,
     map: state.map || {},
     landscape: state.orient === "paysage", north: state.north !== false,
     style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
-    credit: { custom: state.attribution || "", track: state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
-    attribution: state.attribution || `${TILES.credit} — tracé : ${state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
+    credit: { custom: state.attribution || "", track: direct ? `${T.straight}${crow ? `, km ${T.crow.toLowerCase()}` : ""}, © OpenStreetMap contributors` : state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
+    attribution: state.attribution || `${TILES.credit} — tracé : ${direct ? `${T.straight}${crow ? `, km ${T.crow.toLowerCase()}` : ""}, lieux OpenStreetMap` : state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
   };
   // texte du style « Le récit » : celui de la personne, sinon le texte proposé
   model.storyAuto = model.style === "recit" ? storyText(model, state) : "";

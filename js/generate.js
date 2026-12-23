@@ -4,6 +4,7 @@
 import { geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, spotsAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
+const TOWNS = ["city", "town", "village", "municipality", "administrative"];
 const GROUP_RANK = { INT: 0, NAT: 1, REG: 2, LOC: 3 };
 
 export function nearest(track, lat, lon) {
@@ -32,8 +33,35 @@ export async function findPlace(name, picked) {
   const res = await geocode(name, null);
   if (!res.length) throw new Error(`Lieu introuvable : « ${name} ». Essayez le nom de la commune.`);
   // on préfère une commune à un lieu-dit ou une rue
-  const rank = r => ["city", "town", "village", "municipality", "administrative"].includes(r.type) ? 0 : r.type === "hamlet" ? 1 : 2;
+  const rank = r => TOWNS.includes(r.type) ? 0 : r.type === "hamlet" ? 1 : 2;
   return res.slice().sort((a, b) => rank(a) - rank(b))[0];
+}
+
+// Étape saisie à la main : à défaut d'un choix dans la liste, un lieu du même nom près du voyage passe avant un homonyme lointain
+export async function findStep(name, picked, around) {
+  if (!picked && around.length > 1) {
+    const la = around.map(p => p.lat), lo = around.map(p => p.lon), a = Math.min(...la), b = Math.max(...la), c = Math.min(...lo), d = Math.max(...lo), m = Math.max(0.5, (b - a) / 2, (d - c) / 2);
+    const near = await geocode(name, [a - m, c - m, b + m, d + m]);
+    const hit = near.find(r => bare(r.name) && bare(r.name) === bare(name) && TOWNS.includes(r.type));
+    if (hit) return hit;
+  }
+  return findPlace(name, picked);
+}
+
+// Sans chemin balisé : les étapes reliées en ligne droite. Des points intermédiaires (droits sur la carte, en projection
+// Mercator) servent aux styles qui suivent le tracé pas à pas ; chaque étape est exactement un point du tracé.
+export function straightLine(places) {
+  const P = places.filter(p => p?.lat != null).map(p => [+(+p.lat).toFixed(6), +(+p.lon).toFixed(6)]);
+  const legs = P.slice(1).map((p, i) => distKm(P[i], p)), step = Math.max(0.5, legs.reduce((s, v) => s + v, 0) / 1000);
+  const y = la => Math.asinh(Math.tan(la * Math.PI / 180)), la = v => Math.atan(Math.sinh(v)) * 180 / Math.PI;
+  const out = P.length ? [[...P[0], null]] : [];
+  legs.forEach((km, i) => {
+    const a = P[i], b = P[i + 1], n = Math.max(1, Math.round(km / step));
+    if (km < 0.001) return;
+    for (let k = 1; k < n; k++) out.push([+la(y(a[0]) + (y(b[0]) - y(a[0])) * k / n).toFixed(6), +(a[1] + (b[1] - a[1]) * k / n).toFixed(6), null]);
+    out.push([...b, null]);
+  });
+  return out;
 }
 
 // Nom propre d'un lieu : « saint guilhem le désert » → « Saint-Guilhem-le-Désert » (nom OSM) quand c'est le même lieu

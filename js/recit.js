@@ -109,7 +109,7 @@ export function storyText(m, state) {
   // de la trace de la personne ou de sa propre saisie
   const ok = v => v && v !== "—" ? v : "", up = state.route?.source === "gpx" || state.overrides?.dplus ? ok(m.stats[1].v).replace("≈ ", "") : "";
   const days = n + stops.filter(s => s.restAfter).length;
-  const end = [!m.day && T.end(date(last.date), last.name), T.sum(ok(m.stats[0].v).replace(/\s*km$/, ""), days, up, ok(m.stats[3].v)), T.out].filter(Boolean);
+  const end = [!m.day && T.end(date(last.date), last.name), T.sum(ok(m.stats[0].v).replace(/\s*km$/, ""), days, up, ok(m.stats[3].v)).replace(" km", m.crow ? ` km ${m.crow}` : " km"), T.out].filter(Boolean);
   const len = a => a.join(" ").length, any = pioche(T.any, seed), long = pioche(T.long, seed + 1), short = pioche(T.short, seed + 2);
   const plus = pioche([...T.plus, ...(lang === "fr" ? WAIT_LINES.map(t => t.replace("…", ".")) : [])], seed + 3);
   // étapes : une blague chacune s'il y a la place, sinon seulement pour quelques-unes
