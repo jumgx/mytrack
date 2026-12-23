@@ -18,6 +18,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Réglages** : noir et blanc, chiffres affichés, crédits. Pour le style « Carte » : cadrage, noms de régions.
    - **Portrait ou paysage**, au-dessus de l'aperçu, pour tous les styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
    - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
+   - **Voir au mur** : l'affiche encadrée dans la photo d'un salon, à l'échelle (le canapé fait environ 2,20 m). Les tailles s'essaient d'un clic sans toucher à l'affiche ; « Garder cette taille » l'applique.
    - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi, sur la même carte. 20 cartes au plus : au-delà, on choisit laquelle supprimer pour enregistrer la nouvelle. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
@@ -51,6 +52,7 @@ Les crédits sont imprimés en tout petit, à la verticale, le long du bord droi
 - `js/pixel.js` (pixel), `js/blocs.js` (blocs) et `js/bd.js` (manga, kawaii, pop) : les cinq styles illustrés, appelés par `js/styles.js`. Le relief, les sommets, le tracé et le profil viennent des données ; les arbres, maisons, nuages et personnages sont décoratifs. Textures et dessins faits pour le site.
 - `js/recit.js` : le texte proposé pour « Le récit » (phrases écrites à l'avance, faits historiques sourcés, données de la rando) et les phrases d'attente. Aucune intelligence artificielle n'est appelée.
 - `js/zoom.js` : le zoom plein écran sur l'aperçu.
+- `js/salon.js` : l'aperçu au mur. La photo `assets/salon.jpg` est une image générée par IA (Canva) ; si vous la remplacez, réglez l'échelle dans `ROOM`.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
 - `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
 - `exemples/styles/` : chaque exemple dans chaque style (560 px de large), pour l'accueil et la page Exemples ; style et couleurs de chacun dans `exemples/index.json` (`style`, `colors`). À recalculer si un exemple ou un style change.

@@ -3,6 +3,7 @@
 import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
+import { loadSalon, drawSalon } from "./salon.js";
 import { createZoom } from "./zoom.js";
 import { parseGpx, distKm, withKm, rawPoint, sift, thin } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces, placesAround } from "./sources.js";
@@ -1075,6 +1076,9 @@ function renderPrintTips() {
   $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${fit && !fit.exact ? `<li>Imprimeur ou reprographie près de chez vous : cochez l'option « feuille ${fit.name} » ci-dessus, et demandez s'il peut aussi faire la coupe.</li>` : ""}${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
     <p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour un imprimeur professionnel, choisissez PDF avec fonds perdus et traits de coupe, et demandez-lui sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
 }
+function setFormat(k) {
+  const f = formatOf(k); state.format = k; state.dpi = f.dpi; $("dpi").value = f.dpi; renderFormats(); changed();
+}
 function renderFormats() {
   renderPrintTips();
   $("formats").innerHTML = "";
@@ -1082,7 +1086,7 @@ function renderFormats() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "fmt"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", state.format === k);
     b.innerHTML = `${esc(f.label)}<span>${f.dpi} dpi conseillés</span>`;
-    b.addEventListener("click", () => { state.format = k; state.dpi = f.dpi; $("dpi").value = f.dpi; renderFormats(); changed(); });
+    b.addEventListener("click", () => setFormat(k));
     $("formats").appendChild(b);
   }
   // cadre d'une autre taille
@@ -1893,37 +1897,47 @@ const zoom = createZoom(
   } });
 
 // ---------------------------------------------------------------- aperçu au mur
-let wallFrame = "noir";
+// Changer de taille ici ne touche pas à l'affiche : « Garder cette taille » l'applique.
+let wallFrame = "noir", wallFormat = null, wallRoom = null, wallId = 0;
+const wallPosters = new Map();   // format -> affiche dessinée dans ses proportions
+const WALL_NAMES = { "carte-postale": "10 × 15" };
+const wallName = k => WALL_NAMES[k] || (k in FORMATS ? k.replace("x", " × ") : formatOf(k).label.replace(" cm", ""));
 function openWall() {
   const src = $("preview"); if (!src.width) return;
+  wallFormat = state.format; wallPosters.clear(); wallPosters.set(wallFormat, src);
+  const keys = Object.keys(FORMATS); if (!keys.includes(wallFormat)) keys.push(wallFormat);
+  $("wall-size").innerHTML = "";
+  for (const k of keys) {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.format = k; b.setAttribute("role", "radio"); b.setAttribute("aria-label", formatOf(k).label); b.textContent = wallName(k);
+    b.addEventListener("click", () => { wallFormat = k; drawWall(); });
+    $("wall-size").appendChild(b);
+  }
   $("wall").hidden = false; drawWall();
 }
-function drawWall() {
+function closeWall() { $("wall").hidden = true; wallId++; wallPosters.clear(); }
+async function drawWall() {
+  const id = ++wallId, k = wallFormat, f = sizeOf({ ...state, format: k });
   for (const b of $("wall-frame").children) b.setAttribute("aria-checked", b.dataset.frame === wallFrame);
-  const f = sizeOf(state), src = $("preview");
-  // scène de 260 × 170 cm ; 1 cm = 4 px (canvas 1040 × 680, agrandi pour l'écran)
-  const S = 4 * 2, W = 260 * S, H = 170 * S, c = $("wall-canvas"); c.width = W; c.height = H;
-  const ctx = c.getContext("2d");
-  const wall = ctx.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, "#ece8e1"); wall.addColorStop(1, "#e2ddd4");
-  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#cdbfa9"; ctx.fillRect(0, H - 12 * S, W, 12 * S);          // plancher
-  // canapé de 200 × 80 cm
-  const sw = 200 * S, sh = 80 * S, sx = (W - sw) / 2, sy = H - 12 * S - sh;
-  ctx.fillStyle = "#8c9aa3";
-  ctx.beginPath(); ctx.roundRect(sx, sy + 20 * S, sw, sh - 26 * S, 4 * S); ctx.fill();
-  ctx.beginPath(); ctx.roundRect(sx + 6 * S, sy, sw - 12 * S, 36 * S, 5 * S); ctx.fill();
-  ctx.fillStyle = "#7d8b94";
-  ctx.beginPath(); ctx.roundRect(sx - 4 * S, sy + 14 * S, 16 * S, sh - 20 * S, 4 * S); ctx.fill();
-  ctx.beginPath(); ctx.roundRect(sx + sw - 12 * S, sy + 14 * S, 16 * S, sh - 20 * S, 4 * S); ctx.fill();
-  ctx.fillStyle = "#5b4a3a"; ctx.fillRect(sx + 8 * S, sy + sh - 6 * S, 4 * S, 6 * S); ctx.fillRect(sx + sw - 12 * S, sy + sh - 6 * S, 4 * S, 6 * S);
-  // affiche à sa taille réelle, 25 cm au-dessus du dossier
-  const fw = wallFrame === "aucun" ? 0 : 2.5 * S;
-  const pw = f.w / 10 * S, ph = f.h / 10 * S, px = (W - pw) / 2, py = sy - 25 * S - ph;
-  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 3 * S; ctx.shadowOffsetY = 1 * S;
-  ctx.fillStyle = { noir: "#1b1b1b", bois: "#a9825a", blanc: "#fafafa", aucun: "#fff" }[wallFrame];
-  ctx.fillRect(px - fw, py - fw, pw + 2 * fw, ph + 2 * fw); ctx.restore();
-  ctx.drawImage(src, px, py, pw, ph);
-  $("wall-scale").textContent = `${f.label} à l'échelle, au-dessus d'un canapé de 2 m.`;
+  for (const b of $("wall-size").children) b.setAttribute("aria-checked", b.dataset.format === k);
+  $("wall-keep").disabled = k === state.format;
+  const say = t => { $("wall-scale").textContent = t; };
+  try {
+    if (!wallRoom || !wallPosters.has(k)) say("L'affiche s'accroche au mur…");
+    wallRoom ||= await loadSalon().catch(() => null);   // sans la photo : un mur uni
+    if (id !== wallId) return;
+    if (!wallPosters.has(k)) {
+      const c = document.createElement("canvas"), s = { ...state, format: k };
+      await renderPoster(c, withPhoto(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
+      if (WATERMARK) await watermark(c);
+      if (id !== wallId) return;
+      wallPosters.set(k, c);
+    }
+  } catch (e) { console.error(e); if (id === wallId) say("Cette taille n'a pas pu être dessinée. Réessayez."); return; }
+  const box = $("wall-stage"), r = Math.min(2, devicePixelRatio || 1);
+  drawSalon($("wall-canvas"), { room: wallRoom, poster: wallPosters.get(k), size: { w: f.w / 10, h: f.h / 10 }, frame: wallFrame, width: box.clientWidth * r, height: box.clientHeight * r });
+  $("wall-canvas").setAttribute("aria-label", `Affiche ${f.label} au mur d'un salon`);
+  say(`${f.label} · canapé d'environ 2,20 m`);
 }
 
 // ---------------------------------------------------------------- photo
@@ -2613,9 +2627,11 @@ function setup() {
   $("btn-dup").addEventListener("click", onDuplicate);
   $("btn-zoom").addEventListener("click", () => { if (lastPage) zoom.open($("preview")); });
   $("btn-wall").addEventListener("click", openWall);
-  $("wall-close").addEventListener("click", () => { $("wall").hidden = true; });
-  $("wall").addEventListener("click", e => { if (e.target.id === "wall") $("wall").hidden = true; });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") $("wall").hidden = true; });
+  $("wall-close").addEventListener("click", closeWall);
+  $("wall-keep").addEventListener("click", () => { setFormat(wallFormat); closeWall(); });
+  addEventListener("resize", () => { if (!$("wall").hidden) drawWall(); });
+  $("wall").addEventListener("click", e => { if (e.target.id === "wall") closeWall(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wall").hidden) closeWall(); });
   for (const b of $("wall-frame").children) b.addEventListener("click", () => { wallFrame = b.dataset.frame; drawWall(); });
   // hauteur de la barre de l'éditeur, pour coller les onglets juste en dessous (téléphone)
   const barH = () => document.documentElement.style.setProperty("--edbar", ($("editeur").querySelector(".ed-bar").offsetHeight || 60) + "px");
