@@ -124,8 +124,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=46";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=46")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=47";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=47")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -137,7 +137,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=46`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=47`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -202,7 +202,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=46" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=47" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -925,7 +925,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=46`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=47`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1196,13 +1196,13 @@ function firstStageKm() {
 }
 function moveStart(p) {
   if (isDirect()) {
-    Object.assign(state.start, { name: p.name, lat: p.lat, lon: p.lon }); state.input.from = p.name; $("start-name").value = p.name;
+    Object.assign(state.start, { name: p.name, lat: p.lat, lon: p.lon, found: "" }); state.input.from = p.name; $("start-name").value = p.name;
     if (state.stages[0]) state.stages[0].km = "";
     changed(); return "";
   }
   const from = startKm(), to = kmOnRoute(p), first = firstStageKm();
   if (to >= first - 0.3 && first > from) return `${p.name} est après la première étape sur le chemin : changez ou supprimez d'abord l'étape 1.`;
-  Object.assign(state.start, { name: p.name, lat: p.lat, lon: p.lon });
+  Object.assign(state.start, { name: p.name, lat: p.lat, lon: p.lon, found: "" });
   state.input.from = p.name; $("start-name").value = p.name;
   for (const s of state.stages) if (s.kmTarget != null) s.kmTarget = Math.max(0, s.kmTarget + from - to);   // étapes posées à un km : elles ne bougent pas
   if (state.stages[0]) state.stages[0].km = "";   // km du premier jour recalculés
@@ -1227,7 +1227,7 @@ function moveStage(i, p, at) {
   const later = state.stages.map((o, k) => ({ o, k })).filter(({ o, k }) => k > i && (o.lat != null || o.kmTarget != null))
     .map(x => ({ ...x, km: lastModel.stops[stopIndexOf(x.k)].km + off }));
   const arrival = lastModel?.stops.at(-1);
-  Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, type: p.type || "", pop: p.pop || 0, wd: p.wd || 0, kmTarget: null, km: "" });
+  Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, type: p.type || "", pop: p.pop || 0, wd: p.wd || 0, kmTarget: null, km: "", found: "" });
   if (last && arrival && at > arrival.km + off) state.places = placesPending = null;   // la liste des villages s'arrêtait à l'ancienne arrivée
   let n = later.slice(0, -1).filter(x => x.km < at + 0.3).length;
   if (!n) return "";
@@ -1236,7 +1236,7 @@ function moveStage(i, p, at) {
   while (n < later.length - 1 && (later[n].km - at) / (n + 1) < day / 2) n++;
   const room = later[n].km - at, places = (state.places || []).map(q => ({ ...q, km: q.km + from - at })).filter(q => q.km > 0.3);
   const moved = splitStages(places, room, n + 1, {}).slice(0, -1);
-  moved.forEach((m, k) => Object.assign(later[k].o, { name: m.kmTarget != null ? `Km ${Math.round(m.kmTarget + at - from)}` : m.name, lat: m.lat, lon: m.lon, type: m.type || "", pop: m.pop || 0, wd: m.wd || 0, kmTarget: m.kmTarget != null ? m.kmTarget + at - from : null, atKm: null, km: "" }));
+  moved.forEach((m, k) => Object.assign(later[k].o, { name: m.kmTarget != null ? `Km ${Math.round(m.kmTarget + at - from)}` : m.name, lat: m.lat, lon: m.lon, type: m.type || "", pop: m.pop || 0, wd: m.wd || 0, kmTarget: m.kmTarget != null ? m.kmTarget + at - from : null, atKm: null, km: "", found: "" }));
   later[n].o.km = "";
   const nums = moved.map((_, k) => later[k].k + 1), names = moved.map((_, k) => later[k].o.name);
   if (n > 3) return `Pour garder l'ordre du chemin, les étapes ${nums[0]} à ${nums.at(-1)} ont été reposées plus loin.`;
@@ -1246,8 +1246,10 @@ function moveStage(i, p, at) {
 // ------------------------------------------------ un lieu hors de la liste des villages
 // Propose les lieux nommés du tracé (hébergements, stations, cols…) pendant la saisie ; à défaut, cherche le nom
 // ailleurs (Nominatim, seulement sur demande : ses règles interdisent la saisie semi-automatique) et fait confirmer.
+const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function otherField(label) {
-  return `<div class="e-other"><label class="field">${isDirect() ? label : "Pas dans la liste ? Tapez un autre lieu"}<input class="e-name" data-k="name" placeholder="Station, refuge, col, hameau…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg-stage"></label><ul class="sugg" id="sugg-stage" role="listbox" aria-label="Lieux proposés" hidden></ul></div>`;
+  return `<div class="e-other"><label class="field">${isDirect() ? label : "Pas dans la liste ? Tapez un autre lieu"}<span class="e-in"><input class="e-name" data-k="name" placeholder="Ville, station, refuge, col…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg-stage"><button type="button" class="e-ok" hidden>${TICK}</button></span></label><ul class="sugg" id="sugg-stage" role="listbox" aria-label="Lieux proposés" hidden></ul></div>
+    <p class="status e-status" aria-live="polite"></p>`;
 }
 let spots = { key: "", job: null };
 function loadSpots([lo, hi]) {
@@ -1265,9 +1267,35 @@ function matchSpots(list, typed, here) {
   return list.filter(p => { const own = norm(p.name).split(" "); return want.every(w => own.some(o => o.startsWith(w))); })
     .sort((a, b) => score(a) - score(b) || Math.abs(a.km - here) - Math.abs(b.km - here) || a.rank - b.rank).slice(0, 6);
 }
-function bindOther(d, { say, range, pick, rename, dist = (km, lo) => `étape de ${fmtKm(Math.max(0, km - lo))} km` }) {
-  const input = d.querySelector(".e-name"), list = d.querySelector(".sugg"), owner = state;
-  let opts = [], sel = 0, asked = 0;
+const NEARBY = 30;   // au-delà, en km du tracé, un homonyme n'est proposé que s'il n'y a rien de plus proche
+// Région et pays tirés de l'adresse complète de Nominatim (« Ostabat-Asme, Bayonne, Pyrénées-Atlantiques, Nouvelle-Aquitaine,
+// France métropolitaine, 64120, France »)
+function placeWhere(p) {
+  const a = (p.display || "").split(", ").filter(x => x && !/\d/.test(x) && x !== "France métropolitaine");
+  return a.slice(1).slice(-3).join(", ");
+}
+// Un même lieu connu de deux sources n'apparaît qu'une fois, avec la région de l'une et le km de l'autre
+function mergePlaces(...lists) {
+  const out = [];
+  for (const p of lists.flat()) {
+    const twin = out.find(o => distKm([o.lat, o.lon], [p.lat, p.lon]) < 3 && (norm(o.name) === norm(p.name) || distKm([o.lat, o.lon], [p.lat, p.lon]) < 0.3 && (norm(o.name).startsWith(norm(p.name)) || norm(p.name).startsWith(norm(o.name)))));
+    if (twin) { twin.where ||= p.where; if (twin.km == null) twin.km = p.km; } else out.push({ ...p });
+  }
+  return out;
+}
+function bindOther(d, { say, range, pick, rename, place, dist = (km, lo) => `étape de ${fmtKm(Math.max(0, km - lo))} km` }) {
+  const input = d.querySelector(".e-name"), list = d.querySelector(".sugg"), ok = d.querySelector(".e-ok"), owner = state;
+  // coche : verte quand le lieu écrit est reconnu et enregistré (place.found = sa région et son pays), grise et cliquable
+  // tant qu'il reste à valider (Julie, 23/12)
+  const checked = () => !!place.found && input.value === place.name;
+  const tick = () => {
+    const on = checked();
+    ok.hidden = !input.value.trim(); ok.classList.toggle("on", on); ok.disabled = on;
+    ok.title = on ? "Lieu validé" : "Valider ce lieu"; ok.setAttribute("aria-label", ok.title);
+  };
+  if (place.found) input.value = place.name;
+  tick();
+  let opts = [], sel = 0, asked = 0, moved = false;
   const live = () => owner === state && input.isConnected;
   const close = () => { asked++; list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
   const mark = () => [...list.children].forEach((li, k) => {
@@ -1284,13 +1312,13 @@ function bindOther(d, { say, range, pick, rename, dist = (km, lo) => `étape de 
     const res = pick(p), note = res?.note ? " " + res.note : "";   // un texte : refusé ; { note } : accepté, avec une précision
     close();
     if (typeof res === "string" && res) return say(res);
-    input.value = "";
-    if (isDirect()) return say(`${p.name} : lieu trouvé.`);
-    say(p.d > 2 ? `${p.name} : lieu trouvé, à ${fmtKm(p.d)} km du tracé. Vérifiez que c'est le bon.${note}` : `${p.name} : lieu trouvé sur le chemin.${note}`);
+    place.found = p.where || "OpenStreetMap"; input.value = place.name; tick();
+    const at = [place.name, p.where].filter(Boolean).join(", ");
+    say(!isDirect() && p.d > 2 ? `${at} : à ${fmtKm(p.d)} km du tracé. Vérifiez que c'est le bon.${note}` : `${at}.${note}`);
   };
   const extras = typed => [
     { title: `Chercher « ${typed} » plus largement`, sub: isDirect() ? "Dans OpenStreetMap" : "Dans OpenStreetMap, au-delà des abords du chemin", run: () => search(typed) },
-    ...(rename ? [{ keep: true, title: `Garder le nom « ${typed} »`, sub: "Non vérifié : seul le nom change, l'étape reste au même endroit", run: () => { rename(typed); input.value = ""; close(); say(`« ${typed} » : nom non vérifié, l'emplacement n'a pas changé.`); } }] : []),
+    ...(rename ? [{ keep: true, title: `Garder le nom « ${typed} »`, sub: "Non vérifié : seul le nom change, l'étape reste au même endroit", run: () => { rename(typed); input.value = ""; tick(); close(); say(`« ${typed} » : nom non vérifié, l'emplacement n'a pas changé.`); } }] : []),
   ];
   async function search(typed) {
     close(); const me = ++asked;
@@ -1301,38 +1329,53 @@ function bindOther(d, { say, range, pick, rename, dist = (km, lo) => `étape de 
       const keep = extras(typed).slice(1);
       if (!p) { say(`« ${typed} » est introuvable. Vérifiez l'orthographe${keep.length ? ", ou gardez ce nom sans vérification" : ""}.`); return show(keep); }
       say("Est-ce bien ce lieu ?");
-      show([{ p, title: p.name, sub: [p.display?.replace(p.name + ", ", ""), !isDirect() && `à ${fmtKm(p.d)} km du tracé`].filter(Boolean).join(" · "), run: () => take(p) }, ...keep]);
-    } catch (e) { if (live()) say(e.message); }
+      show([{ p, title: p.name, sub: [p.display?.replace(p.name + ", ", ""), !isDirect() && `à ${fmtKm(p.d)} km du tracé`].filter(Boolean).join(" · "), run: () => take({ ...p, where: placeWhere(p) }) }, ...keep]);
+    } catch { if (live()) say("La recherche ne répond pas pour le moment. Réessayez dans un instant."); }
   }
   async function suggest() {
-    const typed = input.value.trim(), me = ++asked;
+    const typed = input.value.trim(), me = ++asked; moved = false;
     if (typed.length < 2) return close();
-    let found = [], late = "";
-    if (isDirect()) {   // pas de chemin à longer : les suggestions de l'accueil
-      await new Promise(ok => setTimeout(ok, 220)); if (!live() || me !== asked) return;
-      try { found = await suggestPlaces(typed); } catch { late = "Suggestions indisponibles pour le moment."; }
+    // trois sources, montrées dès que chacune répond : les villages déjà connus, les villes proches avec leur région
+    // et leur pays (Photon), puis les refuges, cols, stations… du chemin (Overpass, parfois très lent)
+    let known = [], towns = [], onPath = [], busy = 0, failed = false;
+    const r = isDirect() ? null : range(), max = r && (r[3] ?? r[1]);   // max : dernier km permis, même au-delà des 50 km de la liste
+    const paint = () => {
       if (!live() || me !== asked) return;
-      say(late);
-      return show([...found.map(p => ({ p, title: p.name, sub: p.where, run: () => take({ ...p, d: 0 }) })), ...extras(typed)]);
-    }
-    try {
-      const r = range(), job = loadSpots(r);
-      const wait = setTimeout(() => { if (live() && me === asked) say("Recherche des lieux le long du chemin…"); }, 400);
-      try { found = matchSpots(await job, typed, r[2]).map(p => ({ p, at: dist(p.km, r[0]) })); } finally { clearTimeout(wait); }
-    } catch { late = "Lieux du chemin indisponibles pour le moment."; }
-    if (!live() || me !== asked) return;
-    say(late);
-    show([...found.map(({ p, at }) => ({ p, title: p.name, sub: `${p.kind} · ${at}${p.off > 0.3 ? ` · à ${fmtKm(p.off)} km du tracé` : ""}`, run: () => take({ ...p, d: p.off }) })), ...extras(typed)]);
+      const hadPick = moved && opts[sel]?.p;
+      const all = mergePlaces(known, towns, onPath);
+      const near = isDirect() ? all : all.filter(p => p.d <= NEARBY), rows = (near.length ? near : all.slice(0, 3)).slice(0, 6);
+      say(rows.length ? "" : busy ? "Recherche du lieu…" : failed ? "Suggestions indisponibles pour le moment." : `Aucun lieu nommé « ${typed} » trouvé.`);
+      show([...rows.map(p => ({ p, title: p.name, sub: [p.where || p.kind, r && (p.out ? "hors de cette portion du chemin" : p.d > 2 ? `à ${fmtKm(p.d)} km du tracé` : p.km != null ? dist(p.km, r[0]) : "")].filter(Boolean).join(" · "), run: () => take(p) })), ...extras(typed)]);
+      const again = hadPick ? opts.findIndex(o => o.p && o.p.name === hadPick.name && distKm([o.p.lat, o.p.lon], [hadPick.lat, hadPick.lon]) < 3) : -1;
+      if (again > 0) { sel = again; mark(); }   // la liste s'est complétée : la ligne choisie au clavier le reste
+    };
+    const source = (job, put) => { busy++; job.then(put, e => { failed = true; }).finally(() => { busy--; paint(); }); };
+    if (r) known = matchSpots((state.places || []).map(p => ({ ...p, km: p.km + startKm(), rank: 0, kind: "village" })).filter(p => p.km > r[0] + 0.3 && p.km <= max), typed, r[2]).map(p => ({ ...p, d: p.off || 0 }));
+    if (known.length) paint(); else say("Recherche du lieu…");
+    await new Promise(done => setTimeout(done, 220)); if (!live() || me !== asked) return;
+    const here = r ? kmTrack().find(p => p[3] >= r[2]) || kmTrack().at(-1) : null;
+    source(suggestPlaces(typed, undefined, here && { lat: here[0], lon: here[1] }), l => {
+      if (!r) { towns = l.map(p => ({ ...p, d: 0 })); return; }
+      const seg = kmTrack().filter(p => p[3] >= r[0] && p[3] <= max);
+      towns = l.map(p => {
+        const all = distToRoute(p.lat, p.lon), n = nearest(seg, p.lat, p.lon), out = n.km > all + 1;   // `out` : sur une autre partie du chemin
+        return { ...p, d: out ? all : n.km, out, km: out ? null : seg[n.i]?.[3] };
+      }).sort((a, b) => (a.out || a.d > NEARBY) - (b.out || b.d > NEARBY) || (a.d > NEARBY ? a.d - b.d : 0));
+    });
+    if (r) source(loadSpots(r), l => { onPath = matchSpots(l.filter(p => p.km <= max), typed, r[2]).map(p => ({ ...p, d: p.off })); });
   }
-  input.addEventListener("focus", () => { try { if (!isDirect()) loadSpots(range()).catch(() => {}); } catch { /* pas de tracé */ } if (input.value) suggest(); });
-  input.addEventListener("input", suggest);
+  input.addEventListener("focus", () => { if (checked()) return input.select(); try { if (!isDirect()) loadSpots(range()).catch(() => {}); } catch { /* pas de tracé */ } if (input.value) suggest(); });
+  input.addEventListener("input", () => { tick(); suggest(); });
+  // la coche grise vaut « Entrée » : elle retient la ligne en surbrillance, ou relance la recherche
+  ok.addEventListener("mousedown", e => e.preventDefault());
+  ok.addEventListener("click", e => { e.preventDefault(); if (!list.hidden && opts[sel]) opts[sel].run(); else { input.focus(); suggest(); } });
   input.addEventListener("keydown", e => {
     if (list.hidden) { if (e.key === "Enter") { e.preventDefault(); suggest(); } return; }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = sel < 0 ? 0 : (sel + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; mark(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sel = sel < 0 ? 0 : (sel + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; moved = true; mark(); }
     else if (e.key === "Enter") { e.preventDefault(); opts[sel]?.run(); }
     else if (e.key === "Escape") { e.stopPropagation(); close(); }
   });
-  input.addEventListener("blur", () => setTimeout(() => { if (live() && document.activeElement !== input) { close(); if (input.value.trim()) say(`« ${input.value.trim()} » n'est pas encore enregistré : choisissez une proposition.`); } }, 150));
+  input.addEventListener("blur", () => setTimeout(() => { if (live() && document.activeElement !== input) { close(); if (input.value.trim() && !checked()) say(`« ${input.value.trim()} » n'est pas encore enregistré : choisissez une proposition.`); } }, 150));
 }
 function startEditor() {
   const d = document.createElement("div"); d.className = "stage-edit";
@@ -1340,8 +1383,7 @@ function startEditor() {
     ${isDirect() ? "" : `<label class="field">Lieu de départ<select class="e-near" data-k="near"><option>Chargement des villages…</option></select></label>`}
     ${otherField("Changer le lieu de départ")}
     <label class="field">Date de départ<input type="date" class="e-date"></label>
-    ${labelField()}
-    <p class="status e-status"></p>`;
+    ${labelField()}`;
   const q = c => d.querySelector(c), say = t => { stageMsg = { i: DAY0, t }; const el = $("stage-list").querySelector(".e-status"); if (el && openStage === DAY0) el.textContent = t; };
   if (stageMsg.i === DAY0) q(".e-status").textContent = stageMsg.t;
   q(".e-date").value = state.startDate || "";
@@ -1349,9 +1391,10 @@ function startEditor() {
   bindOther(d, {
     say,
     range: () => { const here = startKm(); return [Math.max(0, here - 30), Math.min(firstStageKm(), kmTrack().at(-1)[3]), here]; },
+    place: state.start,
     pick: p => moveStart(p),
     dist: km => { const d = km - startKm(); return Math.abs(d) < 0.3 ? "au départ actuel" : `${fmtKm(Math.abs(d))} km ${d < 0 ? "plus tôt" : "plus loin"}`; },
-    rename: name => { state.start.name = state.input.from = name; $("start-name").value = name; changed(); },
+    rename: name => { state.start.name = state.input.from = name; state.start.found = ""; $("start-name").value = name; changed(); },
   });
   // toute la randonnée se décale avec le départ : les dates des étapes repassent en calcul automatique
   q(".e-date").addEventListener("change", e => {
@@ -1388,7 +1431,7 @@ async function fillStartPlaces(sel, say) {
     sel.addEventListener("change", () => {
       const p = places[+sel.value]; if (!p || sel.value === "") return;
       const no = moveStart(p); if (no) sel.value = "";
-      say(no || (p.lodging ? "Hébergement à proximité." : ""));
+      say(no);
     });
   } catch { sel.innerHTML = `<option>${esc(name)} · villages voisins indisponibles</option>`; sel.disabled = true; }
 }
@@ -1403,9 +1446,8 @@ function stageEditor(s, i, st) {
       <label class="field">Date<input type="date" class="e-date"></label>
     </div>
     ${labelField()}
-    ${isDirect() ? `<button type="button" class="pill ghost-b small e-after" data-k="after">+ Ajouter une étape après celle-ci</button>` : ""}
-    <button type="button" class="link-danger e-del">Supprimer cette étape</button>
-    <p class="status e-status"></p>`;
+    <button type="button" class="pill ghost-b small e-after" data-k="after">+ Ajouter une étape après celle-ci</button>
+    <button type="button" class="link-danger e-del">Supprimer cette étape</button>`;
   const q = c => d.querySelector(c);
   const say = t => { stageMsg = { i, t }; const el = $("stage-list").querySelector(".e-status"); if (el && openStage === i) el.textContent = t; };
   if (stageMsg.i === i) q(".e-status").textContent = stageMsg.t;
@@ -1415,11 +1457,12 @@ function stageEditor(s, i, st) {
   bindLabel(d, s);
   bindOther(d, {
     say,
-    range: () => { const r = stageRange(i); return [r.lo, r.hi, r.here ?? r.lo]; },
+    place: s,
+    range: () => { const r = stageRange(i); return [r.lo, r.hi, r.here ?? r.lo, r.last ? r.limit : r.limit - 0.3]; },
     pick: p => {
       if (isDirect()) {
         if (state.stages[i + 1]) state.stages[i + 1].km = "";   // l'étape suivante part d'ailleurs
-        Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, type: p.type || "", pop: p.pop || 0, wd: p.wd || 0, kmTarget: null, km: "" });
+        Object.assign(s, { name: p.name, lat: p.lat, lon: p.lon, type: p.type || "", pop: p.pop || 0, wd: p.wd || 0, kmTarget: null, km: "", found: "" });
         changed(); return "";
       }
       // avant l'étape précédente ou après l'arrivée, l'ordre des étapes serait faux
@@ -1429,9 +1472,9 @@ function stageEditor(s, i, st) {
       changed();
       return { note };
     },
-    rename: s.lat != null || s.kmTarget != null ? name => { s.name = name; changed(); } : null,
+    rename: s.lat != null || s.kmTarget != null ? name => { s.name = name; s.found = ""; changed(); } : null,
   });
-  q(".e-after")?.addEventListener("click", () => {
+  q(".e-after").addEventListener("click", () => {
     state.stages.splice(i + 1, 0, newStage()); if (state.stages[i + 2]) state.stages[i + 2].km = "";
     openStage = i + 1; renderStages(); $("stage-list").querySelector(".e-name")?.focus();
   });
@@ -1504,7 +1547,7 @@ async function fillNearby(sel, i, s, say) {
     sel.addEventListener("change", () => {
       const p = opts[+sel.value]; if (!p || p.now || sel.value === "") return;
       const note = moveStage(i, p, p.at);
-      say([p.lodging ? "Hébergement à proximité." : "", note].filter(Boolean).join(" "));
+      say(note);
       changed();
     });
   } catch (e) { sel.innerHTML = `<option>${esc(s.name || "—")} · villages voisins indisponibles</option>`; sel.disabled = true; }
@@ -2268,7 +2311,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=46")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=47")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

@@ -322,6 +322,10 @@ body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul
 /* jour 0 : la ville de départ en tête de la liste des étapes */
 .stage-row.start{background:var(--trail-tint);border-color:transparent}.stage-row.start:hover{background:var(--trail-tint)}.stage-row.start[aria-expanded=true]{border-color:var(--blue)}
 .stage-row.start .n{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}
+.stage-edit .e-in{position:relative;display:block}.stage-edit .e-in input{width:100%;padding-right:46px}
+.e-ok{position:absolute;right:8px;top:50%;width:28px;height:28px;margin-top:-14px;padding:4px;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--muted);cursor:pointer}
+.e-ok[hidden]{display:none}.e-ok svg{display:block;width:100%;height:100%}.e-ok.on{background:var(--trail);border-color:var(--trail);color:#fff;cursor:default;opacity:1}
+.stage-edit .e-status{margin:-4px 0 10px}.stage-edit .e-status:empty{display:none}
 .stage-edit .e-other{position:relative}.stage-edit .e-other .sugg{top:100%;margin-top:-6px}
 .stage-edit .e-other .act{border-top:1px solid var(--line2);border-radius:0 0 10px 10px}.stage-edit .e-other .act b{font-weight:500;font-size:14px;color:var(--trail-text)}
 /* bouton noir (Partager) */
