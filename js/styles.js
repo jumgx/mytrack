@@ -58,7 +58,9 @@ const merc = (la, lo) => [(lo + 180) / 360, (1 - Math.asinh(Math.tan(la * Math.P
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const gris = h => { const v = Math.round(rgb(h).reduce((a, x, i) => a + x * [.3, .59, .11][i], 0)).toString(16).padStart(2, "0"); return "#" + v + v + v; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const line = (c, P) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+// p[4] : la trace reprend ici après un vide (voir GAP dans gpx.js), on lève le crayon
+const line = (c, P) => { c.beginPath(); P.forEach((p, i) => i && !p[4] ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+const boucler = (c, P) => P.some(p => p[4]) ? c.lineTo(P[0][0], P[0][1]) : c.closePath();
 
 // Texte avec espacement des lettres (ls). Certains navigateurs n'ont pas canvas.letterSpacing : lettre par lettre.
 function put(c, s, x, y, ls = 0) {
@@ -83,7 +85,7 @@ function fit(pts, x, y, w, h) {
   let a = 1e9, b = 1e9, e = -1e9, g = -1e9;
   for (const p of pts) { a = Math.min(a, p[0]); e = Math.max(e, p[0]); b = Math.min(b, p[1]); g = Math.max(g, p[1]); }
   const s = Math.min(w / (e - a || 1e-9), h / (g - b || 1e-9)), ox = x + (w - (e - a) * s) / 2 - a * s, oy = y + (h - (g - b) * s) / 2 - b * s;
-  const f = p => [p[0] * s + ox, p[1] * s + oy];
+  const f = p => p[4] ? [p[0] * s + ox, p[1] * s + oy, , , true] : [p[0] * s + ox, p[1] * s + oy];
   f.s = s; f.inv = (X, Y) => [(X - ox) / s, (Y - oy) / s];
   return f;
 }
@@ -125,14 +127,16 @@ function prepare(model, page, opts) {
   const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
+  d.vides = model.track.filter(p => p[4]).map(p => p[3]);   // km où la trace s'interrompt
   const la = model.track.reduce((s, p) => s + p[0], 0) / model.track.length;
   d.kmPer = 40075.017 * Math.cos(la * Math.PI / 180);   // km par unité Mercator
   d.hasEle = d.m.some(p => p[2] != null);
   const a = d.m[0], b = d.m.at(-1);
   d.loop = Math.hypot(a[0] - b[0], a[1] - b[1]) * d.kmPer < 2 && model.totalKm > 5;
-  d.at = km => {
+  // `apres` : au km d'un vide, le côté où la trace reprend
+  d.at = (km, apres = false) => {
     let lo = 0, hi = d.m.length - 1;
-    while (hi - lo > 1) { const q = (lo + hi) >> 1; d.m[q][3] < km ? lo = q : hi = q; }
+    while (hi - lo > 1) { const q = (lo + hi) >> 1; (apres ? d.m[q][3] <= km : d.m[q][3] < km) ? lo = q : hi = q; }
     const p = d.m[lo], r = d.m[hi], t = clamp((km - p[3]) / (r[3] - p[3] || 1), 0, 1);
     return p.map((v, i) => v + ((r[i] ?? v) - v) * t);
   };
@@ -140,14 +144,16 @@ function prepare(model, page, opts) {
   d.samp = (from, to, step, sig = 0, max = 5000) => {
     step = Math.max(step, (to - from) / max);
     const n = Math.max(8, Math.round((to - from) / step)), p = [];
-    for (let i = 0; i <= n; i++) p.push(d.at(from + (to - from) * i / n));
-    if (!sig) return p;
+    for (let i = 0; i <= n; i++) p.push(d.at(from + (to - from) * i / n, i === 0));
+    // le lissage ne déborde pas d'un côté à l'autre d'un vide
+    const vides = d.vides.filter(k => k > from && k < to).map(k => p.findIndex(q => q[3] > k)).filter(i => i > 0), bords = [0, ...vides, n + 1];
+    if (!sig) return p.map((q, i) => vides.includes(i) ? [...q, true] : q);
     const r = Math.ceil(sig * 3), g = [];
     for (let i = -r; i <= r; i++) g.push(Math.exp(-i * i / 2 / sig / sig));
     return p.map((_, i) => {
-      let x = 0, y = 0, s = 0; const rr = Math.min(r, i, n - i);
+      let x = 0, y = 0, s = 0, a = 0; while (bords[a + 1] <= i) a++; const rr = Math.min(r, i - bords[a], bords[a + 1] - 1 - i);
       for (let j = -rr; j <= rr; j++) { const q = p[i + j], w = g[j + r]; x += q[0] * w; y += q[1] * w; s += w; }
-      return [x / s, y / s, p[i][2], p[i][3]];
+      return i && i === bords[a] ? [x / s, y / s, p[i][2], p[i][3], true] : [x / s, y / s, p[i][2], p[i][3]];
     });
   };
   // textes
@@ -207,7 +213,7 @@ async function frontiere(c, d, duo) {
   const NUM = [A, B].find(v => contraste(v, "#FFFFFF") >= 4) || "#17150F";   // numéros dans les pastilles blanches
   if (contraste(A, B) < DUO_MIN) d.issues.push("Les deux couleurs de la frontière se ressemblent : les noms seront difficiles à lire.");
   const big = S => `900 extra-condensed ${S}px ${F}`;
-  const raw = d.samp(0, d.totalKm, .15, 2, 3500), a0 = raw[0], a1 = raw.at(-1);
+  const raw = d.samp(0, d.totalKm, .15, 2, 3500).map(p => p.slice(0, 4)), a0 = raw[0], a1 = raw.at(-1);
   // tracé couché : la frontière va d'un bord à l'autre et sépare le haut du bas (nord en haut) ; ou bien, au choix,
   // on tourne la carte pour que le chemin descende la feuille (flèche du nord à l'appui)
   let rot = 0;
@@ -435,10 +441,10 @@ async function cahier(c, d, choice) {
         const k = Math.min(bw / (a1 - a0 || 1e-9), bh / (b1 - b0 || 1e-9)); if (!b || k > b.k) b = { k, cs, sn };
       }
       const e = R.at(-1), dx = (e[0] - R[0][0]) * b.cs - (e[1] - R[0][1]) * b.sn; if (dx < 0) { b.cs = -b.cs; b.sn = -b.sn; }   // on lit de gauche à droite
-      const f = fit(R.map(p => [p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs]), x0, cy - bh / 2, bw, bh), Q0 = R.map(p => f([p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs]));
+      const f = fit(R.map(p => [p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs]), x0, cy - bh / 2, bw, bh), Q0 = R.map(p => f([p[0] * b.cs - p[1] * b.sn, p[0] * b.sn + p[1] * b.cs])), vide = q => R[q][4];
       const lo = Math.min(...Q0.map(p => p[0])) - x0, Q = Q0.map(p => [p[0] - lo, p[1]]);   // calé contre la marge
       const pen = clamp(.5 + rh / 170, .5, 1.5); c.strokeStyle = INK;
-      for (let q = 1; q < Q.length; q++) { const a = Q[q - 1], z = Q[q], t = Math.atan2(z[1] - a[1], z[0] - a[0]); c.lineWidth = (1.5 + 1.7 * Math.abs(Math.sin(t - .6)) ** 1.4) * pen; c.beginPath(); c.moveTo(...a); c.lineTo(...z); c.stroke(); }
+      for (let q = 1; q < Q.length; q++) { if (vide(q)) continue; const a = Q[q - 1], z = Q[q], t = Math.atan2(z[1] - a[1], z[0] - a[0]); c.lineWidth = (1.5 + 1.7 * Math.abs(Math.sin(t - .6)) ** 1.4) * pen; c.beginPath(); c.moveTo(...a); c.lineTo(...z); c.stroke(); }
       const rd = clamp(rh * .05, 2, 6); c.fillStyle = RED; c.beginPath(); c.arc(...Q[0], rd, 0, 7); c.fill();
       c.fillStyle = "#FDFDFB"; c.strokeStyle = RED; c.lineWidth = rd * .5; c.beginPath(); c.arc(...Q.at(-1), rd, 0, 7); c.fill(); c.stroke();
     }
@@ -656,7 +662,7 @@ async function crete(c, d, ton) {
     im.data[i * 4 + 3] = 255;
   }
   g.putImageData(im, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, 0, W, BM);
-  c.lineJoin = c.lineCap = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke();
+  c.lineJoin = c.lineCap = "round"; line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke();
   const rond = (p, t, r) => { c.fillStyle = INK; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
   if (d.many) d.stops.filter(v => v.onMap === false).forEach(v => { const p = f(d.at(v.km)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); });
   if (!d.loop) rond(P[0], "", 9);
@@ -724,7 +730,7 @@ async function minimal(c, d, choice) {
     c.restore();
     const gr = c.createLinearGradient(0, BAS - 170, 0, BAS - 20); gr.addColorStop(0, fond + "00"); gr.addColorStop(1, fond); c.fillStyle = gr; c.fillRect(0, BAS - 170, W, 170);
   } else d.credit = [];   // aucun relief dessiné : seule la source du tracé est à citer
-  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) c.closePath(); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
+  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
   if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
   const it = [d.zero, ...d.shown].slice(d.loop && d.shown.length ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
   for (const { p } of it) { c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); }
@@ -777,7 +783,7 @@ async function recit(c, d, choice) {
   // ---- le chemin
   // Nord en haut. Au choix : carte tournée pour que l'arrivée soit en bas (flèche du nord à l'appui).
   const top = 44, bas = H - FOOT, raw = d.samp(0, d.totalKm, .1, 2.5, 4000), an = Math.atan2(raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]), turn = !d.loop && Math.abs(an) > Math.PI / 5, rot = turn && !d.north ? an : 0;
-  const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];
+  const cs0 = Math.cos(rot), sn0 = Math.sin(rot), tour = p => [p[0] * cs0 - p[1] * sn0, p[0] * sn0 + p[1] * cs0, p[2], p[3]];   // sans les vides : le texte longe une ligne continue
   const P0 = raw.map(tour), f0 = fit(P0, d.loop ? W * .15 : W * .178, top + 34, W * (d.loop ? .7 : .644), bas - top - 68), P = P0.map(f0), f = p => f0(tour(p)), V = 15;
 
   // ---- le texte, en mots ; la couleur suit l'étape racontée dans la palette « une couleur par étape »

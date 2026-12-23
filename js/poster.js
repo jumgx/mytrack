@@ -113,7 +113,7 @@ async function loadAll(urls, onProgress) {
 export function mapFrame(model) {
   mettreEnPage(model);
   const M = L.map;
-  const pts = model.track.map(p => merc(p[0], p[1]));
+  const pts = model.track.map(p => p[4] ? [...merc(p[0], p[1]), true] : merc(p[0], p[1]));   // true : la trace reprend après un vide
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
   for (const [x, y] of pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
   const availH = M.h - M.padTop - M.padBottom, availW = M.w - 2 * M.padSide;
@@ -223,13 +223,14 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
   const P = [];
   frame.pts.forEach((p, i) => {
     const q = frame.toPx(p[0], p[1]), last = P[P.length - 1];
-    if (!last || i === frame.pts.length - 1 || Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) > 0.33) P.push(q);
+    if (p[2]) q[2] = true;
+    if (!last || i === frame.pts.length - 1 || p[2] || Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) > 0.33) P.push(q);
   });
 
 
   // tracé
   const path = new Path2D();
-  P.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y));
+  P.forEach(([x, y, gap], i) => i && !gap ? path.lineTo(x, y) : path.moveTo(x, y));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(path);
   ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(path);
@@ -418,6 +419,7 @@ function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [v >> 16, (v >> 
 function placeLabels(ctx, stops, P, model, reserved = []) {
   const segs = [];
   for (let i = 1; i < P.length; i++) {
+    if (P[i][2]) continue;
     const [x1, y1] = P[i - 1], [x2, y2] = P[i];
     segs.push([x1, y1, x2, y2, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]);
   }

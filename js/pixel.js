@@ -106,7 +106,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
   }
   // ---------------------------------------------------------------- chemin
   const pres = new Uint8Array(W * MH), tr = [];
-  for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1; for (let t = 0; t < k; t++) { const p = [L(a[0] + (b[0] - a[0]) * t / k), L(a[1] + (b[1] - a[1]) * t / k)], e = tr.at(-1); if (!e || e[0] !== p[0] || e[1] !== p[1]) tr.push(p); } }
+  for (let i = 1; i < P.length; i++) { if (P[i][4]) continue; const [a, b] = [P[i - 1], P[i]], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1; for (let t = 0; t < k; t++) { const p = [L(a[0] + (b[0] - a[0]) * t / k), L(a[1] + (b[1] - a[1]) * t / k)], e = tr.at(-1); if (!e || e[0] !== p[0] || e[1] !== p[1]) tr.push(p); } }
   for (const [x, y] of tr) for (let j = -7; j <= 9; j++) for (let i = -6; i <= 6; i++) if (x + i >= 0 && x + i < W && y + j >= 0 && y + j < MH) pres[(y + j) * W + x + i] = 1;
   for (const [x, y] of tr) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9) px(x + i, y + j, A.cheminB, 0);
   for (const [x, y] of tr) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) px(x + i, y + j, A.chemin, 1);

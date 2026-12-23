@@ -303,6 +303,13 @@ out center;`;
   return { places, lodging };
 }
 
+// Villes et villages autour de quelques points (bouts des traces importées)
+export async function placesAround(points) {
+  const boxes = points.map(([la, lo]) => { const c = 0.055 / Math.max(0.2, Math.cos(la * Math.PI / 180)); return [la - 0.055, lo - c, la + 0.055, lo + c].map(v => v.toFixed(3)).join(","); });
+  const j = await overpass(`[out:json][timeout:30];(${[...new Set(boxes)].map(b => `node["place"~"^(city|town|village|hamlet)$"]["name"](${b});`).join("")});out;`);
+  return (j.elements || []).filter(e => e.lat != null && e.tags?.name).map(e => ({ name: e.tags.name, type: e.tags.place, lat: e.lat, lon: e.lon, pop: +e.tags.population || 0, wd: e.tags.wikidata ? 1 : 0 }));
+}
+
 // Tous les lieux nommés où l'on peut s'arrêter (saisie d'une étape hors de la liste des villages) :
 // hébergements, stations de ski, cols, abris, gares, lieux-dits… avec leur nature en clair.
 const SPOTS = [

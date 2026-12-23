@@ -65,7 +65,7 @@ export async function blocs(c, d, choix, { fit, picto }) {
   const Z = E.map((v, i) => mer[i] ? 0 : 1 + Math.round(clamp((v - lo) / Math.max(hi - lo, 200), 0, 1) * (HMAX - 1))), h = (x, y) => x < 0 || y < 0 || x >= nx || y >= ny ? -BASE : Z[y * nx + x];
   // cases du chemin (reliées par un côté)
   const route = new Set(); let av = null;
-  for (const p of P0.map(f).concat(d.loop ? [f(P0[0])] : [])) { const q = [Math.floor(p[0]), Math.floor(p[1])]; if (av && (q[0] !== av[0] || q[1] !== av[1])) { if (q[0] !== av[0] && q[1] !== av[1]) route.add(av[1] * nx + q[0]); } route.add(q[1] * nx + q[0]); av = q; }
+  for (const p of P0.map(f).concat(d.loop ? [f(P0[0])] : [])) { if (p[4]) av = null; const q = [Math.floor(p[0]), Math.floor(p[1])]; if (av && (q[0] !== av[0] || q[1] !== av[1])) { if (q[0] !== av[0] && q[1] !== av[1]) route.add(av[1] * nx + q[0]); } route.add(q[1] * nx + q[0]); av = q; }
   for (const k of [...route]) if (k % nx < nx - 1) route.add(k + 1);   // deux cubes de large, pour bien le voir
   for (const k of route) if (mer[k]) { mer[k] = 0; Z[k] = 1; }
   // faces : carré de la grille transformé en parallélogramme

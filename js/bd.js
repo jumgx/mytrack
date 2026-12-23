@@ -14,7 +14,7 @@ const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 async function outils(c, d, { fit }) {
   await fonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "ÉÈÀÇŒ’!"].join(""));
   const o = {};
-  o.poly = (P, close = true) => { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); };
+  o.poly = (P, close = true) => { c.beginPath(); P.forEach((p, i) => i && !p[4] ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) P.some(p => p[4]) ? c.lineTo(P[0][0], P[0][1]) : c.closePath(); };   // p[4] : vide entre deux traces
   o.rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   o.disc = (x, y, r, col) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill(); };
   o.trait = (P, col, w, dash) => { c.save(); c.lineCap = c.lineJoin = "round"; c.strokeStyle = col; c.lineWidth = w; if (dash) c.setLineDash(dash); o.poly(P, d.loop); c.stroke(); c.restore(); };
@@ -245,7 +245,7 @@ export async function pop(c, d, choix, aide) {
   c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < W; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
   const n = k.noms(s => [o.larg(s.name.toUpperCase(), `27px ${BA}`) + 28, 40], 36, 24);
   let re = 31; k.its.forEach((a, i) => k.its.slice(i + 1).forEach(b => { re = Math.min(re, Math.max(21, Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * .62)); }));   // étapes proches : étoiles plus petites
-  const P2 = k.P.map(p => [p[0] + 6, p[1] + 8]); o.trait(P2, N, 27); o.trait(k.P, N, 27); o.trait(k.P, A.trace, 15);
+  const P2 = k.P.map(p => [p[0] + 6, p[1] + 8, , , p[4]]); o.trait(P2, N, 27); o.trait(k.P, N, 27); o.trait(k.P, A.trace, 15);
   for (const s of d.many ? d.stops.filter(s => s.onMap === false) : []) o.disc(...k.pt(s), 6, N);
   for (const b of n) { const [x, y, x1, y1] = b.bx; c.strokeStyle = N; c.lineWidth = 5; c.beginPath(); c.moveTo(...b.p); c.lineTo(b.sd > 0 ? x : x1, (y + y1) / 2); c.stroke(); }
   for (const { s, p } of k.its) { const P = eclat(p[0], p[1], re, re * .66, 11); c.lineJoin = "round"; o.poly(P); c.strokeStyle = N; c.lineWidth = 7; c.stroke(); c.fillStyle = s.n ? A.etoile : N; c.fill(); if (s.n && !d.day) o.t(String(s.n), p[0], p[1] + re * .3, `${re * .74}px ${LU}`, "#FFFFFF", { al: "center" }); else o.disc(...p, 7, "#FFFFFF"); }

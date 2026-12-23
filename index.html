@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=41">
+<link rel="stylesheet" href="css/app.css?v=42">
 </head>
 <body>
 
@@ -24,11 +24,24 @@
       <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) -->
       <h1><span class="vh">Votre itinérance, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on">Votre itinérance, en une affiche.</span></span></h1>
       <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
-      <div id="home-form"></div>
-      <div class="h-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
+      <div class="h-card">
+        <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
+        <div id="home-form"></div>
+        <div id="home-gpx" hidden>
+          <div class="drop" id="gpx-drop">
+            <h2>Déposez vos fichiers GPX</h2>
+            <p>Un seul ou plusieurs, à pied ou à vélo. S'il y en a plusieurs, on les met bout à bout.</p>
+            <button type="button" class="h-cta" id="gpx-pick">Choisir des fichiers</button>
+          </div>
+          <p class="status" id="gpx-status" role="status"></p>
+          <details><summary>Où trouver mes fichiers GPX&nbsp;?</summary><p>Sur le site de Strava, depuis un ordinateur&nbsp;: ouvrez votre sortie, cliquez sur le menu «&nbsp;…&nbsp;», puis sur l'export GPX. La plupart des GPS et des applications de sport proposent aussi un export GPX.</p></details>
+          <p class="h-free">Gratuit, sans compte. Fichier JPG ou PDF à imprimer.</p>
+        </div>
+      </div>
+      <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=39" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=40" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -71,7 +84,7 @@
       <div>
         <details open><summary>C'est vraiment gratuit&nbsp;?</summary><p>Oui, le site est gratuit en version Beta. Vous payez seulement l'impression, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Faut-il créer un compte&nbsp;?</summary><p>Non. Le compte Google est facultatif&nbsp;: il sert à retrouver vos cartes sur votre téléphone comme sur votre ordinateur.</p></details>
-        <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Importez vos traces GPX&nbsp;: un fichier pour toute la marche, ou un par jour.</p></details>
+        <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
       </div>
@@ -185,6 +198,37 @@
       </div>
     </aside>
   </div>
+</section>
+
+<!-- =============================================================== ASSEMBLAGE DE TRACES GPX -->
+<section class="screen" id="assemblage" hidden>
+  <nav class="bar">
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
+    <div class="bar-links"><div class="acct"></div></div>
+  </nav>
+  <div class="as-w">
+    <h1>Mettez vos traces bout à bout</h1>
+    <div class="as-duo">
+      <div class="as-left">
+        <div class="as-by">
+          <p id="as-by-label">Sur l'affiche, une étape par</p>
+          <div class="seg as-seg" role="group" aria-labelledby="as-by-label"><button type="button" data-by="jour">Jour</button><button type="button" data-by="sortie">Sortie</button><button type="button" data-by="trait">Un seul trait</button></div>
+          <p class="as-help" id="as-help"></p>
+        </div>
+        <p class="as-note" id="as-note" hidden></p>
+        <div class="as-warn" id="as-order" hidden><span>Les traces ne sont plus dans l'ordre des dates.</span><button type="button" class="pill ghost-b small" id="as-sort">Ranger par date</button></div>
+        <ol class="as-list" id="as-list"></ol>
+        <button type="button" class="pill ghost-b as-add" id="as-add">Ajouter des fichiers</button>
+      </div>
+      <div class="as-right">
+        <canvas id="as-map" role="img" aria-label="Carte des traces mises bout à bout"></canvas>
+        <div class="as-nums" id="as-nums"></div>
+        <p class="as-help" id="as-places" role="status"></p>
+      </div>
+    </div>
+  </div>
+  <div class="as-bar"><div><p id="as-status" role="status">Vous pourrez encore changer les étapes, les textes et le style.</p><button type="button" class="h-cta" id="as-go">Créer mon affiche</button></div></div>
+  <p class="vh" id="as-live" aria-live="polite"></p>
 </section>
 
 <div class="wall" id="wall" hidden role="dialog" aria-modal="true" aria-label="Aperçu au mur">
@@ -480,28 +524,29 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=39",
-  "./js/blocs.js": "./js/blocs.js?v=39",
-  "./js/config.js": "./js/config.js?v=39",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=39",
-  "./js/generate.js": "./js/generate.js?v=39",
-  "./js/gpx.js": "./js/gpx.js?v=39",
-  "./js/history.js": "./js/history.js?v=39",
-  "./js/model.js": "./js/model.js?v=39",
-  "./js/pictos.js": "./js/pictos.js?v=39",
-  "./js/pixel.js": "./js/pixel.js?v=39",
-  "./js/poster.js": "./js/poster.js?v=39",
-  "./js/print.js": "./js/print.js?v=39",
-  "./js/recit.js": "./js/recit.js?v=39",
-  "./js/relief.js": "./js/relief.js?v=39",
-  "./js/sources.js": "./js/sources.js?v=39",
-  "./js/styles.js": "./js/styles.js?v=39",
-  "./js/voies.js": "./js/voies.js?v=39",
-  "./js/zip.js": "./js/zip.js?v=39",
-  "./js/zoom.js": "./js/zoom.js?v=39"
+  "./js/bd.js": "./js/bd.js?v=40",
+  "./js/blocs.js": "./js/blocs.js?v=40",
+  "./js/config.js": "./js/config.js?v=40",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=40",
+  "./js/generate.js": "./js/generate.js?v=40",
+  "./js/gpx.js": "./js/gpx.js?v=40",
+  "./js/history.js": "./js/history.js?v=40",
+  "./js/model.js": "./js/model.js?v=40",
+  "./js/pictos.js": "./js/pictos.js?v=40",
+  "./js/pixel.js": "./js/pixel.js?v=40",
+  "./js/poster.js": "./js/poster.js?v=40",
+  "./js/print.js": "./js/print.js?v=40",
+  "./js/recit.js": "./js/recit.js?v=40",
+  "./js/relief.js": "./js/relief.js?v=40",
+  "./js/sources.js": "./js/sources.js?v=40",
+  "./js/styles.js": "./js/styles.js?v=40",
+  "./js/traces.js": "./js/traces.js?v=40",
+  "./js/voies.js": "./js/voies.js?v=40",
+  "./js/zip.js": "./js/zip.js?v=40",
+  "./js/zoom.js": "./js/zoom.js?v=40"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=41"></script>
+<script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>

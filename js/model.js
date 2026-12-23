@@ -1,7 +1,7 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
 import { PALETTES, TILES, DEFAULTS, paletteFor, styleOf, textSizeOf } from "./config.js";
-import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation } from "./gpx.js";
+import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation, rawPoint } from "./gpx.js";
 import { storyText } from "./recit.js";
 
 // Langues de l'affiche
@@ -127,6 +127,11 @@ export function buildModel(state) {
       while (i < full.length - 1 && full[i][3] - full[i0][3] < s.kmTarget) i++;
     } else {
       i = nearestIndex(full, s.lat, s.lon, from);
+      // traces assemblées : on repasse souvent au même endroit (retour au gîte chaque soir), le km attendu départage
+      if (s.atKm != null) {
+        const near = distKm([s.lat, s.lon], full[i]) + 0.05;
+        for (let j = i + 1; j < full.length; j++) if (Math.abs(full[j][3] - s.atKm) < Math.abs(full[i][3] - s.atKm) && distKm([s.lat, s.lon], full[j]) < near) i = j;
+      }
       // boucle ou aller-retour dont l'arrivée est exactement le départ : c'est la fin de la trace, pas le début
       if (s === state.stages.at(-1) && full[i][3] - full[i0][3] < 0.3 && full.at(-1)[3] > 1 && distKm([s.lat, s.lon], full.at(-1)) < 0.3) i = full.length - 1;
     }
@@ -134,7 +139,7 @@ export function buildModel(state) {
     idx.push(i); from = i;
   }
   const iEnd = idx.filter(v => v != null).at(-1) ?? full.length - 1;
-  let track = full.slice(i0, iEnd + 1).map(p => [p[0], p[1], p[2]]);
+  let track = full.slice(i0, iEnd + 1).map((p, i) => i ? rawPoint(p) : [p[0], p[1], p[2]]);
   // départ hors du GR (ex. depuis la maison) : on relie en ligne droite au point le plus proche
   let approach = 0;
   if (state.start?.lat != null) {
@@ -199,7 +204,8 @@ export function buildModel(state) {
   const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : "—");
   // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (Julie, 22/12)
   const day = stops.length === 1 && !stops[0].restAfter;
-  const nDays = stops.length + stops.filter(s => s.restAfter).length;
+  // deux étapes le même jour (deux sorties assemblées) : un seul jour
+  const nDays = stops.length + stops.filter(s => s.restAfter).length - stops.filter((s, i) => i && s.date && stops[i - 1].date && +s.date === +stops[i - 1].date).length;
   const stagesTxt = (ov.days || T.stagesLabel).replace("{n}", nDays);
 
   let startName = state.start?.name || "";
@@ -228,6 +234,9 @@ export function buildModel(state) {
       e.both = true;
     }
   }
+
+  const joined = { frontiere: "La frontière", recit: "Le récit" }[styleOf(state.style)];
+  if (joined && track.some(p => p[4])) warnings.push(`Vous avez laissé un vide entre deux traces. « ${joined} » a besoin d'une ligne continue : le vide y est relié en ligne droite, sans compter dans les km.`);
 
   const lastDate = stops.at(-1)?.date || start;
   const model = {
