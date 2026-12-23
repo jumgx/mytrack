@@ -312,6 +312,7 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 @media (max-width:759px){.minimap.empty{display:none}}
 /* temps de chargement : voile vert transparent, logo animé sur un disque blanc (Julie, 21/12) */
 #gen-wait:not([hidden]){position:fixed;inset:0;z-index:50;justify-content:center;gap:8px;padding:24px;background:rgba(31,132,67,.86);backdrop-filter:blur(3px);color:#fff;animation:fadein .25s ease both}
+body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul logo à la fois */
 #gen-wait .wait-step{color:rgba(255,255,255,.85)}
 #gen-wait .wait-msg{font-size:22px}
 #gen-wait .walker,#preview-busy .walker{background:#fff;border-radius:50%;padding:6px;box-shadow:0 8px 30px rgba(0,0,0,.18)}

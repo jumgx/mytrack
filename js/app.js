@@ -114,8 +114,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=43";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=43")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=44";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=44")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -127,7 +127,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=43`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=44`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -192,7 +192,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=43" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=44" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -583,7 +583,7 @@ async function importGpx(files, add = false) {
   gpxStatus("");
   if (list.length > 1 || add || bad.length) { go("assemblage"); return; }
   // une seule trace : rien à assembler
-  try { await createFromTraces("trait", t => gpxStatus(t)); gpxStatus(""); }
+  try { await createFromTraces("trait"); }
   catch (e) { gpxStatus(e.message, true); }
 }
 
@@ -673,8 +673,21 @@ function lookAround(retry = false) {
     if (done && !$("assemblage").hidden) renderAsm();
   })();
 }
-// Traces → affiche modifiable
-async function createFromTraces(mode, say) {
+// Traces → affiche modifiable, sous le voile vert d'attente jusqu'à ce que l'affiche soit dessinée (Julie, 23/12)
+async function createFromTraces(mode) {
+  const wait = $("gen-wait"), step = wait.querySelector(".wait-step"), say = t => { step.textContent = t; };
+  if (wait.parentElement !== document.body) document.body.appendChild(wait);
+  say(""); waiting(wait, true);
+  const shown = new Promise(ok => setTimeout(ok, 1000));   // une seconde au moins : plus court, le voile clignote
+  try {
+    await new Promise(ok => setTimeout(ok, 60));   // le voile s'affiche avant les calculs
+    await buildFromTraces(mode, say);
+    const drawn = new Promise(ok => { firstDraw = { say, ok }; }), left = new Promise(ok => { leftEditor = ok; });
+    say(""); go("editeur");
+    await Promise.race([Promise.all([drawn, shown]), left, new Promise(ok => setTimeout(ok, 30000))]);   // carte très lente : l'éditeur, avec sa propre attente, prend le relais
+  } finally { firstDraw = leftEditor = null; waiting(wait, false); say(""); }
+}
+async function buildFromTraces(mode, say) {
   const L = asm.list;
   if (mode !== "trait" && looking) { say("On cherche les villages…"); await Promise.race([looking, new Promise(ok => setTimeout(ok, 8000))]); }
   const r = traces.assemble(L, { mode, choices: asm.choices }), pts = r.points;
@@ -693,7 +706,6 @@ async function createFromTraces(mode, say) {
   state.stages = r.stages.map(s => ({ ...newStage(), name: mode === "trait" ? to || one && $("in-to").value.trim() || "Arrivée" : stageName(s), lat: s.lat, lon: s.lon, atKm: s.atKm, date: s.date, restAfter: s.restAfter }));
   save();
   if (!asm.counted) { asm.counted = true; countStart("gpx"); }   // revenir à l'assemblage puis recréer ne compte pas deux fois
-  go("editeur");
 }
 function setupGpx() {
   const input = $("file-gpx");
@@ -731,7 +743,7 @@ function setupGpx() {
   $("as-go").addEventListener("click", async () => {
     const b = $("as-go"), st = $("as-status"), idle = "Vous pourrez encore changer les étapes, les textes et le style.";
     b.disabled = true; st.classList.remove("err");
-    try { await createFromTraces(asm.by, t => { st.textContent = t; }); st.textContent = idle; }
+    try { await createFromTraces(asm.by); st.textContent = idle; }
     catch (e) { st.textContent = e.message; st.classList.add("err"); }
     b.disabled = false;
   });
@@ -818,7 +830,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=43`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=44`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1803,6 +1815,8 @@ export function pageLayout(s, pxPerMm) {   // s : affiche (format, orient)
 }
 let previewTimer, renderId = 0, lastPage = null;
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 350); }
+let firstDraw = null, leftEditor = null;   // { say, ok } : le voile d'attente qui suit le premier dessin (voir createFromTraces)
+window.addEventListener("hashchange", () => { if (location.hash !== "#editeur") leftEditor?.(); });
 async function renderPreview() {
   if ($("editeur").hidden) return;
   const id = ++renderId;
@@ -1822,7 +1836,7 @@ async function renderPreview() {
   const busy = $("preview-busy");
   if (busy.hidden) { busy.hidden = false; waiting(busy, true); }
   try {
-    const info = await renderPoster(off, model, page, { onProgress: (a, b) => { busy.querySelector(".wait-step").textContent = `Morceaux de carte : ${a}/${b}`; } });
+    const info = await renderPoster(off, model, page, { onProgress: (a, b) => { const t = `Morceaux de carte : ${a}/${b}`; busy.querySelector(".wait-step").textContent = t; firstDraw?.say(t); } });
     if (id !== renderId) return;
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     if (WATERMARK) await watermark(c);
@@ -1830,7 +1844,7 @@ async function renderPreview() {
     renderQuality(info); renderTurn(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
-  finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); } }
+  finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); firstDraw?.ok(); } }
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
@@ -2092,7 +2106,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=43")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=44")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
