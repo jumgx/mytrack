@@ -272,7 +272,7 @@ export async function autoRegions(points, a, b) {
     const ia = nearest(points, a.lat, a.lon).i, ib = nearest(points, b.lat, b.lon).i;
     pts = points.slice(Math.min(ia, ib), Math.max(ia, ib) + 1);
   }
-  const t = withKm(pts.map(p => [p[0], p[1]]));
+  const t = withKm(pts.map(p => [p[0], p[1], null, p[3]]));
   const total = t.at(-1)?.[3];
   if (!total) return [];
   // un échantillon tous les ~6 km (extrémités comprises), 30 au plus

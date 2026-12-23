@@ -6,6 +6,7 @@
 // seule façon de faire respecter la limite par les règles Firestore.
 // Liens de partage : shares/{code}, 72 h, voir plus bas.
 
+import { thin } from "./gpx.js";
 import { firebaseConfig, FIREBASE_VERSION } from "./firebase-config.js";
 
 const LOCAL = "mytrack:historique";
@@ -73,7 +74,9 @@ function compactProject(project, max = MAX_DOC) {
   const p = structuredClone(project);
   let json = JSON.stringify(p);
   while (json.length > max && p.route?.points?.length > 200) {
-    p.route.points = p.route.points.filter((_, i, a) => i % 2 === 0 || i === a.length - 1);
+    const n = p.route.points.length;
+    p.route.points = thin(p.route.points, 2, p.stages);
+    if (p.route.points.length === n) break;
     json = JSON.stringify(p);
   }
   if (json.length > max) throw new Error("cette affiche contient trop de données pour être enregistrée.");

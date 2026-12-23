@@ -4,12 +4,13 @@ import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, fo
 import { sheetFor, posterPdf } from "./print.js";
 import { newZip } from "./zip.js";
 import { createZoom } from "./zoom.js";
-import { parseGpx, mergeTracks, distKm, withKm } from "./gpx.js";
-import { geocode, fillElevationOpenMeteo, suggestPlaces } from "./sources.js";
+import { parseGpx, distKm, withKm, rawPoint, sift, thin } from "./gpx.js";
+import { geocode, fillElevationOpenMeteo, suggestPlaces, placesAround } from "./sources.js";
 import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import { WAIT_LINES } from "./recit.js";
+import * as traces from "./traces.js";
 import * as history from "./history.js";
 import { countVisit, countStart, countDownload, setupCounters, renderCounters } from "./compteurs.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
@@ -77,7 +78,7 @@ function followElevation(r) {
 
 // ================================================================== navigation
 const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
-const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "editeur"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "assemblage", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
@@ -86,7 +87,7 @@ function route() {
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
   if (!SCREENS.includes(s)) s = "accueil";
-  if (s === "editeur" && !state.route) s = "accueil";
+  if (s === "editeur" && !state.route || s === "assemblage" && !asm.list.length) s = "accueil";
   show(s);
 }
 function show(s, { keep = false } = {}) {
@@ -99,6 +100,7 @@ function show(s, { keep = false } = {}) {
   }
   if (s === "infos") { placeForm("infos-form"); fillInfos(keep); }
   if (s === "accueil") { $("link-resume").hidden = !state.route; placeForm("home-form"); if (!stay) fillInfos(false); renderHome(); }
+  if (s === "assemblage") renderAsm();
   if (s === "exemples") renderExamples();
   if (s === "mes-cartes") renderCards();
   if (s === "compteurs") renderCounters();
@@ -112,8 +114,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=39";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=39")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=43";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=43")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -125,7 +127,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=39`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=43`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -190,7 +192,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=39" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=43" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -217,7 +219,7 @@ async function renderHome() {
 }
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const toTop = () => window.scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
-function startForm() { toTop(); $("in-from").focus({ preventScroll: true }); }
+function startForm() { homeMode("chemin"); toTop(); $("in-from").focus({ preventScroll: true }); }
 // Le formulaire est unique : sur l'accueil pour une nouvelle affiche, sur sa page pour « Modifier les quatre infos »
 function placeForm(where) {
   const f = $("form-infos"), home = where === "home-form";
@@ -544,38 +546,196 @@ function suggestTitle(r) {
   return [ref, name].filter(Boolean).join(" : ") || r.name || "Mon itinérance";
 }
 
-async function importGpx(files) {
+// ---------------------------------------------------------------- traces GPX : lecture, puis assemblage s'il y en a plusieurs
+const asm = { list: [], by: "jour", choices: {}, how: "date", ends: {}, look: 0, note: "" };
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+// « Mes traces GPX » ou « Un chemin balisé » sur l'accueil
+function homeMode(m) {
+  const gpx = m === "gpx";
+  $("by-gpx").setAttribute("aria-pressed", gpx); $("by-trail").setAttribute("aria-pressed", !gpx);
+  $("home-gpx").hidden = !gpx; $("home-form").hidden = $("home-try").hidden = gpx;
+}
+function gpxStatus(t, err = false) {
+  for (const id of ["gpx-status", "gen-status"]) { $(id).textContent = t; $(id).classList.toggle("err", err); }
+  if (!$("assemblage").hidden) { $("as-note").textContent = t; $("as-note").hidden = !t; $("as-note").classList.toggle("err", err); }
+}
+async function importGpx(files, add = false) {
   if (!files.length) return;
-  const st = (t, err = false) => { $("gen-status").textContent = t; $("gen-status").classList.toggle("err", err); };
-  try {
-    st("Lecture des GPX…");
-    files.sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true }));
-    const parsed = [];
-    for (const f of files) parsed.push(parseGpx(await f.text()));
-    const { track, endKm } = mergeTracks(parsed);
-    const pts = track.map(p => [+p[0].toFixed(6), +p[1].toFixed(6), p[2] == null ? null : Math.round(p[2])]);
-    if (pts.filter(p => p[2] != null).length < pts.length * 0.5) {
-      pts.forEach(p => { p[2] = null; });
-      await fillElevationOpenMeteo(pts, (a, b) => st(`Altitudes ${a}/${b}…`));
-      pts.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
+  gpxStatus("Lecture des fichiers…");
+  const bad = [], found = [];
+  let twice = 0;
+  for (const f of files) {
+    try {
+      if (!/\.gpx$/i.test(f.name) && !/gpx/i.test(f.type)) throw new Error();
+      const parts = parseGpx(await f.text()).parts.map(p => traces.toPiece(p, f.name)).filter(Boolean);
+      if (!parts.length) throw new Error();
+      for (const t of parts) if ([...(add ? asm.list : []), ...found].some(o => traces.same(o, t))) twice++; else found.push(t);
+    } catch { bad.push(f.name); }
+  }
+  const notes = [
+    bad.length ? `${bad.length > 1 ? "Fichiers impossibles" : "Fichier impossible"} à lire comme un GPX : ${bad.join(", ")}.` : "",
+    twice ? `${twice > 1 ? `${twice} traces étaient` : "Une trace était"} en double : gardée${twice > 1 ? "s" : ""} une seule fois.` : "",
+  ].filter(Boolean).join(" ");
+  if (!found.length) { gpxStatus(notes, true); return; }
+  if (!add) Object.assign(asm, { list: [], by: "jour", choices: {}, ends: {}, counted: false });
+  const { list, how } = traces.sortPieces([...asm.list, ...found]);
+  Object.assign(asm, { list, how, note: notes });
+  gpxStatus("");
+  if (list.length > 1 || add || bad.length) { go("assemblage"); return; }
+  // une seule trace : rien à assembler
+  try { await createFromTraces("trait", t => gpxStatus(t)); gpxStatus(""); }
+  catch (e) { gpxStatus(e.message, true); }
+}
+
+const BY_HELP = {
+  jour: "Deux sorties le même jour forment une seule étape.",
+  sortie: "Chaque trace devient une étape, même le même jour.",
+  trait: "Pour une sortie enregistrée en plusieurs morceaux : ni étape, ni numéro.",
+};
+const dayTxt = day => day ? parseDate(day).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : "sans date";
+const endsOf = t => asm.ends[t.id] || {};
+function pieceName(t) {
+  const { from, to } = endsOf(t);
+  return from && to ? from === to ? `Autour ${deFr(to)}` : `${from} → ${to}` : t.name;
+}
+// Nom d'une étape : le village où elle finit, sinon le nom de la trace
+const stageName = s => endsOf(s.piece).to || s.piece.name;
+
+const ICON = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const UP = ICON("M12 19V5M6 11l6-6 6 6"), DOWN = ICON("M12 5v14M6 13l6 6 6-6"), CROSS = ICON("M6 6l12 12M18 6L6 18");
+function renderAsm() {
+  const L = asm.list, J = traces.links(L, asm.choices), N = traces.stageNumbers(L, asm.by), line = asm.by === "trait";
+  for (const b of document.querySelectorAll("#assemblage [data-by]")) b.setAttribute("aria-pressed", b.dataset.by === asm.by);
+  $("as-help").textContent = BY_HELP[asm.by];
+  const undated = L.filter(t => !t.time).length;
+  const order = undated && L.length > 1 ? `${undated === L.length ? "Vos fichiers n'ont pas de date" : `${plural(undated, "fichier")} sans date`} : ${asm.how === "proche" ? "on a rangé les traces pour qu'elles se suivent sur la carte" : "on a suivi l'ordre des noms de fichiers"}. Vérifiez l'ordre.` : "";
+  $("as-note").textContent = [asm.note, order].filter(Boolean).join(" "); $("as-note").hidden = !$("as-note").textContent; $("as-note").classList.remove("err");
+  $("as-order").hidden = !traces.outOfOrder(L);
+  $("as-list").innerHTML = L.map((t, i) => {
+    const j = J[i], sameDay = j && asm.by === "jour" && N[i] === N[i - 1], name = esc(pieceName(t)), info = [dayTxt(t.day), `${fmtKm(t.km)}\u00a0km`, t.file].map(esc).join(" · ");
+    const band = !j ? "" : j.gap ? `<div class="as-gap"><span>${j.join ? `Il manque ${fmtKm(j.km)} km entre ces deux traces : reliés en ligne droite.` : `${fmtKm(j.km)} km laissés vides entre ces deux traces.`}</span><span class="seg" role="group" aria-label="Que faire de ce vide de ${fmtKm(j.km)} km"><button type="button" data-join="${j.key}" aria-pressed="${j.join}">Relier</button><button type="button" data-void="${j.key}" aria-pressed="${!j.join}">Laisser vide</button></span></div>` : sameDay ? `<div class="as-same">Même jour : réunies en une étape.</div>` : "";
+    return `<li>${band}<div class="as-row"><span class="as-n${line ? " line" : ""}">${line ? "" : N[i]}</span><span class="as-t"><b>${name}</b><span>${info}</span></span><span class="as-acts">
+      <button type="button" data-act="up" data-i="${i}" aria-label="Monter : ${name}"${i ? "" : " disabled"}>${UP}</button><button type="button" data-act="down" data-i="${i}" aria-label="Descendre : ${name}"${i < L.length - 1 ? "" : " disabled"}>${DOWN}</button><button type="button" data-act="del" data-i="${i}" aria-label="Retirer : ${name}">${CROSS}</button></span></div></li>`;
+  }).join("");
+  const r = traces.assemble(L, { mode: asm.by, choices: asm.choices }), days = new Set(L.map(t => t.day).filter(Boolean)).size;
+  $("as-nums").innerHTML = [[Math.round(r.km).toLocaleString("fr-FR"), "km"], ...(days ? [[days, days > 1 ? "jours" : "jour"]] : []), ...(line ? [] : [[r.stages.length, r.stages.length > 1 ? "étapes" : "étape"]])].map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+  $("as-go").disabled = !L.length;
+  drawAsm(r);
+  lookAround();
+}
+// Carte : traces en vert, raccords en pointillé, étapes numérotées
+function drawAsm(r) {
+  const cv = $("as-map"), w = cv.clientWidth, h = cv.clientHeight, z = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext("2d");
+  if (!w) return;
+  cv.width = Math.round(w * z); cv.height = Math.round(h * z); c.scale(z, z);
+  const L = asm.list, J = traces.links(L, asm.choices), all = r.points; if (!all.length) return;
+  let a = 90, b = -90, e = 180, g = -180; for (const p of all) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); e = Math.min(e, p[1]); g = Math.max(g, p[1]); }
+  const k = Math.cos((a + b) / 2 * Math.PI / 180), mx = Math.min(70, w * .16), my = 44, s = Math.min((w - 2 * mx) / ((g - e) * k || 1e-6), (h - 2 * my) / (b - a || 1e-6));
+  const f = p => [w / 2 + (p[1] - (e + g) / 2) * k * s, h / 2 - (p[0] - (a + b) / 2) * s];
+  const path = pts => { const n = Math.max(1, Math.floor(pts.length / 1500)); c.beginPath(); pts.forEach((p, i) => { if (i % n && i < pts.length - 1) return; const q = f(p); i ? c.lineTo(...q) : c.moveTo(...q); }); };
+  c.lineJoin = c.lineCap = "round";
+  c.strokeStyle = "#1a1c19"; c.lineWidth = 2; c.setLineDash([2, 5]);
+  J.forEach((j, i) => { if (j?.gap && j.join) { path([L[i - 1].points.at(-1), L[i].points[0]]); c.stroke(); } });
+  c.setLineDash([]);
+  for (const [col, lw] of [["#fff", 7], ["#1f8443", 3.5]]) for (const t of L) { path(t.points); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); }
+  const line = asm.by === "trait", dots = [{ p: f(all[0]), t: "", name: endsOf(L[0]).from || "Départ" }, ...r.stages.map((s, i) => ({ p: f([s.lat, s.lon]), t: line ? "" : String(i + 1), name: stageName(s) }))];
+  // noms : à côté de leur point, sans chevauchement ; ceux qui n'ont pas de place restent dans la liste
+  const taken = dots.map(({ p }) => [p[0] - 12, p[1] - 12, p[0] + 12, p[1] + 12]), hit = q => q[0] < 4 || q[2] > w - 4 || q[1] < 4 || q[3] > h - 4 || taken.some(o => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]);
+  c.font = `600 13px Inter, system-ui, sans-serif`; c.textAlign = "left"; c.textBaseline = "middle";
+  const seen = new Set();
+  for (const { p: [x, y], name } of [dots.at(-1), ...dots.slice(0, -1)]) {
+    if (seen.has(name)) continue;
+    const tw = c.measureText(name).width; if (tw > w * .5) continue;
+    const spots = [[x - tw / 2, y - 24], [x - tw / 2, y + 24], [x + 16, y], [x - 16 - tw, y], [x + 8, y - 24], [x - 8 - tw, y + 24]];
+    const q = spots.find(([u, v]) => !hit([u, v - 9, u + tw, v + 9])); if (!q) continue;
+    seen.add(name); taken.push([q[0] - 3, q[1] - 9, q[0] + tw + 3, q[1] + 9]);
+    c.strokeStyle = "#e9efe6"; c.lineWidth = 4; c.strokeText(name, ...q); c.fillStyle = "#1a1c19"; c.fillText(name, ...q);
+  }
+  c.textAlign = "center"; c.font = `600 12px Inter, system-ui, sans-serif`;
+  for (const { p: [x, y], t } of dots) { c.beginPath(); c.arc(x, y, t ? 11 : 7, 0, 7); c.fillStyle = "#1a1c19"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#fff"; c.stroke(); if (t) { c.fillStyle = "#fff"; c.fillText(t, x, y + .5); } }
+}
+// Villages de départ et d'arrivée de chaque trace (OpenStreetMap) ; sans réponse, les noms des fichiers restent
+let looking = null;
+function lookAround(retry = false) {
+  const todo = asm.list.filter(t => !(t.id in asm.ends)); if (!todo.length || looking && !retry) return looking;
+  const st = $("as-places"); st.textContent = "On cherche les villages de départ et d'arrivée…";
+  return looking = (async () => {
+    let done = false;
+    try {
+      const places = await placesAround(todo.flatMap(t => [t.points[0], t.points.at(-1)]));
+      for (const t of todo) asm.ends[t.id] = { from: traces.placeNear(t.points[0], places)?.name || "", to: traces.placeNear(t.points.at(-1), places)?.name || "" };
+      st.textContent = ""; done = true;
+    } catch {
+      st.innerHTML = `Les noms des villages n'ont pas pu être trouvés : les étapes prennent le nom de vos traces, à changer ensuite si besoin. <button type="button" class="link">Réessayer</button>`;
+      st.querySelector("button").addEventListener("click", () => lookAround(true));
     }
-    const keep = state; state = blank(); setKept(null);
-    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
-    state.route = { source: "gpx", name: parsed.map(p => p.name).filter(Boolean)[0] || files[0].name, points: pts };
-    state.start = { ...state.start, name: $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
-    state.startDate = $("in-start").value;
-    state.title = state.route.name;
-    if (files.length > 1) {
-      state.stages = endKm.map((km, i) => {
-        const p = track.reduce((a, b) => Math.abs(b[3] - km) < Math.abs(a[3] - km) ? b : a);
-        return { ...newStage(), name: parsed[i].name || files[i].name.replace(/\.gpx$/i, ""), lat: p[0], lon: p[1] };
-      });
-    } else {
-      const last = pts.at(-1);
-      state.stages = [{ ...newStage(), name: $("in-to").value.trim() || "Arrivée", lat: last[0], lon: last[1] }];
-    }
-    save(); countStart("gpx"); go("editeur");
-  } catch (e) { st(e.message, true); }
+    looking = null;
+    if (done && !$("assemblage").hidden) renderAsm();
+  })();
+}
+// Traces → affiche modifiable
+async function createFromTraces(mode, say) {
+  const L = asm.list;
+  if (mode !== "trait" && looking) { say("On cherche les villages…"); await Promise.race([looking, new Promise(ok => setTimeout(ok, 8000))]); }
+  const r = traces.assemble(L, { mode, choices: asm.choices }), pts = r.points;
+  if (pts.filter(p => p[2] != null).length < pts.length * 0.5) {
+    pts.forEach(p => { p[2] = null; });
+    await fillElevationOpenMeteo(pts, (a, b) => say(`Altitudes ${a}/${b}…`));
+    pts.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
+  }
+  const one = L.length === 1, from = endsOf(L[0]).from, to = endsOf(L.at(-1)).to;
+  const keep = state; state = blank(); setKept(null);
+  Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
+  state.title = one || !from || !to ? L[0].name : from === to ? `Autour ${deFr(to)}` : `${cap(deFr(from))} ${aFr(to)}`;
+  state.route = { source: "gpx", name: state.title, points: pts };
+  state.start = { ...state.start, name: from || one && $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
+  state.startDate = r.startDate || (one ? $("in-start").value : "");
+  state.stages = r.stages.map(s => ({ ...newStage(), name: mode === "trait" ? to || one && $("in-to").value.trim() || "Arrivée" : stageName(s), lat: s.lat, lon: s.lon, atKm: s.atKm, date: s.date, restAfter: s.restAfter }));
+  save();
+  if (!asm.counted) { asm.counted = true; countStart("gpx"); }   // revenir à l'assemblage puis recréer ne compte pas deux fois
+  go("editeur");
+}
+function setupGpx() {
+  const input = $("file-gpx");
+  let adding = false;
+  const choose = add => { adding = add; input.click(); };
+  input.addEventListener("change", async e => { const files = [...e.target.files], add = adding; adding = false; e.target.value = ""; await importGpx(files, add); });
+  input.addEventListener("cancel", () => { adding = false; });
+  $("by-trail").addEventListener("click", () => homeMode("chemin")); $("by-gpx").addEventListener("click", () => homeMode("gpx"));
+  $("gpx-pick").addEventListener("click", () => choose(false)); $("as-add").addEventListener("click", () => choose(true));
+  // glisser-déposer : sur l'accueil (où que tombent les fichiers) et sur l'écran d'assemblage
+  const files = e => [...(e.dataTransfer?.types || [])].includes("Files") && (!$("accueil").hidden || !$("assemblage").hidden);
+  document.addEventListener("dragover", e => { if (!files(e)) return; e.preventDefault(); if (!$("accueil").hidden) homeMode("gpx"); $("gpx-drop").classList.add("over"); });
+  document.addEventListener("dragleave", e => { if (!e.relatedTarget) $("gpx-drop").classList.remove("over"); });
+  document.addEventListener("drop", e => { if (!files(e)) return; e.preventDefault(); $("gpx-drop").classList.remove("over"); importGpx([...e.dataTransfer.files], !$("assemblage").hidden); });
+  // écran d'assemblage
+  $("assemblage").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const L = asm.list, { act } = b.dataset, i = +b.dataset.i;
+    if (b.dataset.by) asm.by = b.dataset.by;
+    else if (b.dataset.join) asm.choices[b.dataset.join] = true;
+    else if (b.dataset.void) asm.choices[b.dataset.void] = false;
+    else if (b.id === "as-sort") asm.list = traces.byDate(L);
+    else if (act === "del") { $("as-live").textContent = `${pieceName(L[i])} : retirée.`; L.splice(i, 1); }
+    else if (act) { const k = act === "up" ? i - 1 : i + 1; [L[i], L[k]] = [L[k], L[i]]; $("as-live").textContent = `${pieceName(L[k])} : position ${k + 1} sur ${L.length}.`; }
+    else return;
+    asm.note = "";
+    if (!asm.list.length) { go("accueil"); homeMode("gpx"); return; }
+    renderAsm();
+    // la liste est redessinée : le clavier reste au même endroit
+    const at = act === "del" ? Math.min(i, L.length - 1) : act === "up" ? i - 1 : i + 1;
+    const next = act ? [act, act === "up" ? "down" : "up", "del"].map(a => $("as-list").querySelector(`[data-act="${a}"][data-i="${at}"]`)).find(x => x && !x.disabled)
+      : b.dataset.join || b.dataset.void ? $("as-list").querySelector(b.dataset.join ? `[data-join="${b.dataset.join}"]` : `[data-void="${b.dataset.void}"]`) : b.id === "as-sort" ? $("as-go") : null;
+    next?.focus({ preventScroll: b.id === "as-sort" });
+  });
+  $("as-go").addEventListener("click", async () => {
+    const b = $("as-go"), st = $("as-status"), idle = "Vous pourrez encore changer les étapes, les textes et le style.";
+    b.disabled = true; st.classList.remove("err");
+    try { await createFromTraces(asm.by, t => { st.textContent = t; }); st.textContent = idle; }
+    catch (e) { st.textContent = e.message; st.classList.add("err"); }
+    b.disabled = false;
+  });
+  let timer; addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (!$("assemblage").hidden) renderAsm(); }, 150); });
 }
 
 // ================================================================== 3. éditeur : formulaires
@@ -658,7 +818,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=39`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=43`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1288,10 +1448,9 @@ function sharedProject() {
   c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" };
   if (state.start.showCoords === false) hideStart(c);
   if (c.route?.points?.length > 1500) {   // tracé GPX : allégé
-    const step = Math.ceil(c.route.points.length / 1500);
-    c.route.points = c.route.points.filter((_, i, a) => i % step === 0 || i === a.length - 1);
+    c.route.points = thin(c.route.points, Math.ceil(c.route.points.length / 1500), c.stages);
   }
-  if (c.route?.points) c.route.points = c.route.points.map(p => [+p[0].toFixed(5), +p[1].toFixed(5), p[2]]);
+  if (c.route?.points) c.route.points = c.route.points.map(p => [+p[0].toFixed(5), +p[1].toFixed(5), ...p.slice(2)]);
   return c;
 }
 // Coordonnées du départ masquées sur l'affiche : le lien ne doit pas les donner non plus. Tout ce qui est à moins
@@ -1303,7 +1462,7 @@ function hideStart(c) {
   const first = kmTrack().findIndex((p, i) => i >= i0 && !near(p)), out = kmTrack()[first];
   if (!out) throw new Error("ce parcours est trop court pour cacher son départ. Cochez « Coordonnées GPS du départ » ou partagez seulement l'image.");
   const stops = buildModel(state).stops, all = c.stages.every(s => s.lat != null || s.kmTarget != null);
-  if (c.route.points) c.route.points = kmTrack().slice(first).filter(p => !near(p)).map(p => p.slice(0, 3));
+  if (c.route.points) c.route.points = sift(kmTrack().slice(first).map(rawPoint), p => !near(p));
   const rest = c.route.points || kmTrack().slice(first).filter(p => !near(p));
   Object.assign(c.start, { lat: out[0], lon: out[1] });
   c.stages.forEach((s, i) => {
@@ -1874,6 +2033,8 @@ async function applyProject(p) {
   Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state }); updUndo();
 }
 // « de Conques », « du Puy », « des Houches »
+const aFr = n => /^les\s/i.test(n) ? "aux " + n.slice(4) : /^le\s/i.test(n) ? "au " + n.slice(3) : "à " + n;
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const deFr = n => /^les\s/i.test(n) ? "des " + n.slice(4) : /^le\s/i.test(n) ? "du " + n.slice(3) : /^[aeiouyhéèêâîôû]/i.test(n) ? "d'" + n : "de " + n;
 // ---------------------------------------------------------------- exemples
 let examples = null, exStyle = "";   // style montré sur les cinq exemples ; vide = un style par chemin
@@ -1931,7 +2092,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=39")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=43")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2103,7 +2264,7 @@ function setup() {
   const onScroll = () => document.documentElement.classList.toggle("scrolled", scrollY > 24);
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   setupSuggest($("in-from")); setupSuggest($("in-to"));
-  $("file-gpx").addEventListener("change", e => importGpx([...e.target.files]));
+  setupGpx();
   // éditeur
   for (const [id, , set] of bindings) {
     const el = $(id);
