@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=40">
+<link rel="stylesheet" href="css/app.css?v=41">
 </head>
 <body>
 
@@ -287,21 +287,28 @@
 <!-- =============================================================== 3. ÉDITEUR -->
 <section class="screen grey editor" id="editeur" hidden>
   <header class="ed-bar">
-    <div class="ed-left">
-      <a href="#modifier">‹ Modifier les quatre infos</a>
-      <span class="muted" id="ed-summary"></span>
+    <a class="ed-home" href="#accueil" aria-label="Accueil MY TRACK Editions"><img src="assets/symbole.svg" alt="" width="44" height="44"></a>
+    <a class="ed-ic ed-back" href="#modifier" aria-label="Revenir au trajet et aux dates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="ed-title">
+      <p id="ed-name"></p>
+      <p class="ed-sub"><span id="ed-summary"></span><a href="#modifier" aria-label="Modifier le trajet et les dates"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/></svg>Modifier</a></p>
     </div>
-    <div class="ed-right">
-      <span class="saved" id="ed-saved" title="Votre travail en cours est gardé dans ce navigateur">● Brouillon à jour</span>
-      <button type="button" class="icon-b" id="btn-undo" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
-      <button type="button" class="icon-b" id="btn-redo" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" disabled>↷</button>
-      <button type="button" class="pill ghost small" id="btn-dup">Dupliquer</button>
-      <a class="pill ghost small" id="btn-history" href="#mes-cartes">Mes cartes</a>
-      <button type="button" class="pill ghost-b small" id="btn-keep">Enregistrer</button>
-      <span class="ed-cta" id="ed-cta">
-        <button type="button" class="pill ink small" id="btn-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
-        <button type="button" class="pill primary small" id="btn-goto-format"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Télécharger</button>
-      </span>
+    <button type="button" class="ed-ic" id="btn-undo" aria-label="Annuler" title="Annuler (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L4 8l4 4M4 8h10a6 6 0 0 1 0 12h-4"/></svg></button>
+    <button type="button" class="ed-ic" id="btn-redo" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4l4 4-4 4M20 8H10a6 6 0 0 0 0 12h4"/></svg></button>
+    <a class="pill ed-cards" href="#mes-cartes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>Mes cartes</a>
+    <div class="ed-more" id="ed-more">
+      <button type="button" class="ed-ic" id="btn-more" aria-label="Plus d'actions" title="Plus d'actions" aria-expanded="false" aria-controls="ed-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+      <div class="ed-menu" id="ed-menu" hidden>
+        <a class="m-edit" href="#modifier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/></svg>Modifier le trajet et les dates</a>
+        <button type="button" id="btn-dup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Dupliquer l'affiche</button>
+        <a class="m-cards" href="#mes-cartes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>Mes cartes</a>
+        <p id="ed-saved">Votre brouillon est aussi gardé tout seul dans ce navigateur.</p>
+      </div>
+    </div>
+    <div class="ed-acts">
+      <button type="button" class="pill keep" id="btn-keep"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-keep" d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1z"/><path class="i-ok" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="keep-txt">Enregistrer</span></button>
+      <button type="button" class="pill ink" id="btn-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Partager</button>
+      <button type="button" class="pill primary" id="btn-goto-format"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Télécharger</button>
     </div>
   </header>
   <div class="ed-body">
@@ -495,6 +502,6 @@
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=39"></script>
+<script type="module" src="js/app.js?v=41"></script>
 </body>
 </html>
