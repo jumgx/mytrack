@@ -150,10 +150,11 @@ export async function loadChain(chain, onStatus = () => {}) {
   const cuts = legs.map((r, k) => {
     const l = chain.legs[k];
     let i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
-    // aux deux bouts du voyage, le chemin peut aller jusqu'à son terme (voir goesToEnd)
+    // au départ, le chemin peut commencer à son tout début (voir goesToEnd). Le dernier tronçon garde la suite du chemin
+    // après l'arrivée, comme un chemin seul : on peut ainsi ajouter des étapes au bout (Julie, 23/12)
     const n = r.points.length - 1;
     if (k === 0 && goesToEnd(r.points, r.points[0], l.from)) i0 = 0;
-    if (k === chain.legs.length - 1 && goesToEnd(r.points, r.points[n], l.to)) i1 = n;
+    if (k === chain.legs.length - 1) i1 = i0 <= i1 ? n : 0;
     return [i0, i1];
   });
   const join = tracks => tracks.flatMap((points, k) => {
