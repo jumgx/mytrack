@@ -217,10 +217,12 @@ export async function geocode(name, bbox) {
 // dans ses règles d'usage. Recherche limitée aux lieux habités (place=*), priorité à la France.
 const KEEP = ["city", "town", "village", "hamlet", "locality", "isolated_dwelling", "municipality", "suburb", "neighbourhood", "quarter"];
 const suggCache = new Map();
-export async function suggestPlaces(q, signal) {
+// `near` : point autour duquel chercher d'abord (étape à changer), au lieu de toute la France
+export async function suggestPlaces(q, signal, near) {
   q = q.trim();
-  if (suggCache.has(q)) return suggCache.get(q);
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=20&osm_tag=place&lat=46.6&lon=2.4&location_bias_scale=0.3`;
+  const bias = near ? `lat=${near.lat.toFixed(2)}&lon=${near.lon.toFixed(2)}&zoom=9&location_bias_scale=0.1` : "lat=46.6&lon=2.4&location_bias_scale=0.3", ck = q + "|" + bias;
+  if (suggCache.has(ck)) return suggCache.get(ck);
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=fr&limit=20&osm_tag=place&${bias}`;
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error(`Suggestions indisponibles (${r.status})`);
   const j = await r.json();
@@ -233,8 +235,8 @@ export async function suggestPlaces(q, signal) {
     if (seen.has(key)) continue; seen.add(key);
     out.push({ name: p.name, where, type: p.osm_value || "", lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
   }
-  const res = out.slice(0, 7);   // ordre de Photon (pertinence), déjà bon pour les communes
-  suggCache.set(q, res);
+  const res = out.slice(0, near ? 20 : 7);   // ordre de Photon (pertinence), déjà bon pour les communes
+  suggCache.set(ck, res);
   return res;
 }
 
