@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=48">
+<link rel="stylesheet" href="css/app.css?v=49">
 </head>
 <body>
 
@@ -41,7 +41,7 @@
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=48" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=49" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -264,7 +264,8 @@
 
 <div class="wall" id="wall" hidden role="dialog" aria-modal="true" aria-label="Aperçu au mur">
   <div class="wall-inner">
-    <canvas id="wall-canvas"></canvas>
+    <div class="wall-stage" id="wall-stage"><canvas id="wall-canvas" role="img"></canvas></div>
+    <div class="wall-sizes"><span class="label-s" id="wall-size-l">Taille <small>(cm)</small></span><div class="seg small" role="radiogroup" id="wall-size" aria-labelledby="wall-size-l"></div></div>
     <div class="wall-bar">
       <div class="seg small" role="radiogroup" id="wall-frame">
         <button type="button" role="radio" data-frame="noir">Cadre noir</button>
@@ -272,7 +273,8 @@
         <button type="button" role="radio" data-frame="blanc">Blanc</button>
         <button type="button" role="radio" data-frame="aucun">Sans cadre</button>
       </div>
-      <span class="muted small" id="wall-scale"></span>
+      <span class="muted small" id="wall-scale" aria-live="polite"></span>
+      <button type="button" class="pill ghost-b small" id="wall-keep" disabled>Garder cette taille</button>
       <button type="button" class="pill primary small" id="wall-close">Fermer</button>
     </div>
   </div>
@@ -555,30 +557,31 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=48",
-  "./js/blocs.js": "./js/blocs.js?v=48",
-  "./js/compteurs.js": "./js/compteurs.js?v=48",
-  "./js/config.js": "./js/config.js?v=48",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=48",
-  "./js/generate.js": "./js/generate.js?v=48",
-  "./js/gpx.js": "./js/gpx.js?v=48",
-  "./js/history.js": "./js/history.js?v=48",
-  "./js/model.js": "./js/model.js?v=48",
-  "./js/pictos.js": "./js/pictos.js?v=48",
-  "./js/pixel.js": "./js/pixel.js?v=48",
-  "./js/poster.js": "./js/poster.js?v=48",
-  "./js/print.js": "./js/print.js?v=48",
-  "./js/recit.js": "./js/recit.js?v=48",
-  "./js/relief.js": "./js/relief.js?v=48",
-  "./js/sources.js": "./js/sources.js?v=48",
-  "./js/styles.js": "./js/styles.js?v=48",
-  "./js/traces.js": "./js/traces.js?v=48",
-  "./js/voies.js": "./js/voies.js?v=48",
-  "./js/zip.js": "./js/zip.js?v=48",
-  "./js/zoom.js": "./js/zoom.js?v=48"
+  "./js/bd.js": "./js/bd.js?v=49",
+  "./js/blocs.js": "./js/blocs.js?v=49",
+  "./js/compteurs.js": "./js/compteurs.js?v=49",
+  "./js/config.js": "./js/config.js?v=49",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=49",
+  "./js/generate.js": "./js/generate.js?v=49",
+  "./js/gpx.js": "./js/gpx.js?v=49",
+  "./js/history.js": "./js/history.js?v=49",
+  "./js/model.js": "./js/model.js?v=49",
+  "./js/pictos.js": "./js/pictos.js?v=49",
+  "./js/pixel.js": "./js/pixel.js?v=49",
+  "./js/poster.js": "./js/poster.js?v=49",
+  "./js/print.js": "./js/print.js?v=49",
+  "./js/recit.js": "./js/recit.js?v=49",
+  "./js/relief.js": "./js/relief.js?v=49",
+  "./js/salon.js": "./js/salon.js?v=49",
+  "./js/sources.js": "./js/sources.js?v=49",
+  "./js/styles.js": "./js/styles.js?v=49",
+  "./js/traces.js": "./js/traces.js?v=49",
+  "./js/voies.js": "./js/voies.js?v=49",
+  "./js/zip.js": "./js/zip.js?v=49",
+  "./js/zoom.js": "./js/zoom.js?v=49"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=48"></script>
+<script type="module" src="js/app.js?v=49"></script>
 </body>
 </html>
