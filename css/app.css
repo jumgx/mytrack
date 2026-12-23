@@ -601,3 +601,20 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .as-bar .h-cta:disabled{background:var(--line);color:#55544e;cursor:default}
 #assemblage :is(button,a):focus-visible{outline:3px solid var(--trail);outline-offset:2px}
 @media (max-width:860px){.as-duo{grid-template-columns:minmax(0,1fr);gap:22px}.as-right{position:static;order:-1}.as-row{gap:10px;padding-left:12px}.as-bar .h-cta{width:100%}.as-bar p{font-size:14px}#as-map{aspect-ratio:1000/640}}
+
+/* page des compteurs */
+.stats{max-width:720px;margin:0 auto;padding:0 20px 60px}
+.stats #stats-msg{text-align:center;color:var(--muted)}
+.stats #stats-msg:empty{display:none}
+.stats #stats-key{text-align:center}
+.stats code{font-size:15px;overflow-wrap:anywhere;user-select:all}
+.stats-top{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.stats-top div,.stats table{background:#fff;border-radius:18px;padding:18px}
+.stats-top div{display:flex;flex-direction:column-reverse}
+.stats-top dt{font-size:14px;color:var(--muted)}
+.stats-top dd{margin:0;font-size:34px;font-weight:600;font-variant-numeric:tabular-nums}
+.stats table{width:100%;border-spacing:0;margin:0 0 12px}
+.stats caption{text-align:left;font-weight:600;padding:14px 0 6px}
+.stats th{text-align:left;font-weight:400;padding:7px 0}
+.stats td{text-align:right;padding:7px 0;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.stats-top{grid-template-columns:1fr}}

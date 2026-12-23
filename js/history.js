@@ -150,6 +150,13 @@ export async function list() {
   return localList();
 }
 
+// Compteurs anonymes (js/compteurs.js) depuis un jour donné ; les règles ne laissent lire que la propriétaire.
+export async function readCounters(day) {
+  const { fs, db } = fb;
+  const snap = await inTime(fs.getDocs(fs.query(fs.collection(db, "compteurs"), fs.where(fs.documentId(), ">=", day))));
+  return snap.docs.map(d => ({ id: d.id, n: d.data().n || 0 }));
+}
+
 export function projectOf(entry) { return typeof entry.project === "string" ? JSON.parse(entry.project) : entry.project; }
 
 export async function remove(id) {

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=42">
+<link rel="stylesheet" href="css/app.css?v=43">
 </head>
 <body>
 
@@ -41,7 +41,7 @@
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=40" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=43" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -87,6 +87,7 @@
         <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
+        <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites, affiches commencées et téléchargées, avec le style et le format. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie.</p></details>
       </div>
     </div></section>
 
@@ -115,6 +116,31 @@
   <div class="chips" id="examples-styles" role="radiogroup" aria-label="Style des exemples"></div>
   <div class="examples" id="examples-list"></div>
   <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.</p>
+</section>
+
+<!-- =============================================================== COMPTEURS (page de la propriétaire, sans lien sur le site) -->
+<section class="screen grey" id="compteurs" hidden>
+  <nav class="bar">
+    <a class="brand" href="#accueil"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions" width="275" height="80"><span class="beta" title="Version de test : le site évolue encore">Beta</span></a>
+    <div class="bar-links"><div class="acct"></div></div>
+  </nav>
+  <header class="hero compact">
+    <h1>Compteurs</h1>
+    <p class="lead">Des visites et des fichiers, pas des personnes : quelqu'un qui revient est compté à chaque fois.</p>
+  </header>
+  <div class="stats">
+    <p id="stats-msg" role="status"></p>
+    <div id="stats-key" hidden><p>Si c'est votre site, ajoutez cet identifiant dans la console Firebase, collection « proprietaires » :</p><p><code id="stats-uid"></code></p></div>
+    <div id="stats-in" hidden>
+      <div class="chips" id="stats-period" role="radiogroup" aria-label="Période">
+        <button type="button" class="chip" role="radio" data-days="7">7 jours</button>
+        <button type="button" class="chip" role="radio" data-days="30">30 jours</button>
+        <button type="button" class="chip" role="radio" data-days="90">90 jours</button>
+      </div>
+      <div id="stats-box"></div>
+      <label class="check"><input type="checkbox" id="stats-mute"> Ne pas compter ce que je fais sur cet appareil</label>
+    </div>
+  </div>
 </section>
 
 <!-- =============================================================== MES CARTES -->
@@ -524,29 +550,30 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=40",
-  "./js/blocs.js": "./js/blocs.js?v=40",
-  "./js/config.js": "./js/config.js?v=40",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=40",
-  "./js/generate.js": "./js/generate.js?v=40",
-  "./js/gpx.js": "./js/gpx.js?v=40",
-  "./js/history.js": "./js/history.js?v=40",
-  "./js/model.js": "./js/model.js?v=40",
-  "./js/pictos.js": "./js/pictos.js?v=40",
-  "./js/pixel.js": "./js/pixel.js?v=40",
-  "./js/poster.js": "./js/poster.js?v=40",
-  "./js/print.js": "./js/print.js?v=40",
-  "./js/recit.js": "./js/recit.js?v=40",
-  "./js/relief.js": "./js/relief.js?v=40",
-  "./js/sources.js": "./js/sources.js?v=40",
-  "./js/styles.js": "./js/styles.js?v=40",
-  "./js/traces.js": "./js/traces.js?v=40",
-  "./js/voies.js": "./js/voies.js?v=40",
-  "./js/zip.js": "./js/zip.js?v=40",
-  "./js/zoom.js": "./js/zoom.js?v=40"
+  "./js/bd.js": "./js/bd.js?v=43",
+  "./js/blocs.js": "./js/blocs.js?v=43",
+  "./js/compteurs.js": "./js/compteurs.js?v=43",
+  "./js/config.js": "./js/config.js?v=43",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=43",
+  "./js/generate.js": "./js/generate.js?v=43",
+  "./js/gpx.js": "./js/gpx.js?v=43",
+  "./js/history.js": "./js/history.js?v=43",
+  "./js/model.js": "./js/model.js?v=43",
+  "./js/pictos.js": "./js/pictos.js?v=43",
+  "./js/pixel.js": "./js/pixel.js?v=43",
+  "./js/poster.js": "./js/poster.js?v=43",
+  "./js/print.js": "./js/print.js?v=43",
+  "./js/recit.js": "./js/recit.js?v=43",
+  "./js/relief.js": "./js/relief.js?v=43",
+  "./js/sources.js": "./js/sources.js?v=43",
+  "./js/styles.js": "./js/styles.js?v=43",
+  "./js/traces.js": "./js/traces.js?v=43",
+  "./js/voies.js": "./js/voies.js?v=43",
+  "./js/zip.js": "./js/zip.js?v=43",
+  "./js/zoom.js": "./js/zoom.js?v=43"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=42"></script>
+<script type="module" src="js/app.js?v=43"></script>
 </body>
 </html>

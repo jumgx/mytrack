@@ -12,6 +12,7 @@ import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox }
 import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
+import { countVisit, countStart, countDownload, setupCounters, renderCounters } from "./compteurs.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
@@ -77,7 +78,7 @@ function followElevation(r) {
 
 // ================================================================== navigation
 const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
-const SCREENS = ["accueil", "exemples", "mes-cartes", "infos", "assemblage", "editeur"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "assemblage", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
@@ -102,6 +103,7 @@ function show(s, { keep = false } = {}) {
   if (s === "assemblage") renderAsm();
   if (s === "exemples") renderExamples();
   if (s === "mes-cartes") renderCards();
+  if (s === "compteurs") renderCounters();
   if (s !== "accueil" || !HOME_PARTS.includes(location.hash.slice(1))) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -112,8 +114,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=40";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=40")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=43";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=43")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -125,7 +127,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=40`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=43`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -190,7 +192,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=40" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=43" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -493,7 +495,7 @@ async function generate(ev) {
     state.quote = suggestedQuote(currentVoie());
     state.regions = structuredClone(regions);
     st("Première version prête.");
-    save();
+    save(); countStart("chemin");
     go("editeur");
   } catch (e) { st(e.message, true); }
   finally { btn.disabled = document.querySelector("#form-infos .found").classList.contains("none"); btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
@@ -575,7 +577,7 @@ async function importGpx(files, add = false) {
     twice ? `${twice > 1 ? `${twice} traces étaient` : "Une trace était"} en double : gardée${twice > 1 ? "s" : ""} une seule fois.` : "",
   ].filter(Boolean).join(" ");
   if (!found.length) { gpxStatus(notes, true); return; }
-  if (!add) Object.assign(asm, { list: [], by: "jour", choices: {}, ends: {} });
+  if (!add) Object.assign(asm, { list: [], by: "jour", choices: {}, ends: {}, counted: false });
   const { list, how } = traces.sortPieces([...asm.list, ...found]);
   Object.assign(asm, { list, how, note: notes });
   gpxStatus("");
@@ -689,7 +691,9 @@ async function createFromTraces(mode, say) {
   state.start = { ...state.start, name: from || one && $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
   state.startDate = r.startDate || (one ? $("in-start").value : "");
   state.stages = r.stages.map(s => ({ ...newStage(), name: mode === "trait" ? to || one && $("in-to").value.trim() || "Arrivée" : stageName(s), lat: s.lat, lon: s.lon, atKm: s.atKm, date: s.date, restAfter: s.restAfter }));
-  save(); go("editeur");
+  save();
+  if (!asm.counted) { asm.counted = true; countStart("gpx"); }   // revenir à l'assemblage puis recréer ne compte pas deux fois
+  go("editeur");
 }
 function setupGpx() {
   const input = $("file-gpx");
@@ -814,7 +818,7 @@ function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = 
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   renderScope();
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=40`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=43`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1960,6 +1964,7 @@ async function exportHD() {
     // remarques : le nom du style devant, sauf si elles valent pour tous
     if (all) showQuality([...notes].map(([t, ks]) => ks.length === done || t.startsWith("Le style «") ? t : `${ks.map(k => STYLES[k].label).join(", ")} : ${t}`));
     download(file.blob, file.name);
+    countDownload(all ? "tous" : styles[0], snap.format, snap.output);
     st((all ? `Fichier créé : ${done} styles, ${page.wPx} × ${page.hPx} px chacun à ${dpi} dpi` : `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi`) + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "")
       + (missing ? ` (attention : ${missing} morceau(x) de carte manquant(s), réessayez)` : "") + "." + (failed.length ? ` Non créé : ${failed.join(", ")}. Réessayez, ou choisissez une résolution plus basse.` : ""), !!missing || !!failed.length);
     const before = keptAtStart, was = JSON.stringify(kept);
@@ -2087,9 +2092,9 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=40")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=43")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
-    go("editeur");
+    countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
   finally { btn.disabled = false; }
   btn.textContent = txt;
@@ -2387,11 +2392,11 @@ function setup() {
   window.addEventListener("hashchange", () => setTimeout(barH, 0)); setTimeout(barH, 0);
 }
 
-setup();
+setup(); setupCounters(); countVisit();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); });
+  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;
