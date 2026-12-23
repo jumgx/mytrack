@@ -141,7 +141,7 @@ export async function blocs(c, d, choix, { fit, picto }) {
     const t = d.join(d.names, d.dates), u = tient(t, 2.9, W - 2 * M); ecrire(t, W / 2, y, u, "#FFF6C9", { al: "c", ombre: "rgba(20,18,30,.75)" }); }
   // ---- barre d'expérience : la distance
   { const n = 20, w = W - 2 * M, y = yX + 26; c.fillStyle = "#17161C"; c.fillRect(M - 4, y - 4, w + 8, 22); for (let i = 0; i < n; i++) { c.fillStyle = "#7EE04A"; c.fillRect(M + i * w / n + 1.5, y, w / n - 3, 14); c.fillStyle = "#B6F58A"; c.fillRect(M + i * w / n + 1.5, y, w / n - 3, 4); c.fillStyle = "#4FA32B"; c.fillRect(M + i * w / n + 1.5, y + 11, w / n - 3, 3); }
-    const t = d.dist, U2 = 5; for (const [a, b] of [[-U2, 0], [U2, 0], [0, -U2], [0, U2]]) ecrire(t, W / 2 + a, y + 16 + b, U2, "#17161C", { al: "c" }); ecrire(t, W / 2, y + 16, U2, "#9CF26A", { al: "c" }); }
+    const t = d.dist, U2 = Math.min(5, tient(t, 5, W - 2 * M - 20)); for (const [a, b] of [[-U2, 0], [U2, 0], [0, -U2], [0, U2]]) ecrire(t, W / 2 + a, y + 16 + b, U2, "#17161C", { al: "c" }); ecrire(t, W / 2, y + 16, U2, "#9CF26A", { al: "c" }); }
   // ---- inventaire : une case par étape
   const cadre = (x, y, w, hh, e, a, b, fd) => { c.fillStyle = a; c.fillRect(x, y, w, hh); c.fillStyle = b; c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w, y + hh); c.lineTo(x, y + hh); c.lineTo(x + e, y + hh - e); c.lineTo(x + w - e, y + e); c.fill(); c.fillStyle = fd; c.fillRect(x + e, y + e, w - 2 * e, hh - 2 * e); };
   c.fillStyle = "#4F3825"; c.fillRect(0, yI - 6, W, H - yI + 6); for (let y = yI - 6, j = 0; y < H; y += 6, j++) for (let x = 0, i = 0; x < W; x += 6, i++) { const r = hash(i, j); if (r > .6) { c.fillStyle = r > .8 ? "#5C432E" : "#443020"; c.fillRect(x, y, 6, 6); } }
