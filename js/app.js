@@ -46,6 +46,14 @@ function projectCopy() {
 }
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(projectCopy())); $("ed-saved").hidden = false; } catch { $("ed-saved").hidden = true; }
+  storeKept(); updKeep();
+}
+// Contenu de l'affiche, pour savoir si elle a changé depuis « Enregistrer ». Sans ce qui arrive tout seul
+// (villages, altitudes du tracé) ni l'ordre des clés, que « Annuler » modifie.
+function stamp(p = state) {
+  const { places, ...rest } = p;
+  if (rest.route) rest.route = { ...rest.route, points: undefined };
+  return JSON.stringify(rest, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
 }
 let saveTimer;
 function changed({ preview = true } = {}) {
@@ -635,7 +643,8 @@ function updateSummary(model) {
   const located = model?.stops;
   const days = located ? located.length + located.filter(s => s.restAfter).length
     : state.stages.length + state.stages.filter(s => s.restAfter).length;
-  $("ed-summary").textContent = [routeLabel(), state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + (days > 1 ? " jours" : " jour") : ""].filter(Boolean).join(" · ");
+  $("ed-name").textContent = $("ed-name").title = routeLabel() || state.title || "Affiche sans titre";
+  $("ed-summary").textContent = [state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + (days > 1 ? " jours" : " jour") : ""].filter(Boolean).join(" · ");
 }
 function selectTab(t) {
   for (const b of $("tabs").children) b.setAttribute("aria-selected", b.dataset.tab === t);
@@ -1434,17 +1443,19 @@ function tell(title, text) {
 const mine = () => kept && kept.uid === ownerId() ? [kept.id] : [];   // version précédente de la même carte
 async function keepCopy(note, replaces) {
   const m = buildModel(state), f = sizeOf(state);
-  return history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
-    output: "brouillon", dpi: 0, size: "", fileName: note || "", project: projectCopy() }, replaces);
+  const project = projectCopy();
+  const id = await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
+    output: "brouillon", dpi: 0, size: "", fileName: note || "", project }, replaces);
+  return { id, project };
 }
 // Enregistre l'affiche en cours ; quand les 20 places sont prises, fait choisir la carte à supprimer.
-// Renvoie { id }, {} si la personne continue sans la garder (skip), ou null si elle annule.
+// Renvoie { id, project } (le contenu enregistré), {} si la personne continue sans la garder (skip), ou null si elle annule.
 async function storeCard(note, skip = false) {
-  try { return { id: await keepCopy(note, mine()) }; }
+  try { return await keepCopy(note, mine()); }
   catch (e) {
     if (e.code !== "full") throw e;
     const pick = await askRoom(e.items, skip);
-    return !pick ? null : pick === "skip" ? {} : { id: await keepCopy(note, pick) };
+    return !pick ? null : pick === "skip" ? {} : await keepCopy(note, pick);
   }
 }
 function askRoom(items, skip) {
@@ -1928,11 +1939,23 @@ async function openExample(ex, style, btn) {
 // ================================================================== compte et cartes enregistrées
 // Carte enregistrée correspondant à l'affiche en cours : « Enregistrer » la remplace au lieu d'en ajouter une.
 const KEEP = "mytrack:carte";
-let kept = null;                       // { id, uid, json }
+let kept = null;                       // { id, uid, json } ; json = contenu enregistré (stamp), "" si inconnu
+let keeping = false;
 const ownerId = () => history.currentUser()?.uid || "";
-function setKept(id, project = null) {
-  kept = id ? { id, uid: ownerId(), json: JSON.stringify(project || projectCopy()) } : null;
-  try { kept ? localStorage.setItem(KEEP, JSON.stringify({ id: kept.id, uid: kept.uid })) : localStorage.removeItem(KEEP); } catch { /* sans gravité : une copie de plus */ }
+function setKept(id, project) {
+  kept = id ? { id, uid: ownerId(), json: stamp(project) } : null;
+  storeKept(); updKeep();
+}
+// `ok` : le brouillon gardé dans ce navigateur est identique à la carte enregistrée
+function storeKept() {
+  try { kept ? localStorage.setItem(KEEP, JSON.stringify({ id: kept.id, uid: kept.uid, ok: kept.json === stamp() })) : localStorage.removeItem(KEEP); } catch { /* sans gravité : une copie de plus */ }
+}
+// Bouton « Enregistrer » : « Enregistrée » tant que l'affiche est celle rangée dans Mes cartes
+function updKeep() {
+  const same = !keeping && !!kept && kept.uid === ownerId() && kept.json === stamp();
+  $("btn-keep").classList.toggle("done", same); $("btn-keep").classList.toggle("busy", keeping);
+  $("btn-keep").disabled = keeping;
+  $("keep-txt").textContent = keeping ? "Enregistrement…" : same ? "Enregistrée" : "Enregistrer";
 }
 const isCard = e => e.output === "brouillon";
 
@@ -2002,7 +2025,7 @@ async function renderCards() {
     const open = d.querySelector(".open"), del = d.querySelector(".del");
     open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
     open.addEventListener("click", async () => {
-      const unsaved = state.route && kept?.json !== JSON.stringify(projectCopy());
+      const unsaved = state.route && kept?.json !== stamp();
       if (unsaved && !await askReplace(title)) return;
       open.disabled = true; open.textContent = "Ouverture…";
       try { await applyProject(history.projectOf(e)); setKept(e.id); go("editeur"); }
@@ -2020,18 +2043,29 @@ async function renderCards() {
 }
 
 async function keepCard() {
-  const btn = $("btn-keep"), info = $("preview-info");
-  if (!state.route) return;
-  btn.disabled = true; btn.textContent = "Enregistrement…";
+  const info = $("preview-info");
+  if (!state.route || keeping) return;
+  keeping = true; updKeep();
   try {
     const put = await storeCard("Enregistrée");
-    if (!put) { btn.textContent = "Enregistrer"; info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
-    setKept(put.id);
-    btn.textContent = "Enregistrée ✓";
+    if (!put) { info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
+    setKept(put.id, put.project);
     info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
       + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
-  } catch (e) { btn.textContent = "Enregistrer"; info.textContent = "Carte non enregistrée : " + e.message; }
-  finally { btn.disabled = false; setTimeout(() => { if (!btn.disabled) btn.textContent = "Enregistrer"; }, 2500); }
+  } catch (e) { tell("Carte non enregistrée", `${e.message} Votre affiche est toujours là : réessayez dans un instant.`); }
+  finally { keeping = false; updKeep(); }
+}
+// Menu « … » de la barre
+function toggleMenu(open) {
+  if (open === !$("ed-menu").hidden) return;
+  $("ed-menu").hidden = !open; $("btn-more").setAttribute("aria-expanded", open);
+}
+// Télécharger ouvre l'onglet Format ; quand les réglages sont sous l'aperçu (téléphone), on y descend
+function gotoFormat() {
+  selectTab("format");
+  if (window.matchMedia("(min-width:980px)").matches) return;
+  const top = document.querySelector(".ed-side").getBoundingClientRect().top + window.scrollY - document.querySelector(".ed-bar").offsetHeight;
+  window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
 }
 function onKeep() {
   if (history.currentUser() || history.authStatus() !== "ready") return keepCard();
@@ -2108,7 +2142,12 @@ function setup() {
   $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); renderStyles(); changed(); });
   $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
-  $("btn-goto-format").addEventListener("click", () => selectTab("format"));
+  $("btn-goto-format").addEventListener("click", gotoFormat);
+  $("btn-more").addEventListener("click", () => toggleMenu($("ed-menu").hidden));
+  $("ed-menu").addEventListener("click", e => { if (e.target.closest("a,button")) toggleMenu(false); });
+  document.addEventListener("pointerdown", e => { if (!$("ed-more").contains(e.target)) toggleMenu(false); });
+  $("ed-more").addEventListener("focusout", e => { if (e.relatedTarget && !$("ed-more").contains(e.relatedTarget)) toggleMenu(false); });
+  $("ed-more").addEventListener("keydown", e => { if (e.key === "Escape" && !$("ed-menu").hidden) { toggleMenu(false); $("btn-more").focus(); } });
   $("btn-keep").addEventListener("click", onKeep);
   for (const b of document.querySelectorAll("[data-signin]")) b.addEventListener("click", () => onSignIn(b));
   $("ask-local").addEventListener("click", () => { closeAsk(); keepCard(); });
@@ -2184,7 +2223,7 @@ function setup() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") $("wall").hidden = true; });
   for (const b of $("wall-frame").children) b.addEventListener("click", () => { wallFrame = b.dataset.frame; drawWall(); });
   // hauteur de la barre de l'éditeur, pour coller les onglets juste en dessous (téléphone)
-  const barH = () => document.documentElement.style.setProperty("--edbar", ($("editeur").querySelector(".ed-bar").offsetHeight || 96) + "px");
+  const barH = () => document.documentElement.style.setProperty("--edbar", ($("editeur").querySelector(".ed-bar").offsetHeight || 60) + "px");
   window.addEventListener("resize", () => { schedulePreview(); barH(); });
   window.addEventListener("hashchange", () => setTimeout(barH, 0)); setTimeout(barH, 0);
 }
@@ -2193,7 +2232,7 @@ setup();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); });
+  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;
@@ -2201,7 +2240,7 @@ setup();
   let k = null;
   try { k = JSON.parse(localStorage.getItem(KEEP)); } catch { k = null; }
   if (p && p.route) {
-    try { await applyProject(p); if (k?.id) { setKept(k.id); kept.uid = k.uid; kept.json = ""; localStorage.setItem(KEEP, JSON.stringify(k)); } }
+    try { await applyProject(p); if (k?.id) { kept = { id: k.id, uid: k.uid, json: k.ok ? stamp() : "" }; storeKept(); updKeep(); } }
     catch { state = blank(); }
   }
   route();
