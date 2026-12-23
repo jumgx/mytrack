@@ -11,6 +11,7 @@ import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
 import { WAIT_LINES } from "./recit.js";
 import * as history from "./history.js";
+import { countVisit, countStart, countDownload, setupCounters, renderCounters } from "./compteurs.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
@@ -76,7 +77,7 @@ function followElevation(r) {
 
 // ================================================================== navigation
 const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
-const SCREENS = ["accueil", "exemples", "mes-cartes", "infos", "editeur"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "editeur"];
 function route() {
   let s = location.hash.slice(1);
   if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
@@ -100,6 +101,7 @@ function show(s, { keep = false } = {}) {
   if (s === "accueil") { $("link-resume").hidden = !state.route; placeForm("home-form"); if (!stay) fillInfos(false); renderHome(); }
   if (s === "exemples") renderExamples();
   if (s === "mes-cartes") renderCards();
+  if (s === "compteurs") renderCounters();
   if (s !== "accueil" || !HOME_PARTS.includes(location.hash.slice(1))) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -491,7 +493,7 @@ async function generate(ev) {
     state.quote = suggestedQuote(currentVoie());
     state.regions = structuredClone(regions);
     st("Première version prête.");
-    save();
+    save(); countStart("chemin");
     go("editeur");
   } catch (e) { st(e.message, true); }
   finally { btn.disabled = document.querySelector("#form-infos .found").classList.contains("none"); btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
@@ -572,7 +574,7 @@ async function importGpx(files) {
       const last = pts.at(-1);
       state.stages = [{ ...newStage(), name: $("in-to").value.trim() || "Arrivée", lat: last[0], lon: last[1] }];
     }
-    save(); go("editeur");
+    save(); countStart("gpx"); go("editeur");
   } catch (e) { st(e.message, true); }
 }
 
@@ -1803,6 +1805,7 @@ async function exportHD() {
     // remarques : le nom du style devant, sauf si elles valent pour tous
     if (all) showQuality([...notes].map(([t, ks]) => ks.length === done || t.startsWith("Le style «") ? t : `${ks.map(k => STYLES[k].label).join(", ")} : ${t}`));
     download(file.blob, file.name);
+    countDownload(all ? "tous" : styles[0], snap.format, snap.output);
     st((all ? `Fichier créé : ${done} styles, ${page.wPx} × ${page.hPx} px chacun à ${dpi} dpi` : `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi`) + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "")
       + (missing ? ` (attention : ${missing} morceau(x) de carte manquant(s), réessayez)` : "") + "." + (failed.length ? ` Non créé : ${failed.join(", ")}. Réessayez, ou choisissez une résolution plus basse.` : ""), !!missing || !!failed.length);
     const before = keptAtStart, was = JSON.stringify(kept);
@@ -1930,7 +1933,7 @@ async function openExample(ex, style, btn) {
   try {
     const p = await (await fetch("exemples/" + ex.file + "?v=39")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
-    go("editeur");
+    countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
   finally { btn.disabled = false; }
   btn.textContent = txt;
@@ -2228,11 +2231,11 @@ function setup() {
   window.addEventListener("hashchange", () => setTimeout(barH, 0)); setTimeout(barH, 0);
 }
 
-setup();
+setup(); setupCounters(); countVisit();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); });
+  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

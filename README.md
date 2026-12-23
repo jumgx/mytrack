@@ -76,6 +76,12 @@ Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
 
 Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les règles de l'étape 4 qui protègent les données. L'offre gratuite (Spark) suffit largement pour un usage familial.
 
+## Compteurs anonymes
+
+`js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites, affiches commencées (chemin, GPX ou exemple), téléchargements (style, format, type de fichier). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local.
+
+Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style ou format doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés.
+
 ## Licences des bibliothèques
 
 - [jsPDF](https://github.com/parallax/jsPDF) (MIT), copiée dans `lib/`.

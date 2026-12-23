@@ -51,5 +51,18 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid
                     && (resource == null || !existsAfter(share(resource.data.code)));
     }
+
+    // Compteurs anonymes : un nombre par jour et par événement, sans aucune donnée sur la personne.
+    // N'importe qui peut ajouter 1 au compteur du jour (UTC), rien d'autre. Nouveau style ou format : compléter la liste.
+    match /compteurs/{id} {
+      function known() {
+        return id.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}[.](visite|commencee[.](chemin|gpx|exemple)|telechargee[.](tous|carte|recit|frontiere|horizons|cahier|mosaique|crete|minimal|pixel|blocs|manga|kawaii|pop)[.](carte-postale|A4|A3|30x40|38x48|50x70|autre)[.](jpg|pdf))');
+      }
+      function today() { return timestamp.date(int(id[0:4]), int(id[5:7]), int(id[8:10])) == request.time.date(); }
+      allow create: if known() && today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if known() && today() && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      // Lecture : seulement les comptes ajoutés à la main dans la console (collection « proprietaires », identifiant du compte)
+      allow read: if request.auth != null && exists(/databases/$(database)/documents/proprietaires/$(request.auth.uid));
+    }
   }
 }
