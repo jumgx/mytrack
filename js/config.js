@@ -42,7 +42,6 @@ export const COLORS = {
   // variante noir et blanc
   monoBackground: "#e6e6e6", monoTint: "#e9e9e9", monoWater: "#cfd2d4",
   regionLabel: "rgba(47,74,44,0.42)",
-  attribution: "#9aa198",
 };
 
 export const FONTS = {
@@ -63,10 +62,16 @@ export const FORMATS = {
   "carte-postale": { label: "Carte postale 10 × 15 cm", w: 100, h: 150, margin: 0, dpi: 300 },
   "A4":            { label: "A4 21 × 29,7 cm",          w: 210, h: 297, margin: 0, dpi: 300 },
   "A3":            { label: "A3 29,7 × 42 cm",          w: 297, h: 420, margin: 0, dpi: 300 },
+  "A2":            { label: "A2 42 × 59,4 cm",          w: 420, h: 594, margin: 0, dpi: 300 },
+  "A1":            { label: "A1 59,4 × 84,1 cm",        w: 594, h: 841, margin: 0, dpi: 200 },
   "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
   "38x48":         { label: "38 × 48 cm",               w: 380, h: 480, margin: 0, dpi: 300 },
+  "40x50":         { label: "40 × 50 cm",               w: 400, h: 500, margin: 0, dpi: 300 },
   "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 15, dpi: 200 },
 };
+// Résolution : 300 dpi jusqu'à l'A2, 200 jusqu'à l'A1, 150 au-delà. Plus l'affiche est grande, plus on la regarde de loin,
+// et l'image reste à la portée des navigateurs (environ 35 millions de pixels au plus, un peu plus pour les très grandes).
+export const dpiFor = (w, h) => w * h <= 420 * 594 ? 300 : w * h <= 594 * 841 ? 200 : 150;
 // Cadre d'une autre taille : la clé contient les dimensions en cm (« 40x50 », « 24.5x30 »).
 export const CUSTOM_CM = { min: 8, maxW: 100, maxH: 140 };
 export function customKey(a, b) {
@@ -78,9 +83,7 @@ export function formatOf(key) {
   const m = /^(\d+(?:\.\d)?)x(\d+(?:\.\d)?)$/.exec(key || "");
   if (!m || customKey(m[1], m[2]) !== key) return FORMATS.A3;
   const w = Math.round(m[1] * 10), h = Math.round(m[2] * 10);
-  // résolution : la plus haute qui garde une image d'au plus 30 millions de pixels (limite des navigateurs)
-  const dpi = [300, 200].find(d => (w * d / 25.4) * (h * d / 25.4) <= 30e6) || 150;
-  return { label: `${m[1]} × ${m[2]} cm`.replaceAll(".", ","), w, h, margin: 0, dpi, custom: true };
+  return { label: `${m[1]} × ${m[2]} cm`.replaceAll(".", ","), w, h, margin: 0, dpi: dpiFor(w, h), custom: true };
 }
 
 // Taille de la feuille d'une affiche : format choisi, en portrait ou en paysage (state.orient)
@@ -107,7 +110,6 @@ export const LAYOUT = {
   profile:  { x: 72, y: 1236, w: 640, h: 150, top: 34 },
   stats:    { x: 770, y: 1238, w: 290 },
   stages:   { x: 72, y: 1414, w: 979 },
-  attribution: { right: 15, bottom: 44, size: 7 },   // à la verticale, le long du bord droit (Julie, 22/12)
   track:    { halo: 8, width: 3.8 },
   marker:   { r: 11, labelDx: 58, labelSize: 16.5 },
 };
@@ -128,9 +130,11 @@ export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +
 
 // Mise en page du style « Carte » pour un sens de feuille, une taille de texte et une rando à la journée
 // (sans frise des étapes : la carte et le profil prennent la place).
-export function layoutFor({ landscape, textScale = 1, day = false }) {
-  const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = landscape ? DESIGN.width : DESIGN.height;
-  const FW = w0 / s, FH = h0 / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
+// frameH : hauteur du cadre en px de maquette (voir fitFrame) ; la carte et le profil suivent la place disponible.
+const UNDER = 44, SHRINK = 90;   // blanc sous la frise repris par la bande de crédits ; réduction maximale du cadre
+export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
+  const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = (landscape ? DESIGN.width : DESIGN.height) - UNDER;
+  const FW = w0 / s, FH = (frameH || h0) / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
   const more = day ? (landscape ? 76 : 62) : 0, high = day ? (landscape ? 24 : 40) : 0;   // place rendue par la frise
   const L = { ...B, map: { ...B.map, w: B.map.w + dx, h: B.map.h + dy + more }, profile: { ...B.profile, y: B.profile.y + dy + more, w: B.profile.w + dx, h: B.profile.h + high },
     stages: day ? null : { ...B.stages, y: B.stages.y + dy, w: B.stages.w + dx } };
@@ -140,6 +144,14 @@ export function layoutFor({ landscape, textScale = 1, day = false }) {
     L.stats = { ...B.stats, x: B.stats.x + dx, y: B.stats.y + dy + more + high / 2 };
   }
   return { L, FW, FH };
+}
+
+// Cadre du style « Carte » dans une feuille de w × h mm (sans la bande de crédits) : toute la largeur si possible,
+// la carte perd un peu de hauteur ; au-delà, le cadre rétrécit et se centre. x, y, k (mm par px de maquette), frameH (px de maquette)
+export function fitFrame({ w, h, margin, landscape }) {
+  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, W = w - 2 * margin, H = h - margin;
+  const frameH = Math.max(DH - SHRINK, Math.min(DH - UNDER, H / (W / DW))), k = Math.min(W / DW, H / frameH);
+  return { x: (w - DW * k) / 2, y: margin + (H - frameH * k) / 2, k, frameH };
 }
 
 // Textes par défaut (modifiables dans le formulaire)

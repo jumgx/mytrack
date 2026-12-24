@@ -2,8 +2,9 @@
 // Le même code sert à l'aperçu (basse définition) et à l'export (haute définition) :
 // seule l'échelle change, et les tuiles de carte sont prises au zoom adapté.
 
-import { DESIGN, COLORS, FONTS, TILES, LAYOUT, layoutFor } from "./config.js";
+import { DESIGN, COLORS, FONTS, TILES, LAYOUT, layoutFor, fitFrame } from "./config.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
+import { creditText, printBand, screenBand, loadBand, drawBand } from "./credits.js";
 
 // Mise en page en cours : portrait ou paysage, taille des textes, rando à la journée. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
 // (deux affiches peuvent se calculer en même temps, l'aperçu et le fichier HD par exemple).
@@ -66,7 +67,7 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// ------------------------------------------------------------------ logo MY TRACK Editions (en bas à droite de chaque affiche)
+// ------------------------------------------------------------------ logo MY TRACK Editions (filigrane ; celui des affiches est dans js/credits.js)
 let logoReady = null;
 export function loadLogo() {
   if (!logoReady) logoReady = new Promise(resolve => {
@@ -78,9 +79,6 @@ export function loadLogo() {
   });
   return logoReady;
 }
-// logo en bas à droite de l'affiche, sous la frise (Julie, 21/12) ; px de maquette
-const LOGO = { right: 72, bottom: 16, w: 132 };
-
 // ------------------------------------------------------------------ tuiles
 const tileCache = new Map();
 function loadTile(url) {
@@ -153,22 +151,38 @@ function tileJobs(frame, k, mapOut, layer) {
 }
 
 // ------------------------------------------------------------------ rendu
-// page : { wPx, hPx, poster: {x, y, k} }  (k = px de sortie par px de maquette)
-export async function renderPoster(canvas, model, page, { onProgress } = {}) {
+// page : { wMm, hMm, wPx, hPx, margin, poster } (voir pageLayout dans app.js). page.poster = { x, y, k } est rempli ici :
+// cadre de l'affiche, pour situer un clic sur l'aperçu (k = px de sortie par px de maquette).
+// La bande de crédits occupe le bas de la feuille et l'affiche se compose dans la place qui reste.
+// band "screen" : crédits à la taille d'un écran de téléphone ; false : affiche seule, pour les images à partager qui portent leurs crédits dans le cadre.
+export async function renderPoster(canvas, model, page, { onProgress, band = true } = {}) {
+  const logos = band ? await loadBand() : null;
+  const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), W = page.wMm;
+  const m = !band ? null : band === "screen" ? screenBand(probe, text, W, W, W * .0375) : printBand(probe, text, W, page.hMm);
+  const k = page.wPx / page.wMm, bandPx = m ? Math.round(m.h * k) : 0;
+  const art = { wMm: page.wMm, hMm: page.hMm - (m ? m.h : 0), wPx: page.wPx, hPx: page.hPx - bandPx, fullPx: page.hPx };
+  const carte = !model.style || model.style === "carte";
+  if (carte) {
+    const f = fitFrame({ w: art.wMm, h: art.hMm, margin: page.margin || 0, landscape: model.landscape });
+    model.frameH = f.frameH; art.poster = { x: f.x * k, y: f.y * k, k: f.k * k };
+  }
   // autres styles que « Carte » : module chargé seulement quand on en choisit un
-  if (model.style && model.style !== "carte") return (await import("./styles.js")).renderStyle(canvas, model, page, { onProgress });
-  const [, logo] = await Promise.all([loadFonts(), loadLogo()]);
-  canvas.width = page.wPx; canvas.height = page.hPx;
+  const info = carte ? await renderCarte(canvas, model, art, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, art, { onProgress });
+  page.poster = art.poster;
+  if (m && canvas.height === page.hPx) drawBand(canvas.getContext("2d"), m, { x: 0, y: art.hPx, w: page.wPx, h: bandPx, k, logos, mono: !!model.mono, bg: carte ? "#ffffff" : "auto", text: creditText(model, !!info.relief) });
+  return info;
+}
+async function renderCarte(canvas, model, page, { onProgress } = {}) {
+  await loadFonts();
+  canvas.width = page.wPx; canvas.height = page.fullPx;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");
-  // page.base : cadre de l'affiche à la taille de texte normale ; page.poster : cadre utilisé, pour situer un clic sur l'aperçu
-  page.base ??= page.poster;
-  page.poster = { ...page.base, k: page.base.k * (model.textScale || 1) };
+  page.poster = { ...page.poster, k: page.poster.k * (model.textScale || 1) };
   const { x: OX, y: OY, k } = page.poster;
   const accent = model.palette.accent, accentDark = model.palette.accentDark;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.hPx);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.fullPx);
   const design = () => ctx.setTransform(k, 0, 0, k, OX, OY);
   const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
 
@@ -352,23 +366,6 @@ export async function renderPoster(canvas, model, page, { onProgress } = {}) {
     drawByline(ctx, model.quote, byY, model.palette);
   }
 
-  // ---------------- crédits
-  // en tout petit, à la verticale, dans la marge droite (Julie, 22/12)
-  {
-    const A = L.attribution, room = FH - 2 * A.bottom; let z = A.size;
-    ctx.font = font(400, z, FONTS.body);
-    const w = ctx.measureText(model.attribution || "").width; if (w > room) z = Math.max(4.5, z * room / w);
-    ctx.save(); ctx.translate(FW - A.right, FH - A.bottom); ctx.rotate(-Math.PI / 2);
-    ctx.font = font(400, z, FONTS.body); ctx.fillStyle = COLORS.attribution; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(model.attribution || "", 0, 0); ctx.restore();
-  }
-  if (logo) {
-    const logoH = LOGO.w * logo.height / logo.width;
-    ctx.save();
-    if (mono && hasFilter) ctx.filter = "grayscale(1)";
-    ctx.drawImage(logo, FW - LOGO.right - LOGO.w, FH - LOGO.bottom - logoH, LOGO.w, logoH);
-    ctx.restore();
-  }
 
   // ---------------- titre (en paysage : dans la colonne de droite)
   ctx.textBaseline = "middle"; ctx.fillStyle = COLORS.ink;

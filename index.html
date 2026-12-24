@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=49">
+<link rel="stylesheet" href="css/app.css?v=50">
 </head>
 <body>
 
@@ -35,13 +35,13 @@
           </div>
           <p class="status" id="gpx-status" role="status"></p>
           <details><summary>Où trouver mes fichiers GPX&nbsp;?</summary><p>Sur le site de Strava, depuis un ordinateur&nbsp;: ouvrez votre sortie, cliquez sur le menu «&nbsp;…&nbsp;», puis sur l'export GPX. La plupart des GPS et des applications de sport proposent aussi un export GPX.</p></details>
-          <p class="h-free">Gratuit, sans compte. Fichier JPG ou PDF à imprimer.</p>
+          <p class="h-free">Gratuit, sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
         </div>
       </div>
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=49" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=50" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -69,7 +69,7 @@
 
     <section class="h-formats" id="tailles"><div class="h-w">
       <h2>De la carte postale au mur du salon.</h2>
-      <p>Vous téléchargez un fichier JPG ou PDF en qualité d'impression, puis vous l'imprimez où vous voulez. Les cinq formats sont dessinés ici à la même échelle&nbsp;; vous pouvez aussi saisir la taille de votre cadre.</p>
+      <p>Vous téléchargez un fichier PDF, JPG ou PNG en qualité d'impression, puis vous l'imprimez où vous voulez. Voici cinq des formats, dessinés à la même échelle&nbsp;; vous pouvez aussi saisir la taille de votre cadre.</p>
       <div class="h-sizes">
         <figure style="--w:10;--h:15"><img data-ex="pixel" alt="" loading="lazy" decoding="async"><figcaption>Carte postale</figcaption></figure>
         <figure style="--w:21;--h:29.7"><img data-ex="recit" alt="" loading="lazy" decoding="async"><figcaption>A4</figcaption></figure>
@@ -219,7 +219,7 @@
       <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
       <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
       <p class="status center" id="gen-status" role="status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
-      <p class="home-only">Gratuit, sans compte. Fichier JPG ou PDF à imprimer.</p>
+      <p class="home-only">Gratuit, sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
       </div>
     </form>
     <aside class="side">
@@ -299,30 +299,6 @@
   </div>
 </div>
 
-<div class="wall" id="share" hidden role="dialog" aria-modal="true" aria-labelledby="share-title">
-  <div class="wall-inner">
-    <div class="wall-bar"><h2 id="share-title">Partager votre affiche</h2><button type="button" class="pill ghost-b small" id="share-close">Fermer</button></div>
-    <div class="seg duo-seg" id="share-scope" role="radiogroup" aria-label="Styles à partager">
-      <button type="button" role="radio" data-scope="un">Ce style</button>
-      <button type="button" role="radio" data-scope="tous">Les 13 styles</button>
-    </div>
-    <button type="button" class="big primary" id="btn-share-go">Partager l'image</button>
-    <p class="status" id="share-msg" aria-live="polite"></p>
-    <div class="share-link">
-      <h3>Lien pour rouvrir l'affiche et la modifier</h3>
-      <p class="muted small">Valable 72 heures, sans compte pour la personne qui le reçoit. L'affiche est déposée en ligne pendant ce temps, sans la photo.</p>
-      <div class="signin" id="link-signin" hidden>
-        <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
-        <p class="status err" data-signin-msg role="alert"></p>
-        <p class="muted small">Un compte est nécessaire seulement pour créer le lien.</p>
-      </div>
-      <button type="button" class="pill ghost-b" id="link-make" hidden>Créer un lien</button>
-      <div class="link-row" id="link-done" hidden><input id="share-link" readonly aria-label="Lien de partage"><button type="button" class="pill primary small" id="link-copy">Copier</button></div>
-      <p class="status" id="link-msg" aria-live="polite"></p>
-    </div>
-  </div>
-</div>
-
 <div class="wall" id="ask-signin" hidden role="dialog" aria-modal="true" aria-labelledby="ask-title">
   <div class="wall-inner signin">
     <h2 id="ask-title">Où enregistrer cette carte&nbsp;?</h2>
@@ -379,6 +355,7 @@
         <a class="m-edit" href="#modifier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/></svg>Modifier le trajet et les dates</a>
         <button type="button" id="btn-dup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Dupliquer l'affiche</button>
         <a class="m-cards" href="#mes-cartes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="14" rx="1.5"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>Mes cartes</a>
+        <button type="button" id="btn-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/></svg>Télécharger le projet (.json)</button>
         <p id="ed-saved">Votre brouillon est aussi gardé tout seul dans ce navigateur.</p>
       </div>
     </div>
@@ -427,7 +404,6 @@
         <button type="button" role="tab" data-tab="textes">Textes</button>
         <button type="button" role="tab" data-tab="photo">Photo</button>
         <button type="button" role="tab" data-tab="style">Réglages</button>
-        <button type="button" role="tab" data-tab="format">Format</button>
       </div>
 
       <div class="pane" data-pane="etapes">
@@ -516,40 +492,102 @@
           <label class="field" id="ov-days-f">Étapes<input id="ov-days"></label>
           <label class="field">Point culminant<input id="ov-top"></label>
         </div>
-        <label class="field">Crédits <small>(vide = automatique)</small><input id="attribution"></label>
-      </div>
-
-      <div class="pane" data-pane="format" hidden>
-        <div id="formats" role="radiogroup" aria-label="Format"></div>
-        <div id="custom-format">
-          <p class="label-s">Autre taille de cadre <small>(en cm)</small></p>
-          <div class="two">
-            <label class="field">Largeur<input id="custom-w" inputmode="decimal" placeholder="40"></label>
-            <label class="field">Hauteur<input id="custom-h" inputmode="decimal" placeholder="50"></label>
-          </div>
-          <p class="muted small" id="custom-msg" aria-live="polite"></p>
-        </div>
-        <div class="two">
-          <label class="field">Fichier<select id="output"><option value="jpg">JPG</option><option value="pdf">PDF</option></select></label>
-          <label class="field">Résolution<select id="dpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300">300 dpi</option></select></label>
-        </div>
-        <label class="check" id="sheet-f"><input type="checkbox" id="sheet"><span>Mon imprimeur n'a que des feuilles A4, A3, A2… : poser l'affiche sur une feuille <b id="sheet-name">A2</b></span></label>
-        <p class="muted small" id="sheet-help"></p>
-        <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur</label>
-        <p class="label-s" id="scope-label">Styles à télécharger</p>
-        <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label">
-          <button type="button" role="radio" data-scope="un" id="scope-one">Ce style</button>
-          <button type="button" role="radio" data-scope="tous">Les 13 styles</button>
-        </div>
-        <p class="muted small" id="scope-help" aria-live="polite" hidden></p>
-        <div id="quality" class="quality" aria-live="polite"></div>
-        <button type="button" class="big primary" id="btn-export">Télécharger en haute définition</button>
-        <p class="status" id="export-status"></p>
-        <button type="button" class="pill ghost-b small" id="btn-save">Télécharger le projet (.json)</button>
-        <div class="print-tips" id="print-tips"></div>
+        <label class="field">Crédits <small>(vide = automatique)</small><input id="attribution" maxlength="400"></label>
       </div>
 
     </aside>
+  </div>
+</section>
+
+<section class="screen dl" id="telecharger" hidden>
+  <header class="dl-bar">
+    <a class="dl-back" href="#editeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Retour à l'affiche</span></a>
+    <h1>Télécharger l'affiche</h1>
+    <div class="seg h-seg" id="dl-mode" role="group" aria-label="Pour quoi faire ?">
+      <button type="button" data-mode="print">Imprimer</button>
+      <button type="button" data-mode="share">Partager</button>
+    </div>
+  </header>
+
+  <div class="dl-body" id="dl-print">
+    <section class="dl-col dl-a" aria-labelledby="dl-size-t">
+      <h2 id="dl-size-t">Taille de l'affiche</h2>
+      <div class="dl-sizes" id="dl-sizes" role="radiogroup" aria-labelledby="dl-size-t"></div>
+      <div id="custom-format" hidden>
+        <div class="two">
+          <label class="field">Largeur (cm)<input id="custom-w" inputmode="decimal" placeholder="40"></label>
+          <label class="field">Hauteur (cm)<input id="custom-h" inputmode="decimal" placeholder="50"></label>
+        </div>
+        <p class="muted small" id="custom-msg" aria-live="polite"></p>
+      </div>
+      <div class="dl-credits">
+        <h2>Crédits</h2>
+        <p class="muted small" id="dl-credit-how"></p>
+        <p class="dl-credit" id="dl-credit"></p>
+      </div>
+    </section>
+    <section class="dl-col dl-b" aria-label="Aperçu de la feuille">
+      <p class="dl-name" id="dl-name"></p>
+      <div class="dl-stage" id="dl-stage"><canvas id="dl-canvas" role="img"></canvas></div>
+      <div class="dl-pager" id="dl-pager" hidden><button type="button" class="icon-b" id="dl-prev" aria-label="Précédente">‹</button><span id="dl-page" aria-live="polite"></span><button type="button" class="icon-b" id="dl-next" aria-label="Suivante">›</button></div>
+      <p class="status center" id="dl-msg"></p>
+      <p class="dl-how" id="dl-how"></p>
+    </section>
+    <section class="dl-col dl-c" aria-label="Impression et fichier">
+      <h2 id="scope-label">À imprimer</h2>
+      <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label"></div>
+      <div class="dl-copies" role="group" aria-labelledby="copies-label"><span id="copies-label">Exemplaires</span>
+        <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
+      <h2 id="paper-t">Papier de l'imprimeur</h2>
+      <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
+      <h2 id="file-t">Fichier</h2>
+      <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
+      <p class="muted small" id="dl-dpi"></p>
+      <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
+      <div id="quality" class="quality" aria-live="polite" hidden></div>
+      <div class="dl-cta">
+        <p id="dl-recap"></p>
+        <button type="button" class="big primary" id="btn-export">Télécharger</button>
+        <p class="status" id="export-status" role="status"></p>
+      </div>
+      <details class="dl-tips"><summary>Où l'imprimer&nbsp;?</summary><div class="print-tips" id="print-tips"></div></details>
+    </section>
+  </div>
+
+  <div class="dl-body" id="dl-share" hidden>
+    <section class="dl-col dl-a" aria-labelledby="share-kind-t">
+      <h2 id="share-kind-t">Pour quel usage&nbsp;?</h2>
+      <div class="dl-list" id="share-kinds" role="radiogroup" aria-labelledby="share-kind-t"></div>
+      <p class="muted small">Images légères, pour les écrans. Pour imprimer, choisissez plutôt «&nbsp;Imprimer&nbsp;».</p>
+    </section>
+    <section class="dl-col dl-b" aria-label="Image à partager">
+      <p class="dl-name" id="share-name"></p>
+      <div class="dl-stage dl-img"><img id="share-img" alt="" hidden><p class="muted" id="share-wait">Préparation…</p></div>
+      <div class="dl-pager" id="share-pager" hidden><button type="button" class="icon-b" id="share-prev" aria-label="Précédente">‹</button><span id="share-page" aria-live="polite"></span><button type="button" class="icon-b" id="share-next" aria-label="Suivante">›</button></div>
+    </section>
+    <section class="dl-col dl-c" aria-label="Partage">
+      <h2 id="share-scope-t">À partager</h2>
+      <div class="seg duo-seg" id="share-scope" role="radiogroup" aria-labelledby="share-scope-t"></div>
+      <div class="dl-cta">
+        <button type="button" class="big primary" id="btn-share-save" disabled>Télécharger l'image</button>
+        <button type="button" class="pill ghost-b" id="btn-share-go" disabled>Partager l'image</button>
+        <p class="status" id="share-msg" role="status"></p>
+      </div>
+      <h2>Message à coller</h2>
+      <div class="dl-text"><p id="share-text"></p><button type="button" class="pill ghost-b small" id="share-copy">Copier</button></div>
+      <div class="share-link">
+        <h3>Lien pour rouvrir l'affiche et la modifier</h3>
+        <p class="muted small">Valable 72 heures, sans compte pour la personne qui le reçoit. L'affiche est déposée en ligne pendant ce temps, sans la photo.</p>
+        <div class="signin" id="link-signin" hidden>
+          <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
+          <p class="status err" data-signin-msg role="alert"></p>
+          <p class="muted small">Un compte est nécessaire seulement pour créer le lien.</p>
+        </div>
+        <button type="button" class="pill ghost-b" id="link-make" hidden>Créer un lien</button>
+        <div class="link-row" id="link-done" hidden><input id="share-link" readonly aria-label="Lien de partage"><button type="button" class="pill primary small" id="link-copy">Copier</button></div>
+        <p class="status" id="link-msg" aria-live="polite"></p>
+      </div>
+    </section>
   </div>
 </section>
 
@@ -557,31 +595,33 @@
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=49",
-  "./js/blocs.js": "./js/blocs.js?v=49",
-  "./js/compteurs.js": "./js/compteurs.js?v=49",
-  "./js/config.js": "./js/config.js?v=49",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=49",
-  "./js/generate.js": "./js/generate.js?v=49",
-  "./js/gpx.js": "./js/gpx.js?v=49",
-  "./js/history.js": "./js/history.js?v=49",
-  "./js/model.js": "./js/model.js?v=49",
-  "./js/pictos.js": "./js/pictos.js?v=49",
-  "./js/pixel.js": "./js/pixel.js?v=49",
-  "./js/poster.js": "./js/poster.js?v=49",
-  "./js/print.js": "./js/print.js?v=49",
-  "./js/recit.js": "./js/recit.js?v=49",
-  "./js/relief.js": "./js/relief.js?v=49",
-  "./js/salon.js": "./js/salon.js?v=49",
-  "./js/sources.js": "./js/sources.js?v=49",
-  "./js/styles.js": "./js/styles.js?v=49",
-  "./js/traces.js": "./js/traces.js?v=49",
-  "./js/voies.js": "./js/voies.js?v=49",
-  "./js/zip.js": "./js/zip.js?v=49",
-  "./js/zoom.js": "./js/zoom.js?v=49"
+  "./js/bd.js": "./js/bd.js?v=50",
+  "./js/blocs.js": "./js/blocs.js?v=50",
+  "./js/compteurs.js": "./js/compteurs.js?v=50",
+  "./js/config.js": "./js/config.js?v=50",
+  "./js/credits.js": "./js/credits.js?v=50",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=50",
+  "./js/generate.js": "./js/generate.js?v=50",
+  "./js/gpx.js": "./js/gpx.js?v=50",
+  "./js/history.js": "./js/history.js?v=50",
+  "./js/model.js": "./js/model.js?v=50",
+  "./js/pictos.js": "./js/pictos.js?v=50",
+  "./js/pixel.js": "./js/pixel.js?v=50",
+  "./js/poster.js": "./js/poster.js?v=50",
+  "./js/print.js": "./js/print.js?v=50",
+  "./js/recit.js": "./js/recit.js?v=50",
+  "./js/relief.js": "./js/relief.js?v=50",
+  "./js/salon.js": "./js/salon.js?v=50",
+  "./js/sources.js": "./js/sources.js?v=50",
+  "./js/styles.js": "./js/styles.js?v=50",
+  "./js/telecharger.js": "./js/telecharger.js?v=50",
+  "./js/traces.js": "./js/traces.js?v=50",
+  "./js/voies.js": "./js/voies.js?v=50",
+  "./js/zip.js": "./js/zip.js?v=50",
+  "./js/zoom.js": "./js/zoom.js?v=50"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=49"></script>
+<script type="module" src="js/app.js?v=50"></script>
 </body>
 </html>

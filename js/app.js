@@ -1,8 +1,7 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, DESIGN, LAYOUT, PRINT_TIPS, paletteFor, formatOf, sizeOf, customKey, CUSTOM_CM, BLEED_MM, STYLES, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
-import { sheetFor, posterPdf } from "./print.js";
-import { newZip } from "./zip.js";
+import { FORMATS, PALETTES, DEFAULTS, LAYOUT, fitFrame, paletteFor, formatOf, sizeOf, STYLES, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
+import * as telecharger from "./telecharger.js";
 import { loadSalon, drawSalon } from "./salon.js";
 import { createZoom } from "./zoom.js";
 import { parseGpx, distKm, withKm, rawPoint, sift, thin } from "./gpx.js";
@@ -37,7 +36,7 @@ const blank = () => ({
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
-  format: "A3", orient: "portrait", output: "jpg", dpi: 300, bleed: false, sheet: false, lang: "fr",
+  format: "A3", orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -84,12 +83,13 @@ function followElevation(r) {
   job.done = r.elevation.then(pts => {
     if (state.route?.points === job.points) { state.route.points = pts; schedulePreview(); }
     if (elevJob === job) elevJob = null;
+    telecharger.render();
   });
 }
 
 // ================================================================== navigation
 const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
-const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "assemblage", "editeur"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "assemblage", "editeur", "telecharger"];
 function route() {
   let s = location.hash.slice(1);
   if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
@@ -98,7 +98,7 @@ function route() {
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
   if (!SCREENS.includes(s)) s = "accueil";
-  if (s === "editeur" && !state.route || s === "assemblage" && !asm.list.length) s = "accueil";
+  if ((s === "editeur" || s === "telecharger") && !state.route?.points?.length && !(s === "editeur" && state.route) || s === "assemblage" && !asm.list.length) s = "accueil";
   show(s);
 }
 function show(s, { keep = false } = {}) {
@@ -109,6 +109,7 @@ function show(s, { keep = false } = {}) {
     fillEditor(); renderPreview(); updUndo();
     requestAnimationFrame(() => document.documentElement.style.setProperty("--edbar", document.querySelector("#editeur .ed-bar").offsetHeight + "px"));
   }
+  if (s === "telecharger") { telecharger.enter(); updateSummary(); } else telecharger.leave();
   if (s === "infos") { placeForm("infos-form"); fillInfos(keep); }
   if (s === "accueil") { $("link-resume").hidden = !state.route; placeForm("home-form"); if (!stay) fillInfos(false); renderHome(); }
   if (s === "assemblage") renderAsm();
@@ -865,8 +866,6 @@ const bindings = [
   ["map-dx", s => s.map.dx || 0, (s, v) => { s.map.dx = +v; }],
   ["map-dy", s => s.map.dy || 0, (s, v) => { s.map.dy = +v; }],
   ["attribution", s => s.attribution, (s, v) => { s.attribution = v; }],
-  ["output", s => s.output, (s, v) => { s.output = v; }],
-  ["dpi", s => String(s.dpi), (s, v) => { s.dpi = +v; }],
 ];
 // ------------------------------------------------------------------ citations et pictogramme
 const currentVoie = () => detectVoie(state.route?.name, state.title, state.input.from, state.input.to);
@@ -899,7 +898,7 @@ function fillEditor() {
   $("start-coords").checked = state.start.showCoords !== false;
   $("lang").value = state.lang || "fr";
   $("zoom-out").textContent = Math.round((state.map.zoom || 1) * 100) + " %";
-  renderOrient(); renderStyles(); renderSwatches(); renderFormats(); renderRegions(); renderStages(); renderPhoto();
+  renderOrient(); renderStyles(); renderSwatches(); renderRegions(); renderStages(); renderPhoto();
   updateSummary();
 }
 // En-tête de l'éditeur : chemin (avec son numéro de GR), date, nombre de jours, comme sur l'affiche
@@ -925,7 +924,6 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  renderScope();
   styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=48`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
@@ -1055,58 +1053,6 @@ function renderSwatches() {
   $("mono").checked = !!state.mono;
   $("swatches").classList.toggle("off", !!state.mono);
 }
-// Feuille A sur laquelle poser l'affiche, si l'option est cochée et utile (PDF, format de cadre hors série A)
-function activeSheet() {
-  const s = state.sheet && state.output === "pdf" ? sheetFor(sizeOf(state)) : null;
-  return s && !s.exact ? s : null;
-}
-function renderPrintTips() {
-  renderScope();
-  const f = sizeOf(state), fit = sheetFor(f), sheet = activeSheet();
-  $("sheet-f").hidden = !!fit?.exact || !fit;
-  $("sheet").checked = !!sheet;
-  if (fit) $("sheet-name").textContent = fit.name;
-  $("sheet-help").hidden = $("sheet-f").hidden && !!fit;
-  $("sheet-help").textContent = !fit ? "Ce format dépasse la feuille A0 : il faut un imprimeur grand format."
-    : sheet ? `Demandez une impression ${sheet.name} « à 100 % » (sans « ajuster à la page »), puis coupez le long des traits : l'affiche fera exactement ${f.label}.`
-    : `L'affiche garde sa taille exacte (${f.label}), centrée sur la feuille, avec des traits de coupe. Fichier PDF.`;
-  $("bleed-f").hidden = state.output !== "pdf" || !!sheet;   // la feuille A comprend déjà les traits et le blanc autour
-  $("bleed").checked = !!state.bleed;
-  const tips = PRINT_TIPS[state.format] || [];
-  $("print-tips").innerHTML = `<h3>Où l'imprimer ?</h3><ul>${fit && !fit.exact ? `<li>Imprimeur ou reprographie près de chez vous : cochez l'option « feuille ${fit.name} » ci-dessus, et demandez s'il peut aussi faire la coupe.</li>` : ""}${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
-    <p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour un imprimeur professionnel, choisissez PDF avec fonds perdus et traits de coupe, et demandez-lui sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
-}
-function setFormat(k) {
-  const f = formatOf(k); state.format = k; state.dpi = f.dpi; $("dpi").value = f.dpi; renderFormats(); changed();
-}
-function renderFormats() {
-  renderPrintTips();
-  $("formats").innerHTML = "";
-  for (const [k, f] of Object.entries(FORMATS)) {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "fmt"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", state.format === k);
-    b.innerHTML = `${esc(f.label)}<span>${f.dpi} dpi conseillés</span>`;
-    b.addEventListener("click", () => setFormat(k));
-    $("formats").appendChild(b);
-  }
-  // cadre d'une autre taille
-  const f = sizeOf(state), box = $("custom-format");
-  box.classList.toggle("on", !!f.custom);
-  $("custom-w").value = f.custom ? String(f.w / 10).replace(".", ",") : ""; $("custom-h").value = f.custom ? String(f.h / 10).replace(".", ",") : "";
-  $("custom-msg").textContent = f.custom ? `Format choisi : ${f.label}, ${f.dpi} dpi conseillés.` : "";
-}
-function onCustomFormat() {
-  const a = $("custom-w").value.trim(), b = $("custom-h").value.trim();
-  if (!a || !b) return;
-  const key = customKey(a, b);
-  if (!key) { $("custom-msg").textContent = `Indiquez des tailles en centimètres, de ${CUSTOM_CM.min} à ${CUSTOM_CM.maxW} × ${CUSTOM_CM.maxH} cm au plus.`; return; }
-  state.format = key; state.dpi = formatOf(key).dpi; $("dpi").value = state.dpi;
-  // la feuille suit le sens dans lequel les tailles sont saisies (50 × 40 : paysage)
-  const n = v => parseFloat(v.replace(",", ".")), o = n(a) > n(b) ? "paysage" : n(a) < n(b) ? "portrait" : state.orient;
-  if (o !== state.orient) return setOrient(o);
-  renderFormats(); changed();
-}
-
 // ---------------------------------------------------------------- étapes
 const DAY0 = "depart";   // valeur de openStage quand le jour 0 est déplié
 let openStage = -1, lastModel = null;
@@ -1703,7 +1649,7 @@ function hideStart(c) {
     if (all && (i === 0 || moved || i === c.stages.length - 1) && (s.km === "" || s.km == null)) s.km = fmtKm(stops[i].dist);
   });
 }
-// Bloc « lien » de la fenêtre Partager
+// Bloc « lien » de l'écran Partager
 let lastLink = null, linkBusy = false;   // lastLink : { json, uid, url, end }, pour ne pas recréer un lien identique
 function renderLink(err = "") {
   const on = !!history.currentUser(), json = JSON.stringify(projectCopy());
@@ -1722,83 +1668,17 @@ async function makeLink() {
     lastLink = { json, uid, end, url: SITE() + "#s=" + code };
   } catch (e) { err = "Lien non créé : " + (e.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : e.message); }
   linkBusy = false; renderLink(err);
-  if (lastLink && !$("share").hidden) $("share-link").focus();
+  if (lastLink && !$("telecharger").hidden) $("share-link").focus();
 }
 async function copyLink() {
   const b = $("link-copy");
   try { await navigator.clipboard.writeText($("share-link").value); b.textContent = "Copié ✓"; setTimeout(() => { b.textContent = "Copier"; }, 2500); }
   catch { $("share-link").select(); $("link-msg").textContent = "Copiez le lien sélectionné."; }
 }
-// Partager : l'aperçu basse définition (filigrane si WATERMARK) et une invitation à créer sa propre affiche
 const SITE = () => location.origin + location.pathname;
 const ALL = Object.keys(STYLES);
 const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
-const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] }); } catch { return false; } };
-const toJpeg = (c, q) => new Promise(r => c.toBlob(r, "image/jpeg", q));
-let shareScope = "un", shareRun = 0, shareFiles = null;   // shareFiles : images prêtes à partager
-function openShare() {
-  if (!state.route?.points?.length) return;
-  $("share").hidden = false; renderLink();
-  setShareScope("un"); $("btn-share-go").focus();
-}
-function closeShare() { if ($("share").hidden) return; shareRun++; shareFiles = null; $("share").hidden = true; $("btn-share").focus(); }
-function setShareScope(v) {
-  shareScope = v; shareFiles = null; shareRun++;
-  for (const b of $("share-scope").children) b.setAttribute("aria-checked", b.dataset.scope === v);
-  radioKeys($("share-scope")); prepareShare();
-}
-// Les images sont calculées avant le clic sur « Partager » : les navigateurs n'ouvrent leur menu de partage
-// que tout de suite après un clic.
-async function prepareShare() {
-  const run = shareRun, all = shareScope === "tous", btn = $("btn-share-go"), msg = $("share-msg"), direct = canShareFiles();
-  const say = t => { if (run === shareRun) msg.textContent = t; };
-  btn.disabled = true;
-  btn.textContent = direct ? all ? `Partager les ${ALL.length} images` : "Partager l'image" : all ? `Télécharger les ${ALL.length} images` : "Télécharger l'image";
-  say("Préparation de l'aperçu…");
-  try {
-    if (elevPending()) { say("Les altitudes arrivent, l'aperçu sera prêt juste après…"); await elevJob.done; if (run !== shareRun) return; }
-    const snap = structuredClone(state), f = sizeOf(snap), styles = all ? ALL : [styleOf(snap.style)], files = [], failed = [];
-    const page = pageLayout(snap, SHARE_PX / Math.min(f.w, f.h));
-    for (const [i, k] of styles.entries()) {
-      if (all) say(`Préparation des images : ${i + 1}/${styles.length}, ${STYLES[k].label}…`);
-      await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
-      if (run !== shareRun) return;
-      const c = document.createElement("canvas");
-      try {
-        await renderPoster(c, withPhoto(buildModel({ ...snap, style: k })), page, {});
-        if (WATERMARK) await watermark(c);
-        const blob = await toJpeg(c, 0.85);
-        if (!blob) throw new Error("image non créée");
-        files.push(new File([blob], [baseName(), all && String(i + 1).padStart(2, "0"), k !== "carte" || all ? slug(STYLES[k].label) : "", "apercu"].filter(Boolean).join("-") + ".jpg", { type: "image/jpeg" }));
-      } catch (e) { console.warn("Style non calculé", k, e); failed.push(STYLES[k].label); }
-      finally { c.width = c.height = 0; }
-    }
-    if (run !== shareRun) return;
-    if (!files.length) throw new Error("l'image n'a pas pu être créée");
-    shareFiles = files; btn.disabled = false;
-    if (failed.length) btn.textContent = `${direct ? "Partager" : "Télécharger"} les ${files.length} images prêtes`;
-    say(failed.length ? `Non disponible pour le moment : ${failed.join(", ")}.` : all ? `Les ${files.length} images sont prêtes, au format ${f.label}.` : "");
-  } catch (e) { say("Partage impossible : " + e.message); }
-}
-async function onShareGo() {
-  const files = shareFiles, msg = $("share-msg"), text = shareText();
-  if (!files) return;
-  if (canShareFiles() && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: state.title || "MY TRACK Editions", text }); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; return; }
-    catch (e) { if (e.name === "AbortError") { msg.textContent = ""; return; } }
-  }
-  // pas de menu de partage : on télécharge et on copie le message avec le lien du site
-  let name = files[0].name;
-  if (files.length > 1) {
-    const zip = newZip(); name = `${baseName()}-${files.length}-styles-apercu.zip`;
-    for (const f of files) zip.add(f.name, new Uint8Array(await f.arrayBuffer()));
-    download(zip.blob(), name);
-  } else download(files[0], name);
-  const what = files.length > 1 ? `Les ${files.length} images sont téléchargées dans un seul fichier (${name})` : `Image téléchargée (${name})`;
-  try { await navigator.clipboard.writeText(text); msg.textContent = `${what} et le message est copié avec le lien du site : collez-le dans votre e-mail ou votre message.`; }
-  catch { msg.textContent = `${what}. Ajoutez ce message : « ${text} »`; }
-}
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {
   const r = p?.route, pts = r?.points;
@@ -2033,14 +1913,9 @@ function onPreviewClick(e) {
 }
 
 // ================================================================== aperçu
-export function pageLayout(s, pxPerMm) {   // s : affiche (format, orient)
-  const f = sizeOf(s), [dw, dh, dpx] = f.landscape ? [DESIGN.mmHeight, DESIGN.mmWidth, DESIGN.height] : [DESIGN.mmWidth, DESIGN.mmHeight, DESIGN.width];
-  const kmm = Math.min((f.w - 2 * f.margin) / dw, (f.h - 2 * f.margin) / dh);
-  const pw = dw * kmm, ph = dh * kmm;
-  return {
-    wMm: f.w, hMm: f.h, wPx: Math.round(f.w * pxPerMm), hPx: Math.round(f.h * pxPerMm),
-    poster: { x: (f.w - pw) / 2 * pxPerMm, y: (f.h - ph) / 2 * pxPerMm, k: pw * pxPerMm / dpx },
-  };
+export function pageLayout(s, pxPerMm) {   // s : affiche (format, orient) ; page.poster est rempli par renderPoster
+  const f = sizeOf(s);
+  return { wMm: f.w, hMm: f.h, margin: f.margin, wPx: Math.round(f.w * pxPerMm), hPx: Math.round(f.h * pxPerMm) };
 }
 let previewTimer, renderId = 0, lastPage = null;
 function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 350); }
@@ -2070,7 +1945,7 @@ async function renderPreview() {
     c.width = off.width; c.height = off.height; c.getContext("2d").drawImage(off, 0, 0);
     if (WATERMARK) await watermark(c);
     lastPage = page; zoom.refresh(c);
-    renderQuality(info); renderTurn(info);
+    renderTurn(info);
     if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); firstDraw?.ok(); } }
@@ -2080,7 +1955,6 @@ async function renderPreview() {
 // Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
 // Passer à true pour le remettre.
 const WATERMARK = false;
-const SHARE_PX = 1200;   // petit côté des images partagées
 async function watermark(c) {
   const logo = await loadLogo(); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
@@ -2101,15 +1975,14 @@ function setOrient(v) {
   if ((state.orient === "paysage" ? "paysage" : "portrait") === v) return;
   state.orient = v;
   state.photo.x = state.photo.y = null;   // la photo reprend une place libre sur la nouvelle feuille
-  renderOrient(); renderFormats(); renderStyles(); changed();
+  renderOrient(); renderStyles(); changed();
 }
 // Après le dessin : le style sait si tourner la carte changerait quelque chose, et comment la frontière est coupée
 function renderTurn(info) {
   $("turn-f").hidden = !info.turn;
   if (info.sides) { $("pair-a-l").textContent = info.sides[0]; $("pair-b-l").textContent = info.sides[1]; }
 }
-// Contrôle qualité avant export (sur la base du dernier aperçu)
-let lastInfo = null;
+// Contrôle qualité avant impression, d'après ce que le dessin a signalé
 function qualityIssues(info, style = styleOf(state.style)) {
   const out = [...(info?.issues || [])];
   if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
@@ -2117,23 +1990,19 @@ function qualityIssues(info, style = styleOf(state.style)) {
   if (state.photo.on && photoImg && !STYLES[style].photo) out.push(`Le style « ${STYLES[style].label} » n'affiche pas la photo.`);
   else if (state.photo.on && photoImg) {
     // ppp effectifs = pixels de la photo / largeur imprimée en pouces
-    const b = photoBox(state.photo), kmm = pageLayout(state, 1).poster.k * textSizeOf(state.textSize?.[style]);   // mm par px de maquette
+    const b = photoBox(state.photo), kmm = fitFrame({ ...sizeOf(state), landscape: state.orient === "paysage" }).k * textSizeOf(state.textSize?.[style]);   // mm par px de maquette
     const src = Math.min(photoImg.naturalWidth, photoImg.naturalHeight * b.imgW / b.imgH);
     const ppp = Math.round(src * 25.4 / (b.imgW * kmm));
     if (ppp < 100) out.push(`Photo un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez la photo d'origine ou réduisez sa taille.`);
   }
   return out;
 }
-function renderQuality(info) {
-  if (info) lastInfo = info;
-  showQuality(qualityIssues(lastInfo));
-}
 function showQuality(list) {
   const box = $("quality");
   box.className = "quality " + (list.length ? "warn" : "ok");
   box.innerHTML = list.length
     ? `<b>À vérifier avant d'imprimer</b><ul>${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`
-    : "✓ Rien à signaler : textes, carte et photo sont prêts pour ce format.";
+    : "✓ Rien à signaler : textes, carte et photo sont prêts pour cette taille.";
 }
 function updatePlaceholders(model) {
   if (model.empty) return;
@@ -2143,99 +2012,25 @@ function updatePlaceholders(model) {
   $("subtitle").placeholder = model.subtitleSuggested;
 }
 
-// ================================================================== export HD
-// Un seul style, ou tous dans le même format : un PDF d'une page par style, ou un ZIP d'un JPG par style.
-let exportScope = "un", exporting = null;
-function renderScope() {
-  $("scope-one").textContent = STYLES[styleOf(state.style)].label;
-  for (const b of $("export-scope").children) b.setAttribute("aria-checked", b.dataset.scope === exportScope);
-  radioKeys($("export-scope"));
-  const all = exportScope === "tous";
-  $("scope-help").hidden = !all;
-  $("scope-help").textContent = $("output").value === "pdf" ? `Un seul PDF de ${ALL.length} pages, une par style, toutes au format choisi.`
-    : `Un seul fichier ZIP avec ${ALL.length} JPG, un par style, tous au format choisi.`;
-  if (!exporting) $("btn-export").textContent = all ? `Télécharger les ${ALL.length} styles` : "Télécharger en haute définition";
-}
-async function exportHD() {
-  const btn = $("btn-export");
-  if (exporting) { exporting.stop = true; btn.disabled = true; btn.textContent = "Arrêt après le style en cours…"; return; }
-  if (!state.route?.points?.length) return;
-  const st = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
-  const all = exportScope === "tous", job = exporting = { stop: false };
-  if (all) btn.textContent = "Arrêter"; else btn.disabled = true;
-  try {
-    if (elevPending()) { st("Les altitudes arrivent, le fichier sera créé juste après…"); await elevJob.done; }
-    // réglages figés : on peut continuer à modifier l'affiche pendant le calcul
-    const snap = structuredClone(state), project = projectCopy(), keptAtStart = mine(), sheet = activeSheet();
-    const f = sizeOf(snap), dpi = +snap.dpi || f.dpi, page = pageLayout(snap, dpi / 25.4), isPdf = snap.output === "pdf";
-    const styles = all ? ALL : [styleOf(snap.style)], suffix = sheet ? "-sur-" + sheet.name : "";
-    const notes = new Map(), failed = [];
-    let pdf = null, zip = all && !isPdf ? newZip() : null, single = null, done = 0, missing = 0, model = null, lastError = null;
-    for (const [i, k] of styles.entries()) {
-      if (job.stop) break;
-      const step = all ? `${i + 1}/${styles.length} · ${STYLES[k].label} : ` : "";
-      const m = withPhoto(buildModel({ ...snap, style: k }));
-      if (m.empty) return;
-      st(step + `préparation, ${page.wPx} × ${page.hPx} px…`);
-      await new Promise(r => setTimeout(r, 20));   // laisse la page respirer entre deux rendus
-      const canvas = document.createElement("canvas");
-      try {
-        const info = await renderPoster(canvas, m, page, { onProgress: (a, b) => st(step + `carte haute définition, ${a}/${b} morceaux…`) });
-        st(step + "compression de l'image…");
-        const blob = await toJpeg(canvas, 0.92);
-        if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
-        const jpg = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
-        if (isPdf) {
-          // styles à fond coloré : la couleur continue dans les 3 mm autour de la coupe
-          const bled = k !== "carte" && (sheet || snap.bleed) ? await withBleed(canvas, Math.round(BLEED_MM * page.wPx / f.w)) : null;
-          pdf = posterPdf(window.jspdf.jsPDF, jpg, f, { sheet, bleed: snap.bleed, bled, pdf });
-        } else if (zip) zip.add(`${String(i + 1).padStart(2, "0")}-${fileName(dpi, snap, k, true)}.jpg`, jpg);
-        else single = new Blob([jpg], { type: "image/jpeg" });
-        model = m; done++; missing += info.missingTiles || 0;
-        for (const t of qualityIssues(info, k)) notes.set(t, [...(notes.get(t) || []), k]);
-        if (!all && notes.size) renderQuality(info);
-      } catch (e) { if (!all) throw e; console.warn("Style non calculé", k, e); lastError = e; failed.push(STYLES[k].label); }
-      finally { canvas.width = canvas.height = 0; }   // libère la mémoire tout de suite (téléphone)
-    }
-    if (job.stop) { st("Téléchargement arrêté."); return; }
-    if (!done) throw lastError;
-    if (isPdf) {
-      st("Création du PDF…"); await new Promise(r => setTimeout(r, 20));
-      pdf.setProperties({ title: [model.title, model.participants, f.label].filter(Boolean).join(" — "), creator: "MY TRACK Editions" });
-    }
-    const file = { blob: isPdf ? pdf.output("blob") : zip ? zip.blob() : single, name: fileName(dpi, snap, all ? null : styles[0]) + suffix + (isPdf ? ".pdf" : zip ? ".zip" : ".jpg") };
-    // remarques : le nom du style devant, sauf si elles valent pour tous
-    if (all) showQuality([...notes].map(([t, ks]) => ks.length === done || t.startsWith("Le style «") ? t : `${ks.map(k => STYLES[k].label).join(", ")} : ${t}`));
-    download(file.blob, file.name);
-    countDownload(all ? "tous" : styles[0], snap.format, snap.output);
-    st((all ? `Fichier créé : ${done} styles, ${page.wPx} × ${page.hPx} px chacun à ${dpi} dpi` : `Fichier créé : ${page.wPx} × ${page.hPx} px à ${dpi} dpi`) + (sheet ? `, sur feuille ${sheet.name} à imprimer à 100 %` : "")
-      + (missing ? ` (attention : ${missing} morceau(x) de carte manquant(s), réessayez)` : "") + "." + (failed.length ? ` Non créé : ${failed.join(", ")}. Réessayez, ou choisissez une résolution plus basse.` : ""), !!missing || !!failed.length);
-    const before = keptAtStart, was = JSON.stringify(kept);
-    history.addEntry({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (sheet ? ` sur ${sheet.name}` : "") + (all ? ` · ${done} styles` : ""),
-      output: snap.output, dpi, size: `${page.wPx} × ${page.hPx} px`, fileName: file.name, project }, before)
-      // même affiche téléchargée ou enregistrée plusieurs fois : une seule carte
-      .then(id => { if (JSON.stringify(kept) === was) setKept(id, project); }, e => {
-        if (e.code === "full") $("export-status").textContent += ` Affiche non gardée dans Mes cartes : vos ${history.MAX_CARDS} places sont prises. Touchez « Enregistrer » pour choisir laquelle remplacer.`;
-        else console.warn("Historique non enregistré", e);
-      });
-  } catch (e) { st(e.message, true); }
-  finally { exporting = null; btn.disabled = false; renderScope(); }
-}
-// Image agrandie de `n` pixels de chaque côté, en étirant le pixel du bord (fond perdu)
-async function withBleed(src, n) {
-  const w = src.width, h = src.height, c = document.createElement("canvas"); c.width = w + 2 * n; c.height = h + 2 * n;
-  const g = c.getContext("2d"); if (!g) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse.");
-  g.imageSmoothingEnabled = false;
-  for (const [sx, sw, dx, dw] of [[0, 1, 0, n], [0, w, n, w], [w - 1, 1, n + w, n]]) for (const [sy, sh, dy, dh] of [[0, 1, 0, n], [0, h, n, h], [h - 1, 1, n + h, n]]) g.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
-  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
-  if (!blob) throw new Error("Image trop grande pour ce navigateur : choisissez une résolution plus basse ou utilisez un ordinateur.");
-  return new Uint8Array(await blob.arrayBuffer());
-}
-function setJpegDpi(b, dpi) {
-  if (b[2] === 0xFF && b[3] === 0xE0 && b[6] === 0x4A && b[7] === 0x46 && b[8] === 0x49 && b[9] === 0x46) {
-    b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
-  }
-  return b;
+// ================================================================== écran Télécharger (js/telecharger.js)
+function setupDownload() {
+  telecharger.setup({
+    get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
+    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, renderLink, shareText,
+    watermark: async c => { if (WATERMARK) await watermark(c); },
+    // Garde une trace du téléchargement dans Mes cartes ; même affiche téléchargée ou enregistrée plusieurs fois : une seule carte
+    keeper() {
+      const project = projectCopy(), before = mine();
+      return async (entry, say) => {
+        const was = JSON.stringify(kept);
+        try { const id = await history.addEntry({ ...entry, project }, before); if (JSON.stringify(kept) === was) setKept(id, project); }
+        catch (e) {
+          if (e.code === "full") say(`Affiche non gardée dans Mes cartes : vos ${history.MAX_CARDS} places sont prises. Dans l'éditeur, touchez « Enregistrer » pour choisir laquelle remplacer.`);
+          else console.warn("Historique non enregistré", e);
+        }
+      };
+    },
+  });
 }
 const slug = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/®/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 // style null : tous les styles ; carte : nommer aussi le style par défaut
@@ -2467,13 +2262,7 @@ function toggleMenu(open) {
   if (open === !$("ed-menu").hidden) return;
   $("ed-menu").hidden = !open; $("btn-more").setAttribute("aria-expanded", open);
 }
-// Télécharger ouvre l'onglet Format ; quand les réglages sont sous l'aperçu (téléphone), on y descend
-function gotoFormat() {
-  selectTab("format");
-  if (window.matchMedia("(min-width:980px)").matches) return;
-  const top = document.querySelector(".ed-side").getBoundingClientRect().top + window.scrollY - document.querySelector(".ed-bar").offsetHeight;
-  window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
-}
+const openDownload = m => { telecharger.setMode(m); go("telecharger"); };
 function onKeep() {
   if (history.currentUser() || history.authStatus() !== "ready") return keepCard();
   $("ask-signin").hidden = false; $("ask-signin").querySelector(".google").focus();
@@ -2485,7 +2274,7 @@ async function onSignIn(btn) {
   try {
     if (!await history.signIn()) return;
     if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
-    else if (btn.closest("#share")) await makeLink();
+    else if (btn.closest("#telecharger")) await makeLink();
   } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
   finally { btn.disabled = false; }
 }
@@ -2541,17 +2330,10 @@ function setup() {
   $("compare-close").addEventListener("click", closeCompare);
   $("compare").addEventListener("click", e => { if (e.target.id === "compare") closeCompare(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeCompare(); });
-  $("bleed").addEventListener("change", e => { state.bleed = e.target.checked; changed({ preview: false }); });
-  $("sheet").addEventListener("change", e => {
-    state.sheet = e.target.checked;
-    if (state.sheet) { state.output = "pdf"; $("output").value = "pdf"; }   // seul le PDF garantit la taille imprimée
-    renderPrintTips(); changed({ preview: false });
-  });
-  for (const id of ["custom-w", "custom-h"]) $(id).addEventListener("change", onCustomFormat);
   $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); renderStyles(); changed(); });
-  $("output").addEventListener("change", renderPrintTips);
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
-  $("btn-goto-format").addEventListener("click", gotoFormat);
+  setupDownload();
+  $("btn-goto-format").addEventListener("click", () => openDownload("print"));
   $("btn-more").addEventListener("click", () => toggleMenu($("ed-menu").hidden));
   $("ed-menu").addEventListener("click", e => { if (e.target.closest("a,button")) toggleMenu(false); });
   document.addEventListener("pointerdown", e => { if (!$("ed-more").contains(e.target)) toggleMenu(false); });
@@ -2600,7 +2382,6 @@ function setup() {
     catch (err) { $("preview-info").textContent = err.message; }
     finally { b.disabled = false; b.textContent = txt; }
   });
-  $("btn-export").addEventListener("click", exportHD);
   $("btn-save").addEventListener("click", saveProject);
   $("preview").addEventListener("click", onPreviewClick);
   setupPhoto();
@@ -2612,23 +2393,17 @@ function setup() {
     e.preventDefault();
     (e.key.toLowerCase() === "y" || e.shiftKey) ? doRedo() : doUndo();
   });
-  $("btn-share").addEventListener("click", openShare);
-  $("btn-share-go").addEventListener("click", onShareGo);
-  $("share-close").addEventListener("click", closeShare);
-  $("share").addEventListener("click", e => { if (e.target.id === "share") closeShare(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeShare(); });
+  $("btn-share").addEventListener("click", () => openDownload("share"));
   $("share-link").addEventListener("focus", e => e.target.select());
   $("link-make").addEventListener("click", makeLink); $("link-copy").addEventListener("click", copyLink);
   $("tell-ok").addEventListener("click", () => $("tell").close());
   for (const [id, v] of [["room-yes", "ok"], ["room-skip", "skip"], ["room-no", ""]]) $(id).addEventListener("click", () => $("ask-room").close(v));
   window.addEventListener("hashchange", () => $("ask-room").close());
-  for (const b of $("share-scope").children) b.addEventListener("click", () => { setShareScope(b.dataset.scope); b.focus(); });
-  for (const b of $("export-scope").children) b.addEventListener("click", () => { exportScope = b.dataset.scope; renderScope(); b.focus(); });
   $("btn-dup").addEventListener("click", onDuplicate);
   $("btn-zoom").addEventListener("click", () => { if (lastPage) zoom.open($("preview")); });
   $("btn-wall").addEventListener("click", openWall);
   $("wall-close").addEventListener("click", closeWall);
-  $("wall-keep").addEventListener("click", () => { setFormat(wallFormat); closeWall(); });
+  $("wall-keep").addEventListener("click", () => { state.format = wallFormat; state.dpi = formatOf(wallFormat).dpi; closeWall(); changed(); });
   addEventListener("resize", () => { if (!$("wall").hidden) drawWall(); });
   $("wall").addEventListener("click", e => { if (e.target.id === "wall") closeWall(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wall").hidden) closeWall(); });
@@ -2643,7 +2418,7 @@ setup(); setupCounters(); countVisit();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); updKeep(); if (!$("share").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); });
+  history.onChange(() => { renderAccounts(); updKeep(); if (!$("telecharger").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

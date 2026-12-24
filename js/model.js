@@ -1,6 +1,6 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, TILES, DEFAULTS, paletteFor, styleOf, textSizeOf } from "./config.js";
+import { PALETTES, DEFAULTS, paletteFor, styleOf, textSizeOf } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation, rawPoint } from "./gpx.js";
 import { storyText } from "./recit.js";
 
@@ -263,7 +263,6 @@ export function buildModel(state) {
     landscape: state.orient === "paysage", north: state.north !== false,
     style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
     credit: { custom: state.attribution || "", track: direct ? `${T.straight}${crow ? `, km ${T.crow.toLowerCase()}` : ""}, © OpenStreetMap contributors` : state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
-    attribution: state.attribution || `${TILES.credit} — tracé : ${direct ? `${T.straight}${crow ? `, km ${T.crow.toLowerCase()}` : ""}, lieux OpenStreetMap` : state.route?.source === "gpx" ? "GPX personnel" : "OpenStreetMap / Waymarked Trails"}`,
   };
   // texte du style « Le récit » : celui de la personne, sinon le texte proposé
   model.storyAuto = model.style === "recit" ? storyText(model, state) : "";
