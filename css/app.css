@@ -685,3 +685,8 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
   .dl-cta{margin:14px -20px 0;padding:14px 20px 16px}
   .dl .icon-b{width:36px;height:36px}
 }
+
+/* Bandeau de l'ancienne adresse */
+#moved { margin: 0; padding: 12px 20px; background: #e2f3e7; color: #1a1c19; text-align: center; font-size: 15px; line-height: 1.45; }
+#moved[hidden] { display: none; }
+#moved a { color: #1e7a40; font-weight: 600; }

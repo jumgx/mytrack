@@ -1,6 +1,6 @@
 # MY TRACK Editions
 
-_(dépôt `mytrack`, site https://jumgx.github.io/mytrack/)_
+_(dépôt `mytrack`, site https://mytrackeditions.com)_
 
 Générateur d'affiches de randonnée en itinérance : le tracé d'un GR sur une carte en relief, les étapes, le profil altimétrique et les chiffres clés, prêts à imprimer en PDF, JPG ou PNG.
 
@@ -76,7 +76,7 @@ Pour mytrackeditions.com chez OVH, avec une préprod : voir [`hebergement/README
 Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
 
 1. Sur [console.firebase.google.com](https://console.firebase.google.com), créer un projet (Google Analytics inutile).
-2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `jumgx.github.io`.
+2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `mytrackeditions.com` et `jumgx.github.io`.
 3. **Firestore Database** → Créer une base de données → mode production, région Europe (par ex. `eur3`).
 4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que ses propres cartes, 20 au plus. **À republier à chaque changement de ce fichier, avant de mettre le site à jour.**
 5. Paramètres du projet (roue dentée) → Vos applications → icône **Web `</>`** → enregistrer l'application (sans Hosting) → copier `apiKey`, `authDomain`, `projectId`, `appId` dans [`js/firebase-config.js`](js/firebase-config.js).
