@@ -67,6 +67,10 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 
 Dans les réglages du dépôt : **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**. Le site est alors en ligne à l'adresse `https://<compte>.github.io/mytrack/`.
 
+Pour mytrackeditions.com chez OVH, avec une préprod : voir [`hebergement/README.md`](hebergement/README.md).
+
+**Recherche et partage** : le titre, la description et l'image d'aperçu (`assets/partage.jpg`, 1 200 × 630 px) sont en tête de `index.html`. Les pages `affiche-….html`, une par grand chemin, sont écrites par `python3 outils/pages_chemins.py` ; à relancer quand le numéro `?v=` change.
+
 ## Activer la connexion Google et les cartes en ligne (Firebase)
 
 Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
@@ -81,7 +85,7 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 ## Compteurs anonymes
 
-`js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites, affiches commencées (chemin, GPX ou exemple), téléchargements (style, format, type de fichier). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local.
+`js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites, affiches commencées (chemin, GPX ou exemple), téléchargements (style, format, type de fichier). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local ni la préprod (`SITES`).
 
 Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés. Les formats absents de cette liste sont comptés dans « autre », et les PNG avec les JPG.
 

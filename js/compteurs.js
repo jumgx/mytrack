@@ -8,7 +8,7 @@ import { firebaseConfig } from "./firebase-config.js";
 import { FORMATS, STYLES } from "./config.js";
 import * as history from "./history.js";
 
-const SITE = "jumgx.github.io";                 // les essais faits ailleurs (ordinateur, copie du dépôt) ne comptent pas
+const SITES = ["mytrackeditions.com", "jumgx.github.io"];   // les essais faits ailleurs (préprod, ordinateur, copie du dépôt) ne comptent pas
 const MUTE = "mytrack:ne-pas-compter";          // posé seulement depuis la page #compteurs, sur les appareils de la propriétaire
 const muted = () => { try { return !!localStorage.getItem(MUTE); } catch { return false; } };
 const dayOf = t => new Date(t).toISOString().slice(0, 10);   // jour UTC, comme dans les règles
@@ -16,7 +16,7 @@ const dayOf = t => new Date(t).toISOString().slice(0, 10);   // jour UTC, comme 
 // N'attend rien et n'échoue jamais : un compteur bloqué ne doit pas gêner le site.
 function add(...parts) {
   try {
-    if (location.hostname !== SITE || !firebaseConfig.apiKey || muted()) return;
+    if (!SITES.includes(location.hostname) || !firebaseConfig.apiKey || muted()) return;
     const db = `projects/${firebaseConfig.projectId}/databases/(default)/documents`;
     fetch(`https://firestore.googleapis.com/v1/${db}:commit?key=${firebaseConfig.apiKey}`, {
       method: "POST", keepalive: true, credentials: "omit", referrerPolicy: "origin", headers: { "Content-Type": "application/json" },
