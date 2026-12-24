@@ -1,0 +1,23 @@
+/* pages « affiche-….html » (outils/pages_chemins.py) */
+.ch{max-width:1100px;margin:0 auto;padding:0 20px 32px;color:var(--ink)}
+.ch h1{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.ch h2{margin:0 0 16px;font-size:clamp(24px,3vw,34px);line-height:1.15}
+.ch h3{margin:28px 0 6px;font-size:19px;line-height:1.35}
+.ch p{margin:0;max-width:65ch;color:var(--ink2);line-height:1.6}
+.ch p a{color:var(--trail-text);text-decoration:underline}
+.ch section{padding:56px 0 0}
+.ch-hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;align-items:center;padding:48px 0 0}
+.ch-hero>div{display:flex;flex-direction:column;align-items:flex-start;gap:22px}
+.ch-hero>img{width:100%;max-width:400px;height:auto;justify-self:center;box-shadow:0 18px 44px rgba(26,28,25,.2)}
+.ch p.ch-lead{font-size:20px;max-width:44ch}
+.ch p.small{font-size:14px;color:var(--muted)}
+.ch table{width:100%;max-width:640px;margin:24px 0 16px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ch caption{text-align:left;font-weight:600;padding-bottom:10px}
+.ch th,.ch td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left}
+.ch th{font-size:14px;color:var(--muted)}
+.ch th:last-child,.ch td:last-child{text-align:right;padding-right:0;white-space:nowrap}
+.ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;margin:8px 0 24px;align-items:end}
+.ch-grid figure{margin:0}.ch-grid img{display:block;width:100%;height:auto;box-shadow:0 6px 18px rgba(26,28,25,.14)}
+.ch-grid figcaption{padding-top:10px;font-size:15px;font-weight:500}
+.ch-end{display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+@media (max-width:760px){.ch-hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:28px}.ch-hero>img{max-width:300px}.ch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.ch .h-cta{align-self:stretch}.ch section{padding-top:44px}}

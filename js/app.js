@@ -94,6 +94,10 @@ function route() {
   let s = location.hash.slice(1);
   if (HOME_PARTS.includes(s)) { show("accueil"); $(s).scrollIntoView(); return; }
   if (s === "infos") { show("accueil"); startForm(); return; }   // la saisie est sur l'accueil ; #infos ne sert plus qu'aux anciens liens
+  if (s.startsWith("essayer-")) {   // depuis les pages « affiche-….html » : chemin déjà rempli
+    const k = s.slice(8); show("accueil"); homeMode("chemin");
+    loadExamples().then(() => { if (TRAILS.includes(k) && location.hash === "#" + s) chooseTrail(k); }).catch(() => { /* formulaire vide */ }); return;
+  }
   if (s === "modifier") { show("infos", { keep: true }); return; }
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien

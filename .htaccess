@@ -19,7 +19,7 @@ SetEnvIfNoCase Host ^preprod\. PREPROD
   RewriteEngine On
 
   # Le dossier de Git et les fichiers internes ne sont pas servis.
-  RewriteRule ^(\.git|hebergement)(/|$) - [R=404,L]
+  RewriteRule ^(\.git|hebergement|outils)(/|$) - [R=404,L]
   RewriteRule ^(README\.md|firestore\.rules)$ - [R=404,L]
 
   # Une seule adresse officielle : www et .fr renvoient vers https://mytrackeditions.com

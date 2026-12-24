@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Affiche de randonnée personnalisée · MY TRACK Editions</title>
-<meta name="description" content="Créez l'affiche de votre randonnée : donnez le départ et l'arrivée, le site dessine le tracé, les étapes et le relief. Compostelle, Stevenson, Tour du Mont-Blanc ou vos traces GPX. Gratuit, à imprimer chez vous ou chez un imprimeur.">
+<title>Affiche personnalisée : rando, trail, vélo · MY TRACK Editions</title>
+<meta name="description" content="Créez l'affiche de votre parcours : Compostelle, Stevenson, Tour du Mont-Blanc, ou votre trace GPX de vélo, de trail ou de rando. Tracé, étapes et relief. Gratuit, à imprimer.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MY TRACK Editions">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="Votre itinérance, en une affiche.">
-<meta property="og:description" content="Donnez votre départ et votre arrivée : le site dessine le tracé, les étapes et le relief. Gratuit, à imprimer.">
+<meta property="og:title" content="Votre parcours, en une affiche.">
+<meta property="og:description" content="Un chemin balisé ou votre trace GPX, à pied ou à vélo : le site dessine le tracé, les étapes et le relief. Gratuit, à imprimer.">
 <meta property="og:image" content="https://jumgx.github.io/mytrack/assets/partage.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Trois affiches de randonnée créées avec MY TRACK Editions">
+<meta property="og:image:alt" content="Trois affiches créées avec MY TRACK Editions">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f6f5f1">
@@ -33,8 +33,8 @@
   <header class="h-hero">
     <div class="h-left">
       <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) -->
-      <h1><span class="vh">Votre itinérance, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on">Votre itinérance, en une affiche.</span></span></h1>
-      <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
+      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on">Votre parcours, en une affiche.</span></span></h1>
+      <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. À vélo ou en trail, importez votre trace GPX. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
       <div class="h-card">
         <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
         <div id="home-form"></div>
@@ -64,6 +64,7 @@
       <div class="h-head"><h2 id="gal-title">Un seul chemin, treize affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
+      <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>.</p>
     </div></section>
 
     <section class="h-auto" id="comment"><div class="h-w">
@@ -96,6 +97,7 @@
         <details open><summary>C'est vraiment gratuit&nbsp;?</summary><p>Oui, le site est gratuit en version Beta. Vous payez seulement l'impression, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Faut-il créer un compte&nbsp;?</summary><p>Non. Le compte Google est facultatif&nbsp;: il sert à retrouver vos cartes sur votre téléphone comme sur votre ordinateur.</p></details>
         <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Saisissez vos étapes&nbsp;: on les relie en ligne droite, sans suivre de chemin. Ou importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
+        <details><summary>Et pour le vélo, le trail ou un road trip&nbsp;?</summary><p>À vélo ou en trail, importez votre trace GPX&nbsp;: l'affiche reprend votre parcours réel. Pour un road trip, saisissez vos étapes, reliées en ligne droite, ou importez une trace&nbsp;: le site ne cherche pas encore les routes. Les textes proposés parlent surtout de marche, et vous pouvez les réécrire.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
         <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites, affiches commencées et téléchargées, avec le style et le format. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie.</p></details>
