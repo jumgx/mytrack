@@ -4,7 +4,7 @@
 
 import { DESIGN, COLORS, FONTS, TILES, LAYOUT, layoutFor, fitFrame } from "./config.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
-import { creditText, printBand, screenBand, loadBand, drawBand } from "./credits.js";
+import { creditText, printBand, screenBand, loadBand, drawCredits, drawLogo } from "./credits.js";
 
 // Mise en page en cours : portrait ou paysage, taille des textes, rando à la journée. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
 // (deux affiches peuvent se calculer en même temps, l'aperçu et le fichier HD par exemple).
@@ -119,9 +119,28 @@ export function mapFrame(model) {
   const mpp = Math.max((maxy - miny) / availH, (maxx - minx) / availW, 1) / zoom;
   const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
   const ox = M.w / 2 + (model.map?.dx || 0), oy = M.padTop + availH / 2 + (model.map?.dy || 0);
+  return cadre(model, { pts, cx, cy, mpp, ox, oy, availH, bas: maxy - miny, large: maxx - minx, zoom });
+}
+function cadre(model, { pts, cx, cy, mpp, ox, oy, availH, bas, large, zoom }) {
+  const M = L.map, libre = !(zoom !== 1 || model.map?.dx || model.map?.dy);   // cadrage choisi à la main : on n'y touche pas
+  if (libre && model.coin) ({ mpp, ox, oy } = eviterCoin(pts, { cx, cy, mpp, ox, oy, bas, large }, [LOGO_M + model.coin[0] + 38, LOGO_M + model.coin[1] + 38], M));
   const toPx = (x, y) => [(x - cx) / mpp + ox, (cy - y) / mpp + oy];
   const fromPx = (px, py) => [(px - ox) * mpp + cx, cy - (py - oy) * mpp];
   return { pts, mpp, toPx, fromPx, merc };
+}
+const LOGO_M = 20;   // logo : distance aux bords de la carte
+// Le logo est en haut à gauche de la carte : si le tracé passe dessous, la carte descend, ou glisse à droite, en rétrécissant le moins possible
+function eviterCoin(pts, f, [bx, by], M) {
+  const touche = g => pts.some(p => (p[0] - f.cx) / g.mpp + g.ox < bx && (f.cy - p[1]) / g.mpp + g.oy < by);
+  if (!touche(f)) return f;
+  const essais = [];
+  for (let t = 1; t < 40; t++) {
+    const top = M.padTop + t * 6, h = M.h - top - M.padBottom, a = { ...f, mpp: Math.max(f.bas / h, f.large / (M.w - 2 * M.padSide)), oy: top + h / 2 };
+    const gauche = M.padSide + t * 8, w = M.w - gauche - M.padSide * .8, b = { ...f, mpp: Math.max(f.mpp, f.large / w), ox: gauche + w / 2 };
+    essais.push(...[a, b].filter(g => g.mpp > 0 && !touche(g)));
+    if (essais.length > 6) break;
+  }
+  return essais.sort((a, b) => a.mpp - b.mpp)[0] || f;
 }
 // Conversion d'un point de la carte (px de maquette) en lat/lon : pour placer les libellés au clic
 export function designToLatLon(model, px, py) {
@@ -153,28 +172,30 @@ function tileJobs(frame, k, mapOut, layer) {
 // ------------------------------------------------------------------ rendu
 // page : { wMm, hMm, wPx, hPx, margin, poster } (voir pageLayout dans app.js). page.poster = { x, y, k } est rempli ici :
 // cadre de l'affiche, pour situer un clic sur l'aperçu (k = px de sortie par px de maquette).
-// La bande de crédits occupe le bas de la feuille et l'affiche se compose dans la place qui reste.
-// band "screen" : crédits à la taille d'un écran de téléphone ; false : affiche seule, pour les images à partager qui portent leurs crédits dans le cadre.
-export async function renderPoster(canvas, model, page, { onProgress, band = true } = {}) {
-  const logos = band ? await loadBand() : null;
-  const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), W = page.wMm;
-  const m = !band ? null : band === "screen" ? screenBand(probe, text, W, W, W * .0375) : printBand(probe, text, W, page.hMm);
-  const k = page.wPx / page.wMm, bandPx = m ? Math.round(m.h * k) : 0;
-  const art = { wMm: page.wMm, hMm: page.hMm - (m ? m.h : 0), wPx: page.wPx, hPx: page.hPx - bandPx, fullPx: page.hPx };
+// L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas, le logo dans un coin laissé libre par chaque style.
+// band "screen" : crédits à la taille d'un écran de téléphone, où l'image fait screenW mm de large.
+export async function renderPoster(canvas, model, page, { onProgress, band = true, screenW = page.wMm } = {}) {
+  const logos = await loadBand();
+  const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), k = page.wPx / page.wMm;
+  const m = band === "screen" ? screenBand(probe, text, screenW, page.wMm) : printBand(probe, text, page.wMm, page.hMm);
   const carte = !model.style || model.style === "carte";
   if (carte) {
-    const f = fitFrame({ w: art.wMm, h: art.hMm, margin: page.margin || 0, landscape: model.landscape });
-    model.frameH = f.frameH; art.poster = { x: f.x * k, y: f.y * k, k: f.k * k };
+    const f = fitFrame({ w: page.wMm, h: page.hMm, landscape: model.landscape, bas: m.bas }), z = f.k * (model.textScale || 1);
+    model.frameH = f.frameH; page.poster = { x: f.x * k, y: f.y * k, k: f.k * k };
+    model.coin = [m.logo / z, m.logoH / z];   // place du logo dans la carte, en px de maquette
   }
   // autres styles que « Carte » : module chargé seulement quand on en choisit un
-  const info = carte ? await renderCarte(canvas, model, art, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, art, { onProgress });
-  page.poster = art.poster;
-  if (m && canvas.height === page.hPx) drawBand(canvas.getContext("2d"), m, { x: 0, y: art.hPx, w: page.wPx, h: bandPx, k, logos, mono: !!model.mono, bg: carte ? "#ffffff" : "auto", text: creditText(model, !!info.relief) });
+  const info = carte ? await renderCarte(canvas, model, page, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, { ...page, set poster(p) { page.poster = p; }, get poster() { return page.poster; }, bas: m.bas, logo: [m.logo, m.logoH] }, { onProgress });
+  if (canvas.height === page.hPx) {
+    const c = canvas.getContext("2d");
+    drawCredits(c, m, { w: page.wPx, h: page.hPx, k, text: creditText(model, !!info.relief) });
+    if (info.logo) drawLogo(c, logos, { ...info.logo, mono: !!model.mono });
+  }
   return info;
 }
 async function renderCarte(canvas, model, page, { onProgress } = {}) {
   await loadFonts();
-  canvas.width = page.wPx; canvas.height = page.fullPx;
+  canvas.width = page.wPx; canvas.height = page.hPx;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");
   page.poster = { ...page.poster, k: page.poster.k * (model.textScale || 1) };
@@ -182,7 +203,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const accent = model.palette.accent, accentDark = model.palette.accentDark;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.fullPx);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.hPx);
   const design = () => ctx.setTransform(k, 0, 0, k, OX, OY);
   const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
 
@@ -258,6 +279,8 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const reserved = [];
   const comp = compassGeometry(frame);
   reserved.push(comp.box);
+  const lg = model.coin && [LOGO_M, LOGO_M, LOGO_M + model.coin[0], LOGO_M + model.coin[1]];
+  if (lg) reserved.push([lg[0] - 8, lg[1] - 8, lg[2] + 10, lg[3] + 8]);
   const free = placeLabels(ctx, stops, P, model, reserved);
 
   // régions : celles trouvées automatiquement s'écartent du tracé et des noms d'étapes ;
@@ -385,7 +408,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   if (L.stages) drawStages(ctx, model, accent);
 
   device();
-  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES };
+  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES, logo: lg && { x: OX + (L.map.x + lg[0]) * k, y: OY + (L.map.y + lg[1]) * k, w: model.coin[0] * k, fondu: true } };
 }
 
 // Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
@@ -624,7 +647,7 @@ function drawColumn(ctx, model, accent) {
   if (!model.quote?.text) return;
   // citation : corps réduit si elle est longue
   const text = "\u201C" + model.quote.text.trim() + "\u201D", by = model.quote.author ? 34 : 0;
-  let size = 27, lines;
+  let size = 36, lines;
   for (; ; size -= 1) { ctx.font = font(500, size, FONTS.quote, true); lines = wrap(ctx, text, C.w); if (size <= 17 || y + lines.length * size * 1.2 + by <= C.bottom) break; }
   if (y + lines.length * size * 1.2 + by > C.bottom + 4) ISSUES.push("La citation est trop longue pour la colonne de droite : raccourcissez-la.");
   ctx.fillStyle = "#1d211c"; ctx.textAlign = "left";

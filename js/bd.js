@@ -82,20 +82,24 @@ async function outils(c, d, { fit }) {
   o.sous = s => s.sub || d.info(s);
   o.gens = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean);
   // colonnes d'étapes à la largeur de leur contenu
-  o.colonnes = (x0, x1, cols, fNom, fSous, retrait, seule) => { const l = o.liste, n = Math.ceil(l.length / cols), g = []; for (let i = 0; i < l.length; i += n) g.push(l.slice(i, i + n)); const w = g.map(a => retrait + Math.max(...a.map(s => Math.max(o.larg(s.name, fNom), o.larg(o.sous(s), fSous))))), e = g.length > 1 ? (x1 - x0 - w.reduce((a, v) => a + v, 0)) / (g.length - 1) : 0; let x = x0; if (seule ? w[0] > x1 - x0 : e < 10) return null; return { n, xs: w.map(v => { const r = x; x += v + Math.min(e, 90); return r; }), w }; };
+  // libre [w, h] : coin en bas à droite laissé vide, pour le logo ; hl : hauteur d'une étape ; plus : rangées en plus
+  o.colonnes = (x0, x1, cols, fNom, fSous, retrait, seule, libre, hl, plus = 0) => { const l = o.liste, n = Math.ceil(l.length / cols) + plus, g = []; for (let i = 0; i < l.length; i += n) g.push(l.slice(i, i + n)); const w = g.map(a => retrait + Math.max(...a.map(s => Math.max(o.larg(s.name, fNom), o.larg(o.sous(s), fSous))))), e = g.length > 1 ? (x1 - x0 - w.reduce((a, v) => a + v, 0)) / (g.length - 1) : 0; let x = x0; if (seule ? w[0] > x1 - x0 : e < 10) return null; const xs = w.map(v => { const r = x; x += v + Math.min(e, 90); return r; }); if (libre && xs.some((a, i) => a + w[i] + 14 > x1 - libre[0] && (n - g[i].length) * hl < libre[1])) return null; return { n, xs, w }; };
   // la liste ne dépasse jamais sa part de l'affiche : sinon, texte plus petit ou plus de colonnes
   const haut = d.H * (d.large ? .42 : .27);
-  o.etapes = (x0, x1, max, z, fam, poids, retrait, limite = haut) => { for (let q = z; ; q -= .5) for (let co = max; co >= (q > z - 5 ? max : 1); co--) { const r = o.colonnes(x0, x1, co, `${poids} ${q}px ${fam}`, `${poids} ${q * .82}px ${fam}`, retrait * Math.min(1, q / 15), max === 1); if (r && r.n * q * 2.4 < limite || q < 6) return { ...(r || { n: o.liste.length, xs: [x0], w: [x1 - x0] }), z: q }; } };
+  o.etapes = (x0, x1, max, z, fam, poids, retrait, limite = haut, libre = null) => { for (let q = z; ; q -= .5) for (let co = max; co >= (q > z - 5 ? max : 1); co--) for (const plus of libre ? [0, 1, 2] : [0]) { const r = o.colonnes(x0, x1, co, `${poids} ${q}px ${fam}`, `${poids} ${q * .82}px ${fam}`, retrait * Math.min(1, q / 15), max === 1, libre, q * 2.3, plus); if (r && r.n * q * 2.4 < limite || q < 6) return { ...(r || { n: o.liste.length, xs: [x0], w: [x1 - x0] }), z: q }; } };
+  // en paysage : une seule colonne en grands caractères, ou deux quand il y a beaucoup d'étapes
+  o.colonne = (x0, x1, fam, poids, retrait) => { const e = o.etapes(x0, x1, 1, 28, fam, poids, retrait, d.H * .5); return e.z >= 19 ? e : o.etapes(x0, x1, 2, 25, fam, poids, retrait); };
   return o;
 }
 
 // ================================================================== MANGA : une planche en noir et blanc
 export async function manga(c, d, choix, aide) {
-  const o = await outils(c, d, aide), { W, H } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane";
+  const o = await outils(c, d, aide), { W, H, WF, lg } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane";
   // en paysage : le titre, la marche et les étapes à gauche, la carte à droite sur toute la hauteur
   const gd = d.large, X0 = M, X1 = gd ? W * .4 : W - M, L1 = X1 - X0, mil = (X0 + X1) / 2;
-  c.fillStyle = BL; c.fillRect(0, 0, W, H);
-  const e = o.etapes(X0 + 26, X1 - 26, d.small || gd ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38), LH = e.z * 2.35, hD = e.n * LH + 56, hC = 150, yD = H - 44 - hD, yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
+  c.fillStyle = BL; c.fillRect(0, 0, WF, H);
+  // logo : dans la dernière case en portrait ; en paysage, dans un cartouche au coin de la carte
+  const e = gd ? o.colonne(X0 + 26, X1 - 26, '"Comic Neue"', 700, 38) : o.etapes(X0 + 26, X1 - 26, d.small ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38, undefined, [lg.w, lg.h - 24]), LH = e.z * 2.35, hD = e.n * LH + 56, hC = 150, yD = H - M - hD, xL = W - M - 18 - lg.w; lg.a(xL, H - M - 14 - lg.h); const yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
   const cadre = (P, dessin) => { c.save(); o.poly(P); c.clip(); dessin(); c.restore(); o.poly(P); c.strokeStyle = N; c.lineWidth = 6; c.lineJoin = "miter"; c.stroke(); };
   // ---- case 1 : le titre, sur des lignes de vitesse
   const A = [[X0, M], [X1, M], [X1, M + hA - (gd ? 22 : 34)], [X0, M + hA + 8]], cx = mil, cy = M + hA * .46;
@@ -109,7 +113,8 @@ export async function manga(c, d, choix, aide) {
     if (d.rest) { const t = d.rest.toUpperCase(), z2 = o.taille(t, 40, 14, z => `${z}px ${TI}`, L1 * .75), w = o.larg(t, `${z2}px ${TI}`); c.fillStyle = N; c.fillRect(-w / 2 - 22, z * .2, w + 44, z2 * 1.45); o.t(t, 0, z * .2 + z2 * 1.08, `${z2}px ${TI}`, BL, { al: "center" }); } c.restore();
   });
   // ---- case 2 : la carte, à l'encre et à la trame
-  const hB = yC - G - yB, B = gd ? [[X1 + G, M], [W - M, M], [W - M, H - 44], [X1 + G, H - 44]] : [[M, yB + 10], [W - M, yB - 32], [W - M, yC - G - 22], [M, yC - G + 8]], k = await o.carte(...(gd ? [X1 + G, M, W - M - X1 - G, H - 44 - M] : [M, yB - 32, W - 2 * M, hB + 42]), [.2, 100], 2, 31);
+  const hB = yC - G - yB, B = gd ? [[X1 + G, M], [W - M, M], [W - M, H - M], [X1 + G, H - M]] : [[M, yB + 10], [W - M, yB - 32], [W - M, yC - G - 22], [M, yC - G + 8]], k = await o.carte(...(gd ? [X1 + G, M, W - M - X1 - G, H - 2 * M] : [M, yB - 32, W - 2 * M, hB + 42]), [.17, 78], 2, 31);
+  if (gd) k.pris.push(lg.b);
   cadre(B, () => {
     c.fillStyle = BL; c.fillRect(0, 0, W, H); k.aplats(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"], "#FFFFFF", [N, 1.3]);
     o.trame(k.X, k.Y, k.X + k.w, k.Y + k.h, 6.4, N, (x, y) => k.mer(x, y) ? 0 : clamp(k.ombre(x, y) * .55 - .03, 0, .72) + (k.haut(x, y) < .2 ? .1 : 0));
@@ -155,9 +160,10 @@ export async function manga(c, d, choix, aide) {
   cadre([[X0, yD], [X1, yD], [X1, yD + hD], [X0, yD + hD]], () => {
     c.fillStyle = BL; c.fillRect(0, 0, W, H);
     o.liste.forEach((s, i) => { const x = M + 26 + e.xs[Math.floor(i / e.n)] - e.xs[0], y = yD + 18 + (i % e.n) * LH; if (!d.day) { c.fillStyle = N; o.disc(x + 13, y + e.z * .75, 13, i === o.liste.length - 1 ? R : N); o.t(String(s.n), x + 13, y + e.z * .75 + 5, `13px ${TI}`, BL, { al: "center" }); } o.t(s.name, x + 38, y + e.z * .85, tx(e.z), N); o.t(o.sous(s), x + 38, y + e.z * 1.78, tx(e.z * .82), "#44444A"); });
-    const t = [d.names, d.dates, d.dist].filter(Boolean).join("  /  "); c.fillStyle = N; c.fillRect(M, yD + hD - 32, W, 40); const z = o.taille(t, 19, 9, tx, L1 - 40); o.t(t, mil, yD + hD - 10, tx(z), BL, { al: "center" });
+    const t = [d.names, d.dates, d.dist].filter(Boolean).join("  /  "); c.fillStyle = N; const x2 = gd ? X1 : xL - 18; c.fillRect(M, yD + hD - 32, x2 - M, 40); const z = o.taille(t, 19, 9, tx, x2 - M - 30); o.t(t, (M + x2) / 2, yD + hD - 10, tx(z), BL, { al: "center" });
   });
-  return { sign: [M, H - 20, N, "left"] };
+  if (gd) { const [x, y] = lg.b, q = [[x, y], [W - M, y], [W - M, H - M], [x, H - M]]; o.poly(q); c.fillStyle = BL; c.fill(); c.strokeStyle = N; c.lineWidth = 6; c.stroke(); }
+  return {};
 }
 // silhouettes de marche : de profil, vers la droite ; (x, y) = pieds
 function silMarche(c, x, y, z, col, clair) {
@@ -179,15 +185,15 @@ const DOUX = {
   menthe: { sol: ["#FFF3CF", "#FDE6C0", "#FBD8BC", "#F9CBC4", "#F3C3D6", "#E7C5EC"], mer: "#BCE9EE", fond: "#CFF1E4", fond2: "#BCE9D9", carte: "#FFFFFF", trace: "#FF8A6B", texte: "#3F5F66", fort: "#1F9F88", pastilles: ["#FF9E8A", "#FFC96B", "#66C7AE", "#7DB9EE", "#B79CEB"], mont: ["#8FCFC0", "#FFFFFF"], arbre: "#8CCB8A" },
 };
 export async function kawaii(c, d, choix, aide) {
-  const o = await outils(c, d, aide), { W, H } = d, A = DOUX[choix] || DOUX.rose, TI = '"Mochiy Pop One"', fr = (z, p = 600) => `${p} ${z}px Fredoka`, ane = aide.picto === "ane";
+  const o = await outils(c, d, aide), { W, H, WF, HF, lg } = d, A = DOUX[choix] || DOUX.rose, TI = '"Mochiy Pop One"', fr = (z, p = 600) => `${p} ${z}px Fredoka`, ane = aide.picto === "ane";
   const visage = (x, y, z, { col = A.texte, joue = "#FF9DBB", dort = false } = {}) => { c.save(); c.translate(x, y); c.scale(z, z); c.lineCap = "round"; c.strokeStyle = col; c.lineWidth = 2.4; for (const s of [-1, 1]) { if (dort) { c.beginPath(); c.arc(s * 9, -2, 3.6, .15, Math.PI - .15); c.stroke(); } else { o.disc(s * 9, -1, 3.1, col); o.disc(s * 9 - 1, -2.3, 1.1, "#FFFFFF"); } c.globalAlpha = .75; c.beginPath(); c.ellipse(s * 15, 5, 4.2, 2.7, 0, 0, TAU); c.fillStyle = joue; c.fill(); c.globalAlpha = 1; } c.beginPath(); c.arc(-2.3, 2.5, 2.3, .1, Math.PI); c.stroke(); c.beginPath(); c.arc(2.3, 2.5, 2.3, 0, Math.PI - .1); c.stroke(); c.restore(); };
   const nuage = (x, y, z, face) => { c.fillStyle = "#FFFFFF"; c.beginPath(); for (const [a, b, r] of [[-34, 0, 18], [-14, -13, 23], [14, -10, 21], [35, 1, 16], [0, 4, 20]]) { c.moveTo(x + (a + r) * z, y + b * z); c.arc(x + a * z, y + b * z, r * z, 0, TAU); } c.fill(); if (face) visage(x, y - 1 * z, z * .95, { dort: true }); };
   // montagne ronde, bonnet de neige
   const mont = (x, y, w, h, face, coul = A.mont[0]) => { const f = () => { c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w * .62, y - h * .2, x - w * .42, y - h, x, y - h); c.bezierCurveTo(x + w * .42, y - h, x + w * .62, y - h * .2, x + w, y); c.quadraticCurveTo(x, y + h * .14, x - w, y); c.closePath(); }; f(); c.strokeStyle = "#FFFFFF"; c.lineWidth = 7; c.stroke(); c.fillStyle = coul; c.fill(); c.save(); f(); c.clip(); c.fillStyle = "#FFFFFF"; c.beginPath(); c.moveTo(x - w, y - h * 1.1); c.lineTo(x + w, y - h * 1.1); c.lineTo(x + w, y - h * .66); for (let i = 5; i >= -5; i--) c.quadraticCurveTo(x + (i + .5) * w / 5, y - h * (i & 1 ? .5 : .56), x + i * w / 5, y - h * .68); c.closePath(); c.fill(); c.restore(); if (face) visage(x, y - h * .27, w / 34); };
   // fond vichy
-  c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, W, H); const v = 26; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < W; x += v * 2) c.fillRect(x, 0, v, H); for (let y = 0; y < H; y += v * 2) c.fillRect(0, y, W, v); c.globalAlpha = 1;
-  const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = o.etapes(X0 + 30, X1 - 30, d.small || gd ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 52 - hL, hP = 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
-    z2 = d.rest ? o.taille(d.rest, d.small ? 32 : 38, 14, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : 250)) : 0, yM = gd ? M : Math.max(H * .165, y + z2 * 1.5 + 44), hM = gd ? H - 2 * M : yL - hP + 14 - yM, xM = gd ? X1 + 34 : M, wM = W - M - xM;
+  c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, WF, HF); const v = 26; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < WF; x += v * 2) c.fillRect(x, 0, v, HF); for (let y = 0; y < HF; y += v * 2) c.fillRect(0, y, WF, v); c.globalAlpha = 1;
+  const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = gd ? o.colonne(X0 + 30, X1 - 30, "Fredoka", 500, 42) : o.etapes(X0 + 30, X1 - 30, d.small ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42, undefined, [lg.w - 10, lg.h + 4]), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 34 - hL, hP = 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
+    z2 = d.rest ? o.taille(d.rest, d.small ? 32 : 38, 14, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : 250)) : 0, yM = gd ? M : Math.max(H * .15, y + z2 * 1.5 + 44), hM = gd ? H - 2 * M : yL - hP + 14 - yM, xM = gd ? X1 + 34 : M, wM = W - M - xM;
   let yP = yM;   // hauteur du bandeau des marcheurs
   // ---- titre
   { if (gd) yP = y + z2 * 1.5 + 62; const yn = gd ? yP + (yL - hP - yP) * .5 : d.rest ? 96 : yM - 62; if (!gd || yL - hP - yP > 120) { nuage(X0 + 74, yn + 4, 1.15, true); nuage(X1 - 74, yn - 4, 1.05, true); }
@@ -197,7 +203,7 @@ export async function kawaii(c, d, choix, aide) {
   // ---- carte
   c.strokeStyle = "#FFFFFF"; c.lineWidth = 22; o.rr(xM, yM, wM, hM, 54); c.stroke(); c.strokeStyle = A.fond2; c.lineWidth = 5; c.setLineDash([1, 13]); c.lineCap = "round"; o.rr(xM - 6, yM - 6, wM + 12, hM + 12, 58); c.stroke(); c.setLineDash([]);
   c.save(); o.rr(xM, yM, wM, hM, 54); c.clip();
-  const k = await o.carte(xM, yM, wM, hM, [.2, 92], 5, 34); k.aplats(A.sol, A.mer); if (!gd) k.pris.push([W / 2 - 330, yM, W / 2 + 330, yM + 30]);
+  const k = await o.carte(xM, yM, wM, hM, [.18, 74], 5, 34); k.aplats(A.sol, A.mer); lg.a(X1 - 16 - lg.w, yL + hL - 16 - lg.h); if (gd) { lg.a(W - M - 24 - lg.w, yM + hM - 22 - lg.h); k.pris.push(lg.b); } if (!gd) k.pris.push([W / 2 - 330, yM, W / 2 + 330, yM + 30]);
   const n = k.noms(s => [o.larg(s.name, fr(21)) + 34, 38], 32, 20);
   if (k.its.length) for (let y = k.Y + 12; y < k.Y + hM; y += 34) for (let x = k.X + 14 + (Math.round((y - k.Y) / 34) % 2) * 26; x < k.X + k.w; x += 52) if (k.mer(x, y) && k.mer(x + 14, y)) { c.strokeStyle = "#FFFFFF"; c.lineWidth = 3; c.lineCap = "round"; c.beginPath(); c.arc(x, y, 5, 0, Math.PI); c.arc(x + 10, y, 5, Math.PI, TAU, true); c.stroke(); }
   for (const [x, y] of k.sommets) for (const w of [44, 32]) { const bx = [x - w, y - w * 1.15, x + w, y + 10]; if (!k.pose(bx, 3) || k.sur(bx, 13)) continue; k.pris.push(bx); mont(x, y + 6, w, w * 1.25, true); break; }
@@ -209,10 +215,11 @@ export async function kawaii(c, d, choix, aide) {
   for (const b of n) { const [x, y, x1, y1] = b.bx, ex = b.sd > 0 ? x + 6 : x1 - 6; c.strokeStyle = "#FFFFFF"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(...b.p); c.lineTo(ex, (y + y1) / 2); c.stroke(); }
   for (const { s, p } of k.its) { coeur(p[0], p[1], s.n ? 19 : 17, s.n ? past(s) : A.fort); if (s.n && !d.day) o.t(String(s.n), p[0], p[1] + 5, fr(18, 700), A.texte, { al: "center" }); }
   for (const b of n) { const [x, y] = b.bx; c.fillStyle = "#FFFFFF"; o.rr(x, y, b.bw, b.bh, 19); c.fill(); o.t(b.s.name, x + b.bw / 2, y + 26, fr(21), A.texte, { al: "center" }); }
+  if (gd) { const [x, y, x1, y1] = lg.b; c.fillStyle = "#FFFFFF"; o.rr(x - 6, y, x1 - x + 12, y1 - y, 30); c.fill(); }
   c.restore(); d.pilule();
   // ---- profil : une chaîne de collines, et les marcheurs
-  c.save(); c.beginPath(); c.rect(0, 0, gd ? xM - 17 : W, H); c.clip();
-  { const { v: V } = o.profil(200), xa = 0, LH2 = gd ? xM - 17 : W, xb = LH2, yb = yL + 60, Y = i => yL - 18 - V[clamp(Math.round(i), 0, V.length - 1)] * (hP - 52), L = V.map((_, i) => [xa + (xb - xa) * i / (V.length - 1), Y(i)]); o.poly([[xa, yb], ...L, [xb, yb]]); c.strokeStyle = "#FFFFFF"; c.lineWidth = 16; c.lineJoin = "round"; c.stroke(); c.fillStyle = A.arbre; c.fill();
+  c.save(); c.beginPath(); c.rect(0, 0, gd ? xM - 17 : WF, H); c.clip();
+  { const { v: V } = o.profil(200), xa = 0, LH2 = gd ? xM - 17 : WF, xb = LH2, yb = yL + 60, Y = i => yL - 18 - V[clamp(Math.round(i), 0, V.length - 1)] * (hP - 52), L = V.map((_, i) => [xa + (xb - xa) * i / (V.length - 1), Y(i)]); o.poly([[xa, yb], ...L, [xb, yb]]); c.strokeStyle = "#FFFFFF"; c.lineWidth = 16; c.lineJoin = "round"; c.stroke(); c.fillStyle = A.arbre; c.fill();
     const sol = x => Y(x / LH2 * (V.length - 1)); let x = 82; const nb = clamp(o.gens.length - (ane && o.gens.length > 1 ? 1 : 0), 1, 5);
     for (let i = 0; i < nb; i++) { mimi(c, x, sol(x) + 4, 1.12, A.pastilles[i], A.texte, visage, o); x += 66; } if (ane) mimiAne(c, x + 14, sol(x + 14) + 4, 1.12, A.texte, visage, o);
     for (const s of d.shown) { const x = s.km / d.totalKm * (LH2 - 64) + 24; if (x < 82 + (nb + ane) * 66 + 20) continue; c.strokeStyle = "#FFFFFF"; c.lineWidth = 4; c.beginPath(); c.moveTo(x, sol(x)); c.lineTo(x, sol(x) - 26); c.stroke(); coeur(x, sol(x) - 32, 8, past(s)); } }
@@ -231,18 +238,18 @@ const POPS = {
   acide: { sol: ["#FF8AD1", "#FF8AD1", "#FFC4E8", "#FFFFFF", "#FFFFFF"], points: "#6A2BE8", mer: "#00D1C1", haut: "#6A2BE8", hautP: "#4412AE", trace: "#EFFF3A", etoile: "#FF4B1F", titre: "#EFFF3A", bas: "#00B8A9", duos: [["#EFFF3A", "#6A2BE8", "#FF8AD1"], ["#FF4B1F", "#EFFF3A", "#6A2BE8"], ["#6A2BE8", "#FF8AD1", "#EFFF3A"], ["#00D1C1", "#FF4B1F", "#FFFFFF"]] },
 };
 export async function pop(c, d, choix, aide) {
-  const o = await outils(c, d, aide), { W, H } = d, A = POPS[choix] || POPS.classique, N = "#0E0E12", BA = "Bangers", LU = '"Luckiest Guy"', tx = z => `700 ${z}px "Comic Neue"`, LG = 9;
+  const o = await outils(c, d, aide), { W, H, WF, lg } = d, A = POPS[choix] || POPS.classique, N = "#0E0E12", BA = "Bangers", LU = '"Luckiest Guy"', tx = z => `700 ${z}px "Comic Neue"`, LG = 9;
   const eclat = (x, y, r1, r0, n, ry = 1) => { const P = []; for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI - Math.PI / 2, r = (i & 1 ? r0 : r1 * (.88 + .12 * hash(i, n))); P.push([x + Math.cos(a) * r, y + Math.sin(a) * r * ry]); } return P; };
   // la carte occupe au moins les deux tiers de l'affiche ; le titre puis les étapes se partagent le reste, dessous (à gauche en paysage)
-  const gd = d.large, X1 = gd ? W / 3 : W, liste = (max, q) => o.etapes(44, X1 - 34, max, q, '"Comic Neue"', 700, 42, gd ? H * .6 - 62 : H * .2 - 62), q0 = d.small ? 27 : 21;
+  const gd = d.large, X1 = gd ? W / 3 : WF, XT = gd ? X1 : W, liste = (max, q) => o.etapes(44, XT - 34, max, q, '"Comic Neue"', 700, 42, gd ? H * .6 - 62 : H * .2 - 40, gd ? null : [lg.w + 24, lg.h - 4]), q0 = d.small || gd ? 27 : 21;
   let e = gd ? liste(1, q0) : liste(d.small && o.liste.length <= 8 ? 2 : 3, q0); if (gd && e.z < 15) e = liste(2, q0);
-  const LH = e.z * 2.3, hL = e.n * LH + 62, yL = H - hL, hT = gd ? yL : Math.min(H * .165, H / 3 - hL), yT = yL - hT, cX = gd ? X1 : 0, cH = gd ? H : yT;
+  const LH = e.z * 2.3, hL = e.n * LH + (gd || d.rest ? 44 : 62), yL = H - hL, hT = gd ? yL : Math.min(H * .165, H / 3 - hL), yT = yL - hT, cX = gd ? X1 : 0, cH = gd ? H : yT;
   // ---- carte
-  c.save(); c.beginPath(); c.rect(cX, 0, W - cX, cH); c.clip();
-  const k = await o.carte(cX, 0, W - cX, cH, [.22, 96], 4, 38); k.aplats(A.sol, A.mer, [N, 3.2]);
-  o.trame(cX, 0, W, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
-  o.trame(cX, 0, W, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
-  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < W; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
+  c.save(); c.beginPath(); c.rect(cX, 0, WF - cX, cH); c.clip();
+  const k = await o.carte(cX, 0, WF - cX, cH, [.2, 78], 4, 38); lg.a(W - 30 - lg.w, H - 22 - lg.h); k.pris.push([W, 0, WF, cH]); if (gd) k.pris.push(lg.b); k.aplats(A.sol, A.mer, [N, 3.2]);
+  o.trame(cX, 0, WF, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
+  o.trame(cX, 0, WF, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
+  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < WF; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
   const n = k.noms(s => [o.larg(s.name.toUpperCase(), `27px ${BA}`) + 28, 40], 36, 24);
   let re = 31; k.its.forEach((a, i) => k.its.slice(i + 1).forEach(b => { re = Math.min(re, Math.max(21, Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * .62)); }));   // étapes proches : étoiles plus petites
   const P2 = k.P.map(p => [p[0] + 6, p[1] + 8, , , p[4]]); o.trait(P2, N, 27); o.trait(k.P, N, 27); o.trait(k.P, A.trace, 15);
@@ -250,6 +257,7 @@ export async function pop(c, d, choix, aide) {
   for (const b of n) { const [x, y, x1, y1] = b.bx; c.strokeStyle = N; c.lineWidth = 5; c.beginPath(); c.moveTo(...b.p); c.lineTo(b.sd > 0 ? x : x1, (y + y1) / 2); c.stroke(); }
   for (const { s, p } of k.its) { const P = eclat(p[0], p[1], re, re * .66, 11); c.lineJoin = "round"; o.poly(P); c.strokeStyle = N; c.lineWidth = 7; c.stroke(); c.fillStyle = s.n ? A.etoile : N; c.fill(); if (s.n && !d.day) o.t(String(s.n), p[0], p[1] + re * .3, `${re * .74}px ${LU}`, "#FFFFFF", { al: "center" }); else o.disc(...p, 7, "#FFFFFF"); }
   for (const b of n) { const [x, y] = b.bx; c.fillStyle = N; c.fillRect(x + 5, y + 6, b.bw, b.bh); c.fillStyle = "#FFFFFF"; c.fillRect(x, y, b.bw, b.bh); c.strokeStyle = N; c.lineWidth = 4; c.lineJoin = "miter"; c.strokeRect(x, y, b.bw, b.bh); o.t(b.s.name.toUpperCase(), x + b.bw / 2, y + 30, `27px ${BA}`, N, { al: "center" }); }
+  if (gd) { const [x, y] = lg.b; c.fillStyle = N; c.fillRect(x + 7, y + 8, lg.w + 28, lg.h + 24); c.fillStyle = "#FFFFFF"; c.fillRect(x, y, lg.w + 28, lg.h + 24); c.strokeStyle = N; c.lineWidth = 5; c.lineJoin = "miter"; c.strokeRect(x, y, lg.w + 28, lg.h + 24); }
   c.restore();
   // ---- titre
   c.save(); c.translate(0, yT); c.beginPath(); c.rect(0, 0, X1, hT); c.clip(); c.fillStyle = A.haut; c.fillRect(0, 0, X1, hT); o.trame(0, 0, X1, hT, 15, A.hautP, (x, y) => clamp(.62 - (gd ? y / hT : x / X1) * .7, 0, .6));
@@ -258,12 +266,12 @@ export async function pop(c, d, choix, aide) {
     const li = gd && !d.rest && mots.length > 1 ? mots.slice(1).map((_, i) => [mots.slice(0, i + 1).join(" "), mots.slice(i + 1).join(" ")]).sort((a, b) => Math.max(...a.map(t => t.length)) - Math.max(...b.map(t => t.length)))[0] : [T];
     const z = Math.min(...li.map(t => o.taille(t, Math.min(d.rest ? 172 : 130, hT * .74), 30, z => `${z}px ${LU}`, gd ? X1 - 104 : d.rest ? W * .5 : W - 120))), w = o.larg(li[0], `${z}px ${LU}`), x = 52, y1 = gd ? Math.min(hT * .3, 60 + z * .5) + z * .36 : hT / 2 + z * .36, y = y1 + (li.length - 1) * z * 1.12;
     c.save(); c.translate(x, y1); c.transform(1, -.05, -.14, 1, 0, 0); c.lineJoin = "round"; c.font = `${z}px ${LU}`; c.strokeStyle = c.fillStyle = N; c.lineWidth = 14; for (let i = 14; i > 0; i--) li.forEach((t, l) => c.strokeText(t, i, i + l * z * 1.12)); li.forEach((t, l) => o.t(t, 0, l * z * 1.12, `${z}px ${LU}`, A.titre, { bords: [[N, 14]] })); c.restore();
-    if (d.rest || gd) { const xg = gd ? 44 : x + w + 58, wr = X1 - xg - (gd ? 52 : 40), txt = [[d.rest.toUpperCase(), 48, 1], [d.names, 25], [d.dates, 23], [d.dist, 23]].filter(l => l[0]), red = Math.min(1, (hT - 78) / txt.reduce((a, l) => a + l[1] * 1.22, 0)), lig = txt.map(([t, m, b]) => { const q = z => b ? `${z}px ${BA}` : tx(z); return [t, o.taille(t, m * red, 10, q, wr - 44), q]; }), hh = lig.reduce((a, l) => a + l[1] * 1.22, 0) + 34, y0 = gd ? y + (hT - y - hh) / 2 : (hT - hh) / 2; c.fillStyle = N; c.fillRect(xg + 8, y0 + 9, wr, hh); c.fillStyle = "#FFFFFF"; c.fillRect(xg, y0, wr, hh); c.strokeStyle = N; c.lineWidth = 6; c.strokeRect(xg, y0, wr, hh); let yy = y0 + 12; for (const [t, z, q] of lig) { yy += z * 1.18; o.t(t, xg + 22, yy - z * .18, q(z), N); } } }
+    if (d.rest || gd) { const xg = gd ? 44 : x + w + 58, wr = XT - xg - (gd ? 52 : 40), txt = [[d.rest.toUpperCase(), 48, 1], [d.names, 25], [d.dates, 23], [d.dist, 23]].filter(l => l[0]), red = Math.min(1, (hT - 78) / txt.reduce((a, l) => a + l[1] * 1.22, 0)), lig = txt.map(([t, m, b]) => { const q = z => b ? `${z}px ${BA}` : tx(z); return [t, o.taille(t, m * red, 10, q, wr - 44), q]; }), hh = lig.reduce((a, l) => a + l[1] * 1.22, 0) + 34, y0 = gd ? y + (hT - y - hh) / 2 : (hT - hh) / 2; c.fillStyle = N; c.fillRect(xg + 8, y0 + 9, wr, hh); c.fillStyle = "#FFFFFF"; c.fillRect(xg, y0, wr, hh); c.strokeStyle = N; c.lineWidth = 6; c.strokeRect(xg, y0, wr, hh); let yy = y0 + 12; for (const [t, z, q] of lig) { yy += z * 1.18; o.t(t, xg + 22, yy - z * .18, q(z), N); } } }
   c.restore();
   // ---- étapes
   c.fillStyle = "#FFFFFF"; c.fillRect(0, yL, X1, hL);
   o.liste.forEach((s, i) => { const x = e.xs[Math.floor(i / e.n)], y = yL + 24 + (i % e.n) * LH; if (!d.day) o.t(String(s.n), x + 14, y + e.z * 1.45, `${e.z * 1.5}px ${LU}`, A.etoile, { al: "center", bords: [] }); o.t(s.name, x + 42, y + e.z * .86, tx(e.z), N); o.t(o.sous(s), x + 42, y + e.z * 1.76, tx(e.z * .84), "#44444A"); });
-  if (!d.rest && !gd) o.t(d.join(d.names, d.dates, d.dist), W - 44, H - 17, tx(17), N, { al: "right" });
+  if (!d.rest && !gd) o.t(d.join(d.names, d.dates, d.dist), 44, H - 17, tx(17), N);
   c.strokeStyle = N; c.lineWidth = LG; for (const y of gd ? [yL] : [yT, yL]) { c.beginPath(); c.moveTo(0, y); c.lineTo(X1, y); c.stroke(); } if (gd) { c.beginPath(); c.moveTo(X1, 0); c.lineTo(X1, H); c.stroke(); }
   return { sign: [44, H - 16, N, "left"] };
 }

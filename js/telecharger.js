@@ -4,7 +4,7 @@
 import { FORMATS, PRINT_TIPS, STYLES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor } from "./config.js";
 import { buildModel } from "./model.js";
 import { renderPoster } from "./poster.js";
-import { creditPt, creditText, screenBand, loadBand, drawBand } from "./credits.js";
+import { creditPt, creditText } from "./credits.js";
 import { plansFor, cellsOn, pdfPage, startSheet, putOnSheet, markSheet, setJpegDpi, setPngDpi } from "./print.js";
 import { newZip, crc32 } from "./zip.js";
 
@@ -24,19 +24,19 @@ let app, on = false, mode = "print", all = false, copies = 1, paper = 0, pageNo 
 // L'écran l'annonce avec « ≈ » : le poids réel dépend du chemin.
 const MPX = [0, .93, 8.7, 25.44];
 const WEIGHTS = {
-  carte: [[.21, .26, .96], [1.39, 1.75, 7.41], [2.92, 3.75, 17]],
-  recit: [[.36, .43, .40], [1.71, 2.00, 1.45], [2.76, 3.21, 2.56]],
-  frontiere: [[.18, .22, .17], [.58, .68, .58], [1.11, 1.29, 1.24]],
-  horizons: [[.17, .20, .21], [.62, .73, .79], [1.24, 1.45, 1.58]],
-  cahier: [[.25, .30, .26], [1.12, 1.31, .93], [2.46, 2.87, 2.09]],
-  mosaique: [[.21, .27, .39], [.76, .94, 1.51], [1.46, 1.78, 1.76]],
-  crete: [[.23, .28, 1.07], [1.46, 1.83, 9.92], [2.60, 3.34, 20.37]],
-  minimal: [[.08, .10, .14], [.32, .37, .52], [.66, .77, 1.08]],
-  pixel: [[.27, .32, .26], [1.31, 1.58, .61], [2.13, 2.53, .92]],
-  blocs: [[.27, .34, .96], [1.51, 1.91, 7.30], [2.99, 3.83, 15.94]],
-  manga: [[.29, .34, .50], [1.90, 2.20, 2.73], [3.42, 3.97, 4.98]],
-  kawaii: [[.20, .25, .34], [.90, 1.10, 1.49], [1.69, 2.06, 2.74]],
-  pop: [[.48, .57, .66], [2.44, 2.98, 2.85], [4.26, 5.17, 5.39]],
+  carte: [[.26, .32, 1.17], [1.44, 1.82, 7.69], [3.03, 3.90, 17.64]],
+  recit: [[.37, .43, .41], [1.76, 2.06, 1.54], [2.84, 3.31, 2.72]],
+  frontiere: [[.14, .16, .15], [.61, .72, .64], [1.17, 1.37, 1.37]],
+  horizons: [[.16, .20, .22], [.67, .80, .90], [1.34, 1.59, 1.80]],
+  cahier: [[.25, .30, .30], [1.14, 1.33, 1.09], [2.50, 2.91, 2.45]],
+  mosaique: [[.20, .26, .39], [.81, 1.00, 1.59], [1.56, 1.89, 1.85]],
+  crete: [[.23, .28, 1.09], [1.49, 1.86, 9.95], [2.65, 3.39, 20.43]],
+  minimal: [[.09, .11, .16], [.37, .44, .60], [.76, .92, 1.25]],
+  pixel: [[.28, .34, .34], [1.35, 1.63, .81], [2.20, 2.61, 1.22]],
+  blocs: [[.27, .34, .94], [1.58, 1.99, 7.36], [3.13, 3.99, 16.07]],
+  manga: [[.29, .34, .51], [1.89, 2.20, 2.73], [3.40, 3.97, 4.98]],
+  kawaii: [[.19, .24, .37], [.94, 1.15, 1.61], [1.77, 2.15, 2.96]],
+  pop: [[.45, .54, .64], [2.40, 2.92, 2.91], [4.19, 5.07, 5.50]],
 };
 const KIND = { jpg: 0, pdf: 1, png: 2 };
 function weightOf(style, kind, mpx) {
@@ -137,7 +137,7 @@ function renderPrint() {
     : `Demandez ${many ? plan.pages + " feuilles" : "une feuille"} ${plan.name} «${NB}à${NB}100${NB}%${NB}», sans «${NB}ajuster à la page${NB}». ` + (plan.cut ? `Coupez ensuite aux traits${NB}: vous aurez ${total > 1 ? total + " affiches" : "une affiche"} de ${dims}.` : "Il n'y a rien à couper.");
   pager("dl", pageNo, plan.pages, plan.exact ? "Page" : "Feuille");
   const pt = creditPt(f.w, f.h), text = creditText(buildModel(s));
-  $("dl-credit-how").textContent = `Sur chaque affiche avec le logo, à l'intérieur de la coupe. Imprimés en ${pt} points${NB}:`;
+  $("dl-credit-how").textContent = `Sur une ligne, en bas de chaque affiche. Imprimées en ${pt} points${NB}:`;
   $("dl-credit").textContent = text; $("dl-credit").style.fontSize = pt + "pt";
   renderTips(plan);
   drawStage();
@@ -297,7 +297,7 @@ const proPlan = p => ({ ...p, W: p.W + 2 * PRO, H: p.H + 2 * PRO, cut: true, cel
 // ------------------------------------------------------------------ images légères à partager
 const SHARE = { mail: ["E-mail et messages", "Image entière", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
 // Mo mesurés sur la rando Stevenson pour l'image entière ; les deux autres formats pèsent environ 0,6 et 0,75 fois autant (dernier nombre ci-dessus)
-const SHARE_MO = { carte: .34, recit: .55, frontiere: .22, horizons: .25, cahier: .36, mosaique: .27, crete: .33, minimal: .12, pixel: .38, blocs: .38, manga: .49, kawaii: .29, pop: .65 };
+const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
 const SHARE_PX = 1200, FRAME = "#f6f5f1";   // petit côté de l'image entière ; fond du cadre des publications
 let shareKind = "mail", shareRun = 0, shareFiles = null, shareUrls = [], sharePage = 0, shareKey = "";
 const shareSize = k => { const f = sizeOf(app.state), r = SHARE_PX / Math.min(f.w, f.h); return k === "mail" ? [Math.round(f.w * r), Math.round(f.h * r)] : [SHARE[k][2], SHARE[k][3]]; };
@@ -306,13 +306,12 @@ const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new 
 async function shareImage(kind, style, snap, f) {
   const model = app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
   if (kind === "mail") { await renderPoster(c, model, app.pageLayout(snap, SHARE_PX / Math.min(f.w, f.h)), { band: "screen" }); return c; }
-  // affiche entière, jamais rognée, sur un fond papier ; crédits et logo dessous. Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.
-  const logos = await loadBand(), off = document.createElement("canvas"), g0 = off.getContext("2d"), safe = kind === "story" ? 250 : 55, bw = 980, gap = 10;
-  const band = screenBand(g0, creditText(model), W, bw, 0), room = H - 2 * safe - band.h - gap, r = Math.min(960 / f.w, room / f.h);
-  const info = await renderPoster(off, model, app.pageLayout(snap, r), { band: false }), y = Math.round(safe + (room - off.height) / 2);
+  // affiche entière, jamais rognée, sur un fond papier ; elle porte ses crédits et son logo, à la taille de l'écran.
+  // Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.
+  const off = document.createElement("canvas"), safe = kind === "story" ? 250 : 24, side = 24, r = Math.min((W - 2 * side) / f.w, (H - 2 * safe) / f.h);
+  await renderPoster(off, model, app.pageLayout(snap, r), { band: "screen", screenW: W / r });
   c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = FRAME; g.fillRect(0, 0, W, H);
-  g.drawImage(off, Math.round((W - off.width) / 2), y);
-  drawBand(g, band, { x: (W - bw) / 2, y: y + off.height + gap, w: bw, h: band.h, k: 1, text: creditText(model, !!info.relief), logos, bg: null, mono: !!model.mono });
+  g.drawImage(off, Math.round((W - off.width) / 2), Math.round((H - off.height) / 2));
   free(off); return c;
 }
 function renderShare() {

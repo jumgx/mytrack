@@ -13,7 +13,7 @@ export const LANGS = {
     day1: d => d === 1 ? "1er" : String(d),
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => "Le " + t, range: (a, b) => `Du ${a} au ${b}`,
-    stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"], crow: "À vol d'oiseau", straight: "lignes droites entre les étapes",
+    stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"], crow: "À vol d'oiseau",
     stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro", start: "Départ", end: "Arrivée", both: "Départ et arrivée",
   },
   en: {
@@ -23,7 +23,7 @@ export const LANGS = {
     day1: d => String(d),
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => t, range: (a, b) => `${a} – ${b}`,
-    stats: ["Distance", "Elevation gain", "Stages", "Highest point"], crow: "As the crow flies", straight: "straight lines between stages",
+    stats: ["Distance", "Elevation gain", "Stages", "Highest point"], crow: "As the crow flies",
     stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero", start: "Start", end: "Finish", both: "Start and finish",
   },
   es: {
@@ -33,7 +33,7 @@ export const LANGS = {
     day1: d => String(d),
     long: (d, m, y) => `${d} de ${m}${y ? " de " + y : ""}`,
     one: t => "El " + t, range: (a, b) => `Del ${a} al ${b}`,
-    stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"], crow: "En línea recta", straight: "líneas rectas entre las etapas",
+    stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"], crow: "En línea recta",
     stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero", start: "Salida", end: "Llegada", both: "Salida y llegada",
   },
 };
@@ -262,7 +262,7 @@ export function buildModel(state) {
     map: state.map || {},
     landscape: state.orient === "paysage", north: state.north !== false,
     style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
-    credit: { custom: state.attribution || "", track: direct ? `${T.straight}${crow ? `, km ${T.crow.toLowerCase()}` : ""}, © OpenStreetMap contributors` : state.route?.source === "gpx" ? "GPX personnel" : "© OpenStreetMap contributors, Waymarked Trails" },
+    credit: { custom: state.attribution || "", osm: direct || state.route?.source !== "gpx" },
   };
   // texte du style « Le récit » : celui de la personne, sinon le texte proposé
   model.storyAuto = model.style === "recit" ? storyText(model, state) : "";

@@ -67,7 +67,7 @@ export const FORMATS = {
   "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
   "38x48":         { label: "38 × 48 cm",               w: 380, h: 480, margin: 0, dpi: 300 },
   "40x50":         { label: "40 × 50 cm",               w: 400, h: 500, margin: 0, dpi: 300 },
-  "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 15, dpi: 200 },
+  "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 0, dpi: 200 },
 };
 // Résolution : 300 dpi jusqu'à l'A2, 200 jusqu'à l'A1, 150 au-delà. Plus l'affiche est grande, plus on la regarde de loin,
 // et l'image reste à la portée des navigateurs (environ 35 millions de pixels au plus, un peu plus pour les très grandes).
@@ -98,7 +98,7 @@ export const TILES = {
             filter: "saturate(0.6) brightness(1.02)" },
   relief: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", maxZoom: 13,
             filter: "contrast(1.35) brightness(1.12)", opacity: 0.85 },
-  credit: "Fond © Esri · © OpenStreetMap contributors · © CARTO",
+  credit: "Esri, HERE, Garmin",   // suivi de « © OpenStreetMap » ; texte copyrightText du serveur, lu le 24/12/2026
 };
 
 // Mise en page (px de maquette)
@@ -131,7 +131,7 @@ export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +
 // Mise en page du style « Carte » pour un sens de feuille, une taille de texte et une rando à la journée
 // (sans frise des étapes : la carte et le profil prennent la place).
 // frameH : hauteur du cadre en px de maquette (voir fitFrame) ; la carte et le profil suivent la place disponible.
-const UNDER = 44, SHRINK = 90;   // blanc sous la frise repris par la bande de crédits ; réduction maximale du cadre
+const UNDER = 44, SHRINK = 90, STRETCH = 420;   // blanc retiré sous la frise ; réduction et étirement maximaux du cadre
 export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = (landscape ? DESIGN.width : DESIGN.height) - UNDER;
   const FW = w0 / s, FH = (frameH || h0) / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
@@ -146,12 +146,12 @@ export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   return { L, FW, FH };
 }
 
-// Cadre du style « Carte » dans une feuille de w × h mm (sans la bande de crédits) : toute la largeur si possible,
-// la carte perd un peu de hauteur ; au-delà, le cadre rétrécit et se centre. x, y, k (mm par px de maquette), frameH (px de maquette)
-export function fitFrame({ w, h, margin, landscape }) {
-  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, W = w - 2 * margin, H = h - margin;
-  const frameH = Math.max(DH - SHRINK, Math.min(DH - UNDER, H / (W / DW))), k = Math.min(W / DW, H / frameH);
-  return { x: (w - DW * k) / 2, y: margin + (H - frameH * k) / 2, k, frameH };
+// Cadre du style « Carte » dans une feuille de w × h mm : toute la largeur, et la carte s'étire pour remplir la hauteur.
+// bas : hauteur (mm) des mentions, sous le cadre. x, y, k (mm par px de maquette), frameH (px de maquette)
+export function fitFrame({ w, h, landscape, bas = 0 }) {
+  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, H = h - bas;
+  const frameH = Math.max(DH - UNDER - SHRINK, Math.min(DH + STRETCH, H * DW / w)), k = Math.min(w / DW, H / frameH);
+  return { x: (w - DW * k) / 2, y: (H - frameH * k) / 2, k, frameH };
 }
 
 // Textes par défaut (modifiables dans le formulaire)
@@ -250,7 +250,7 @@ export function hex(h, s, l) {
 // Les sources doivent être citées ; la liste complète est dans le README.
 export const RELIEF = {
   url: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
-  credit: "Relief : Mapzen, EU-DEM (données Copernicus, financées par l'Union européenne), SRTM et GMTED2010 (USGS), ETOPO1 (NOAA)",
+  credit: "EU-DEM Copernicus (UE), USGS, NOAA",
 };
 // polices de ces styles, chargées seulement quand on en choisit un
 export const STYLE_FONTS = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Schibsted+Grotesk:wght@400..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Barlow+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@400..700&display=block";
