@@ -690,3 +690,11 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 #moved { margin: 0; padding: 12px 20px; background: #e2f3e7; color: #1a1c19; text-align: center; font-size: 15px; line-height: 1.45; }
 #moved[hidden] { display: none; }
 #moved a { color: #1e7a40; font-weight: 600; }
+
+/* Cookies de mesure d'audience (js/mesure.js) : les deux boutons ont le même poids, règle de la CNIL */
+.cookies{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;max-width:520px;margin:0 auto;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink2);box-shadow:0 12px 40px rgba(0,0,0,.18);font-size:15px;line-height:1.45}
+.cookies p{margin:0 0 12px}.cookies b{color:var(--ink)}.cookies a{text-decoration:underline}.cookies .now{font-weight:600}
+.cookies div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cookies button{height:44px;border:1px solid var(--ink);border-radius:980px;background:#fff;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}.cookies button:hover{background:var(--grey)}
+@media(min-width:760px){.cookies{left:20px;right:auto;bottom:20px}}
+.foot-b{padding:0;border:0;background:none;color:var(--trail-text);font:inherit;cursor:pointer}.foot-b:hover{text-decoration:underline}.legal .foot-b{text-decoration:underline}

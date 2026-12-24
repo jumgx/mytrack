@@ -111,7 +111,8 @@ def page(p):
   <p>Autres chemins : {others} · <a href="./">le vôtre</a></p>
 </section>
 </main>
-<p class="foot"><a href="./">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></p>
+<p class="foot"><a href="./">Accueil</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+<script type="module" src="js/mesure.js?v={V}"></script>
 </body>
 </html>
 """
