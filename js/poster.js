@@ -172,20 +172,20 @@ function tileJobs(frame, k, mapOut, layer) {
 // ------------------------------------------------------------------ rendu
 // page : { wMm, hMm, wPx, hPx, margin, poster } (voir pageLayout dans app.js). page.poster = { x, y, k } est rempli ici :
 // cadre de l'affiche, pour situer un clic sur l'aperçu (k = px de sortie par px de maquette).
-// L'affiche occupe toute la feuille. Les crédits se logent dans sa marge de droite, le logo dans un coin laissé libre par chaque style.
+// L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas, le logo dans un coin laissé libre par chaque style.
 // band "screen" : crédits à la taille d'un écran de téléphone, où l'image fait screenW mm de large.
 export async function renderPoster(canvas, model, page, { onProgress, band = true, screenW = page.wMm } = {}) {
   const logos = await loadBand();
   const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), k = page.wPx / page.wMm;
-  const m = band === "screen" ? screenBand(probe, text, screenW, page.hMm) : printBand(probe, text, page.wMm, page.hMm);
+  const m = band === "screen" ? screenBand(probe, text, screenW, page.wMm) : printBand(probe, text, page.wMm, page.hMm);
   const carte = !model.style || model.style === "carte";
   if (carte) {
-    const f = fitFrame({ w: page.wMm, h: page.hMm, landscape: model.landscape, side: m.side }), z = f.k * (model.textScale || 1);
+    const f = fitFrame({ w: page.wMm, h: page.hMm, landscape: model.landscape, bas: m.bas }), z = f.k * (model.textScale || 1);
     model.frameH = f.frameH; page.poster = { x: f.x * k, y: f.y * k, k: f.k * k };
     model.coin = [m.logo / z, m.logoH / z];   // place du logo dans la carte, en px de maquette
   }
   // autres styles que « Carte » : module chargé seulement quand on en choisit un
-  const info = carte ? await renderCarte(canvas, model, page, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, { ...page, set poster(p) { page.poster = p; }, get poster() { return page.poster; }, side: m.side, logo: [m.logo, m.logoH] }, { onProgress });
+  const info = carte ? await renderCarte(canvas, model, page, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, { ...page, set poster(p) { page.poster = p; }, get poster() { return page.poster; }, bas: m.bas, logo: [m.logo, m.logoH] }, { onProgress });
   if (canvas.height === page.hPx) {
     const c = canvas.getContext("2d");
     drawCredits(c, m, { w: page.wPx, h: page.hPx, k, text: creditText(model, !!info.relief) });

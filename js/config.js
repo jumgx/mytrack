@@ -98,7 +98,7 @@ export const TILES = {
             filter: "saturate(0.6) brightness(1.02)" },
   relief: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}", maxZoom: 13,
             filter: "contrast(1.35) brightness(1.12)", opacity: 0.85 },
-  credit: "Fond © Esri · © OpenStreetMap contributors · © CARTO",
+  credit: "Esri, HERE, Garmin",   // suivi de « © OpenStreetMap » ; texte copyrightText du serveur, lu le 24/12/2026
 };
 
 // Mise en page (px de maquette)
@@ -147,11 +147,11 @@ export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
 }
 
 // Cadre du style « Carte » dans une feuille de w × h mm : toute la largeur, et la carte s'étire pour remplir la hauteur.
-// side : largeur (mm) des crédits, qui se logent dans le blanc de droite. x, y, k (mm par px de maquette), frameH (px de maquette)
-export function fitFrame({ w, h, landscape, side = 0 }) {
-  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, B = LAYOUT.map.x;
-  const kw = side > B * w / DW ? (w - side) / (DW - B) : w / DW, frameH = Math.max(DH - UNDER - SHRINK, Math.min(DH + STRETCH, h / kw)), k = Math.min(kw, h / frameH);
-  return { x: (w - Math.max(DW * k, (DW - B) * k + side)) / 2, y: (h - frameH * k) / 2, k, frameH };
+// bas : hauteur (mm) des mentions, sous le cadre. x, y, k (mm par px de maquette), frameH (px de maquette)
+export function fitFrame({ w, h, landscape, bas = 0 }) {
+  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, H = h - bas;
+  const frameH = Math.max(DH - UNDER - SHRINK, Math.min(DH + STRETCH, H * DW / w)), k = Math.min(w / DW, H / frameH);
+  return { x: (w - DW * k) / 2, y: (H - frameH * k) / 2, k, frameH };
 }
 
 // Textes par défaut (modifiables dans le formulaire)
@@ -250,7 +250,7 @@ export function hex(h, s, l) {
 // Les sources doivent être citées ; la liste complète est dans le README.
 export const RELIEF = {
   url: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
-  credit: "Relief : Mapzen, EU-DEM (données Copernicus, financées par l'Union européenne), SRTM et GMTED2010 (USGS), ETOPO1 (NOAA)",
+  credit: "EU-DEM Copernicus (UE), USGS, NOAA",
 };
 // polices de ces styles, chargées seulement quand on en choisit un
 export const STYLE_FONTS = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Schibsted+Grotesk:wght@400..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Barlow+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@400..700&display=block";

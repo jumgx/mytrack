@@ -131,7 +131,7 @@ function nord(c, x, y, rot, col, F) {
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
   const num = (n, k = 0) => n.toLocaleString(T.locale, { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: true }).replace(/\u202f/g, "\u00a0");
-  const d = { ...model, T, num, W: page.W, H: page.H, WF: page.WF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
+  const d = { ...model, T, num, W: page.W, H: page.H, WF: page.WF, HF: page.HF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
   const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
@@ -298,9 +298,9 @@ async function frontiere(c, d, duo) {
     }
   } else {
     let last = "R";
-    const seek = (t, sides, dys) => {
+    const seek = (t, sides, dys, max) => {
       let b = null;
-      for (const S of [66, 56, 46, 38, 30]) {
+      for (const S of [66, 56, 46, 38, 30].filter(v => v <= max)) {
         if (S < 38 && b) break;
         for (const sd of sides) for (const dy of dys) {
           const r = lay(t.name, sd, t.p[1] - S * .8 + dy, S);
@@ -312,17 +312,20 @@ async function frontiere(c, d, duo) {
       return b;
     };
     const auto = Array.from({ length: 96 }, (_, i) => -190 + i * 4);
-    for (const t of d.handFirst(items)) {
+    // tous les noms doivent tenir : s'il en manque un, on recommence avec des lettres moins grandes
+    const u0 = { L: [...used.L], R: [...used.R] }, i0 = d.issues.length, essais = [];
+    const essai = max => { out.length = fail.length = 0; d.issues.length = i0; used.L = [...u0.L]; used.R = [...u0.R]; last = "R"; for (const t of d.handFirst(items)) {
       if (!t.name) continue;
       const side = t.side === "L" || t.side === "R" ? [t.side] : ["L", "R"];
-      let b = seek(t, side, t.dy ? [t.dy] : auto);
+      let b = seek(t, side, t.dy ? [t.dy] : auto, max);
       if (!b && d.byHand(t)) {
-        b = seek(t, ["L", "R"], auto);
+        b = seek(t, ["L", "R"], auto, max);
         if (b) d.issues.push(`« ${t.name} » ne tient pas à la place choisie : placement automatique. Essayez l'autre côté ou un autre décalage.`);
       }
       if (!b) { fail.push(t); continue; }
       last = b.side; used[b.side].push([b.y0, b.y0 + b.h]); out.push([t, b]);
-    }
+    } essais.push([fail.length, max]); return !fail.length; };
+    if (![66, 56, 46, 38].some(essai)) essai(essais.reduce((a, b) => b[0] < a[0] ? b : a)[1]);
   }
   for (const [t, b] of out) {
     const L = b.side === "L", x = L ? b.e - GP : b.e + GP, co = d.loop ? A : L ? B : A, al = L ? "right" : "left";
@@ -425,8 +428,8 @@ function frontiereCouchee(c, d, A, B, NUM, raw) {
 
 // ================================================================== 2. ÉCRIT À PIED : sur chaque ligne du cahier, le vrai tracé de la journée
 async function cahier(c, d, choice) {
-  const { W, H, T, WF, lg } = d, F = '"Schibsted Grotesk"', duo = STYLES.cahier.colors[choice]?.c || [choice], INK = d.mono ? "#2b2b2b" : duo[0], RED = d.mono ? "#111111" : duo[1] || duo[0], TX = "#1A1A2A", n = d.stops.length;
-  c.fillStyle = "#FDFDFB"; c.fillRect(0, 0, WF, H);
+  const { W, H, T, WF, HF, lg } = d, F = '"Schibsted Grotesk"', duo = STYLES.cahier.colors[choice]?.c || [choice], INK = d.mono ? "#2b2b2b" : duo[0], RED = d.mono ? "#111111" : duo[1] || duo[0], TX = "#1A1A2A", n = d.stops.length;
+  c.fillStyle = "#FDFDFB"; c.fillRect(0, 0, WF, HF);
   const HEAD = Math.min(178, H * .15), FOOT = 124, RH = H - HEAD - FOOT;   // hauteurs du titre et des mentions du bas
   // colonne des noms : juste la largeur qu'il faut
   let tw = d.small ? 190 : 215; if (!d.day) { c.font = `600 15.5px ${F}`; const a = Math.max(...d.stops.map(s => c.measureText(s.name).width)); c.font = `400 12.5px ${F}`; tw = clamp(Math.max(a, ...d.stops.map(s => c.measureText(`${s.date}, ${s.kmTxt}`).width)) + 28, 130, tw); }
@@ -438,12 +441,12 @@ async function cahier(c, d, choice) {
   const { co, ro } = best, rh = best.h, cw = W / co, G = clamp(rh / Math.max(1, Math.round(rh / 50)), 18, 60), u = G / 4;
   const y0 = HEAD, q0 = y0 % u;
   c.lineWidth = G < 24 ? .45 : .7; c.strokeStyle = "rgba(120,150,215,.42)"; c.beginPath();
-  for (let y = q0; y < H; y += u) { c.moveTo(0, y); c.lineTo(WF, y); } c.stroke();
+  for (let y = q0; y < HF; y += u) { c.moveTo(0, y); c.lineTo(WF, y); } c.stroke();
   c.strokeStyle = "rgba(120,110,190,.5)"; c.beginPath();
-  for (let x = tw % G; x < WF; x += G) { c.moveTo(x, 0); c.lineTo(x, H); }
-  for (let y = y0 % G; y < H; y += G) { c.moveTo(0, y); c.lineTo(WF, y); } c.stroke();
+  for (let x = tw % G; x < WF; x += G) { c.moveTo(x, 0); c.lineTo(x, HF); }
+  for (let y = y0 % G; y < HF; y += G) { c.moveTo(0, y); c.lineTo(WF, y); } c.stroke();
   c.strokeStyle = "#E2566E"; c.lineWidth = 1.6; c.beginPath();
-  for (let i = 0; i < co; i++) { c.moveTo(i * cw + tw, i ? HEAD : 0); c.lineTo(i * cw + tw, i ? H - FOOT + 10 : H); } c.stroke();
+  for (let i = 0; i < co; i++) { c.moveTo(i * cw + tw, i ? HEAD : 0); c.lineTo(i * cw + tw, i ? H - FOOT + 10 : HF); } c.stroke();
   c.lineCap = c.lineJoin = "round";
   d.stops.forEach((s, i) => {
     const X = Math.floor(i / ro) * cw, Y = y0 + (i % ro) * rh, mg = X + tw, bw = cw - tw - 62, bh = rh * .9, cy = Y + rh / 2, x0 = mg + 20;
@@ -664,7 +667,7 @@ async function crete(c, d, ton) {
   // en paysage, le récapitulatif tient en deux colonnes : titre et chiffres à gauche, étapes à droite
   const ML = d.large, BW = ML ? W * .47 - M : W - 2 * M, BX = M + BW / 2;
   const co = d.day ? n : ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44;
-  const under = ML ? Math.max(276, 84 + ro * rh + 4) : 340 + ro * rh + 2;               // hauteur du récapitulatif, sous le profil
+  const under = ML ? Math.max(276, 84 + ro * rh + 4) : 318 + ro * rh + 2;               // hauteur du récapitulatif, sous le profil
   const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
   const P0 = d.samp(0, d.totalKm, .08, 2), f = cadrer(P0, W * .1, ML ? 46 : 50, W * .8, C0 - (ML ? 84 : 106), lg.b), P = P0.map(f);
   const ele = await d.under(f, 0, 0, WF, BM, 1 / d.k);
@@ -712,7 +715,7 @@ async function crete(c, d, ton) {
   let ns = 26, wd; do { ns -= .5; wd = it.map(([t, b]) => { c.font = `${b ? 700 : 600} ${ns}px ${F}`; return c.measureText(t).width + (b ? 28 : 0); }); } while (ns > 11 && wd.reduce((a, b) => a + b, 0) + 22 * (it.length - 1) > BW);
   const gp = it.length > 1 ? (BW - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;
   it.forEach(([t, b], i) => { if (b) { c.fillStyle = TX; c.fillRect(x, yy - ns, wd[i], ns * 1.4); } txt(c, t, x + (b ? 14 : 0), yy, `${b ? 700 : 600} ${ns}px ${F}`, b ? BASE : TX); x += wd[i] + gp; });
-  const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 : yy + 52, rr = Math.min(rh, (H - 34 - r0) / ro);
+  const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 : yy + 52, rr = Math.min(rh, (H - 12 - r0) / ro);
   L.forEach((v, i) => { const X = LX + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = d.day ? 0 : v.n > 99 ? 36 : 26; if (!d.day) txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, v.sub || d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
   if (rr < 34) d.issues.push("Beaucoup d'étapes nommées pour ce format : la liste du bas est serrée. Décochez « Carte » pour quelques étapes.");
   return { photo, logo: { fondu: true } };
@@ -906,8 +909,8 @@ async function recit(c, d, choice) {
 }
 
 // ================================================================== entrée
-// marge de droite de chaque style (px de maquette), où se logent les crédits, et coin du logo (Julie, 24/12)
-const MARGES = { recit: [46, "bd"], frontiere: [30, "bd"], horizons: [40, "bd"], cahier: [40, "bd"], mosaique: [34, "bd"], crete: [46, "hg"], minimal: [34, "hg"], pixel: [20, "hg"], blocs: [28, "bd"], manga: [38, "bd"], kawaii: [40, "bd"], pop: [10, "bd"] };
+// marge de droite de chaque style (px de maquette), blanc déjà libre en bas, où se logent les mentions, et coin du logo (Julie, 24/12)
+const MARGES = { recit: [46, "bd", 6], frontiere: [30, "bd", 12], horizons: [40, "bd", 11], cahier: [40, "bd", 12], mosaique: [34, "bd", 12], crete: [46, "hg", 12], minimal: [34, "hg", 12], pixel: [20, "hg", 6], blocs: [28, "bd", 8], manga: [38, "bd", 24], kawaii: [40, "bd", 14], pop: [10, "bd", 11] };
 // place du logo : x, y, w, h ; b : boîte avec un peu d'air. Les styles peuvent le déplacer (d.poserLogo).
 function logoBox(coin, W, H, MG, [w, h]) {
   const M = Math.max(30, MG), lg = { w, h }; lg.a = (x, y) => { lg.x = x; lg.y = y; lg.b = [x - 14, y - 12, x + w + 14, y + h + 12]; return lg; };
@@ -922,18 +925,21 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   // petite feuille (carte postale) : maquette plus étroite, donc textes proportionnellement plus gros
   // taille des textes : même principe, réglé par la personne (state.textSize)
   // S : petit côté de la feuille, en px de maquette ; en paysage, c'est la hauteur
-  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, WF = page.wPx / k, H = page.hPx / k, mm = page.wPx / page.wMm / k;
-  // l'image va d'un bord à l'autre (WF) ; textes et noms s'arrêtent avant les crédits (W), sauf si la marge du style leur suffit
-  const [MG, coin] = MARGES[key], W = WF - Math.max(0, (page.side || 0) * mm - MG);
+  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, WF = page.wPx / k, HF = page.hPx / k, mm = page.wPx / page.wMm / k;
+  // le style se dessine au-dessus des mentions (H) ; son bas est prolongé jusqu'au bord de la feuille (HF)
+  const [MG, coin, MB] = MARGES[key], W = WF, blanc = key === "pop" && WF > HF, H = HF - Math.max(0, (page.bas || 0) * mm - (blanc ? 0 : MB));   // blanc : bande blanche sous la carte, trop chargée pour y écrire
   page.poster = { x: 0, y: 0, k };
   await loadStyleFonts(([model.title, model.participants, model.datesText, model.start.name, model.story, model.quote?.text, model.quote?.author, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–«»“”°′″·→").toUpperCase() + [model.story, model.quote?.text, model.title].join(""));
   canvas.width = page.wPx; canvas.height = page.hPx;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
-  const d = prepare(model, { W, H, S, k, WF, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
+  const d = prepare(model, { W, H, S, k, WF, HF, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, WF, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
+  const y1 = Math.floor(H * k) - 1;
+  if (blanc) { c.fillStyle = "#fff"; c.fillRect(0, y1, page.wPx, page.hPx - y1); c.fillStyle = "#0E0E12"; c.fillRect(page.wPx / 3 - 3 * k, y1 - 6 * k, page.wPx, 6 * k); }
+  else if (y1 < page.hPx - 1 && !["cahier", "kawaii"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
   return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, logo: { ...r.logo, x: d.lg.x * k, y: d.lg.y * k, w: d.lg.w * k }, turn: !!r.turn, sides: r.sides };
 }

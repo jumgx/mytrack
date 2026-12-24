@@ -137,7 +137,7 @@ function renderPrint() {
     : `Demandez ${many ? plan.pages + " feuilles" : "une feuille"} ${plan.name} «${NB}à${NB}100${NB}%${NB}», sans «${NB}ajuster à la page${NB}». ` + (plan.cut ? `Coupez ensuite aux traits${NB}: vous aurez ${total > 1 ? total + " affiches" : "une affiche"} de ${dims}.` : "Il n'y a rien à couper.");
   pager("dl", pageNo, plan.pages, plan.exact ? "Page" : "Feuille");
   const pt = creditPt(f.w, f.h), text = creditText(buildModel(s));
-  $("dl-credit-how").textContent = `À la verticale, le long du bord droit de chaque affiche. Imprimés en ${pt} points${NB}:`;
+  $("dl-credit-how").textContent = `Sur une ligne, en bas de chaque affiche. Imprimées en ${pt} points${NB}:`;
   $("dl-credit").textContent = text; $("dl-credit").style.fontSize = pt + "pt";
   renderTips(plan);
   drawStage();
