@@ -6,6 +6,7 @@
 
 import { firebaseConfig } from "./firebase-config.js";
 import { FORMATS, STYLES } from "./config.js";
+import { track } from "./mesure.js";
 import * as history from "./history.js";
 
 const SITES = ["mytrackeditions.com", "jumgx.github.io"];   // les essais faits ailleurs (préprod, ordinateur, copie du dépôt) ne comptent pas
@@ -28,8 +29,11 @@ function add(...parts) {
 // formats permis par firestore.rules ; les autres sont comptés ensemble. PNG : compté avec les JPG.
 const COUNTED = ["carte-postale", "A4", "A3", "30x40", "38x48", "50x70"];
 export const countVisit = () => add("visite");
-export const countStart = from => add("commencee", from);   // chemin | gpx | exemple
-export const countDownload = (style, format, output) => add("telechargee", style, COUNTED.includes(format) ? format : "autre", output === "pdf" ? "pdf" : "jpg");
+export const countStart = from => { add("commencee", from); track("affiche_commencee", { origine: from }); };   // chemin | gpx | exemple
+export const countDownload = (style, format, output) => {
+  const size = COUNTED.includes(format) ? format : "autre", type = output === "pdf" ? "pdf" : "jpg";
+  add("telechargee", style, size, type); track("affiche_telechargee", { style, format: size, fichier: type });
+};
 
 // ---------------------------------------------------------------- page #compteurs, réservée à la propriétaire
 const $ = id => document.getElementById(id);

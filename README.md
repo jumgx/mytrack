@@ -59,7 +59,7 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
-- Mentions légales et confidentialité : `mentions-legales.html` et `confidentialite.html` (pages simples, sans JavaScript, style dans `css/legal.css`). Les champs surlignés `[ENTRE CROCHETS]` sont à remplir avant la mise en ligne. Un nouveau service tiers ou une nouvelle donnée enregistrée doit y être ajouté.
+- Mentions légales et confidentialité : `mentions-legales.html` et `confidentialite.html` (pages simples, avec pour seul script `js/mesure.js`, style dans `css/legal.css`). Les champs surlignés `[ENTRE CROCHETS]` sont à remplir avant la mise en ligne. Un nouveau service tiers ou une nouvelle donnée enregistrée doit y être ajouté.
 - Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
 - `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour l'accueil et la page « Exemples » (forme du tracé, km, jours, étapes, coordonnées des deux bouts). La page « Exemples » (`#exemples`) n'est plus liée depuis l'accueil.
 
@@ -92,6 +92,14 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 ## Page « Votre avis »
 
 `contact.html` (texte et champs), `js/contact.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+
+## Google Analytics, avec accord
+
+`js/mesure.js` affiche le bandeau de cookies et ne charge Google Analytics (`G-0PWLM9NLFZ`) qu'après un clic sur « Accepter ». Refuser a le même poids, ne pas répondre vaut refus, et « Gérer les cookies », en bas des pages, permet de changer d'avis (règles de la CNIL). Le choix est gardé 6 mois. Actif sur mytrackeditions.com seulement, et pas sur les appareils exclus depuis `#compteurs`.
+
+Sont envoyés : les écrans vus, `affiche_commencee` (origine) et `affiche_telechargee` (style, format, fichier). Jamais ce qui suit `#` dans l'adresse, car un lien de partage ouvre l'affiche. Tout nouvel envoi doit être ajouté à `confidentialite.html`.
+
+Dans la console Google Analytics : « Mesures améliorées » (Flux de données) ajoute seul les défilements, les liens cliqués vers d'autres sites et l'usage des formulaires, sans le texte saisi ; Admin → Conservation des données → 14 mois au plus. Les paramètres `origine`, `style`, `format`, `fichier` se déclarent dans Admin → Définitions personnalisées pour apparaître dans les rapports.
 
 ## Licences des bibliothèques
 
