@@ -59,6 +59,7 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
+- Mentions légales et confidentialité : `mentions-legales.html` et `confidentialite.html` (pages simples, sans JavaScript, style dans `css/legal.css`). Les champs surlignés `[ENTRE CROCHETS]` sont à remplir avant la mise en ligne. Un nouveau service tiers ou une nouvelle donnée enregistrée doit y être ajouté.
 - Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
 - `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour l'accueil et la page « Exemples » (forme du tracé, km, jours, étapes, coordonnées des deux bouts). La page « Exemples » (`#exemples`) n'est plus liée depuis l'accueil.
 
