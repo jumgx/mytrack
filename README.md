@@ -89,6 +89,10 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés. Les formats absents de cette liste sont comptés dans « autre », et les PNG avec les JPG.
 
+## Page « Votre avis »
+
+`contact.html` (texte et champs), `js/contact.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+
 ## Licences des bibliothèques
 
 - [jsPDF](https://github.com/parallax/jsPDF) (MIT), copiée dans `lib/`.

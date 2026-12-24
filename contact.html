@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre avis · MY TRACK Editions</title>
+<meta name="description" content="Signaler un problème, proposer une amélioration ou laisser un petit mot : écrivez à MY TRACK Editions.">
+<link rel="canonical" href="https://mytrackeditions.com/contact.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=58">
+<link rel="stylesheet" href="css/contact.css?v=1">
+</head>
+<body>
+<nav class="bar">
+  <a class="brand" href="./"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions, accueil" width="275" height="80"></a>
+  <div class="bar-links"><a href="./">Retour au site ›</a></div>
+</nav>
+<main class="ct">
+  <h1>Votre avis m'intéresse</h1>
+  <p class="ct-lead">Ce site est fait avec amour ❤️ et il est encore en version Beta. Un problème, une idée, un petit mot&nbsp;: je suis preneuse de toute remarque.</p>
+
+  <form id="ct-form" action="envoyer.php" method="post" novalidate>
+    <fieldset>
+      <legend>Vous voulez…</legend>
+      <div class="ct-types">
+        <label><input type="radio" name="type" value="probleme" checked><span>Signaler un problème</span></label>
+        <label><input type="radio" name="type" value="amelioration"><span>Suggérer une amélioration</span></label>
+        <label><input type="radio" name="type" value="merci"><span>Dire merci</span></label>
+        <label><input type="radio" name="type" value="autre"><span>Autre chose</span></label>
+      </div>
+    </fieldset>
+
+    <div class="ct-field">
+      <label for="ct-message" id="ct-message-label">Que s'est-il passé&nbsp;?</label>
+      <p class="ct-hint" id="ct-hint">Dites-moi ce que vous faisiez, le chemin cherché et ce qui s'est affiché.</p>
+      <textarea id="ct-message" name="message" rows="7" maxlength="5000" required aria-describedby="ct-hint ct-message-err"></textarea>
+      <p class="ct-err" id="ct-message-err" hidden>Écrivez votre message avant de l'envoyer.</p>
+    </div>
+
+    <label class="ct-check" id="ct-device"><input type="checkbox" name="appareil" checked><span>Joindre le nom de mon navigateur et de mon système, pour retrouver le problème plus vite</span></label>
+
+    <div class="ct-two">
+      <div class="ct-field">
+        <label for="ct-nom">Votre prénom <i>(facultatif)</i></label>
+        <input id="ct-nom" name="nom" autocomplete="given-name" maxlength="80">
+      </div>
+      <div class="ct-field">
+        <label for="ct-email">Votre e-mail <i>(facultatif)</i></label>
+        <input id="ct-email" name="email" type="email" autocomplete="email" maxlength="200" aria-describedby="ct-email-hint ct-email-err">
+        <p class="ct-hint" id="ct-email-hint">Seulement si vous voulez une réponse.</p>
+        <p class="ct-err" id="ct-email-err" hidden>Cette adresse semble incomplète. Corrigez-la ou laissez le champ vide.</p>
+      </div>
+    </div>
+
+    <!-- piège à robots : invisible, doit rester vide -->
+    <div class="ct-trap" aria-hidden="true"><label>Ne pas remplir <input name="site" tabindex="-1" autocomplete="off"></label></div>
+
+    <button class="h-cta" id="ct-send">Envoyer</button>
+    <div id="ct-fail" role="alert"></div>
+    <p class="ct-note">Votre message arrive par e-mail à <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> et ne sert qu'à vous lire et à vous répondre. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+    <noscript><p class="ct-fail">Ce formulaire a besoin de JavaScript. Écrivez directement à <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a>.</p></noscript>
+  </form>
+
+  <section id="ct-done" tabindex="-1" hidden>
+    <h2>Merci, votre message est parti&nbsp;!</h2>
+    <p id="ct-done-text"></p>
+    <p class="ct-actions"><a class="h-cta" href="./">Retour au site</a> <button type="button" class="pill ghost" id="ct-again">Écrire un autre message</button></p>
+  </section>
+</main>
+<p class="foot"><a href="./">Accueil</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></p>
+<script type="module" src="js/contact.js?v=1"></script>
+</body>
+</html>
