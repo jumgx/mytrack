@@ -1,5 +1,6 @@
-// Bande de crédits au bas de chaque affiche, à l'intérieur de la coupe : sources à gauche, logo à droite (Julie, 24/12).
-// Elle reste en place quand plusieurs affiches sont imprimées sur la même feuille puis découpées.
+// Crédits à la verticale le long du bord droit de chaque affiche, lus de bas en haut, et logo en bas à droite,
+// le tout à l'intérieur de la coupe (Julie, 24/12).
+// Ils restent en place quand plusieurs affiches sont imprimées sur la même feuille puis découpées.
 // Le même code sert aux images à partager, où les tailles sont comptées pour un écran de téléphone.
 
 import { TILES, RELIEF, styleOf, contraste } from "./config.js";
@@ -28,30 +29,31 @@ function wrap(c, text, max) {
   return l ? [...out, l] : out;
 }
 
-// Mesures de la bande, dans l'unité de w. size : corps du texte ; logo : largeur du logo ; pad, gap : marges.
-function measure(c, text, w, { size, logo, pad, gap, air }) {
+// Place réservée autour de l'affiche, dans l'unité de len (hauteur de l'affiche, crédits compris).
+// side : largeur de la colonne de texte, à droite ; h : hauteur du bas, où se trouve le logo. pad : marge jusqu'à la coupe ; inner : blanc côté affiche.
+function measure(c, text, len, { size, logo, pad, inner, air }) {
   c.font = `400 100px ${FONT}`;
-  const lines = wrap(c, text, (w - 2 * pad - logo - gap) * 100 / size);
-  return { lines, size, logo, pad, gap, h: Math.max(lines.length * size * LEAD, logo * LOGO_R) + air };
+  const h = logo * LOGO_R + air, run = len - h - pad, lines = wrap(c, text, run * 100 / size);
+  return { size, logo, pad, inner, h, run, side: lines.length * size * LEAD + pad + inner };
 }
 const LOGO_R = 400 / 1374;   // hauteur / largeur de assets/logo-affiche.png
 
-// Bande d'une affiche imprimée de w × h mm. Tout est en mm.
+// Affiche imprimée de w × h mm. Tout est en mm.
 export function printBand(c, text, w, h) {
-  const s = Math.min(w, h), pad = Math.max(4, s * .03);
-  return measure(c, text, w, { size: creditPt(w, h) * PT, logo: Math.max(24, s * .18), pad, gap: Math.max(3, s * .03), air: Math.max(3, pad * .7) });
+  const s = Math.min(w, h), pad = Math.max(3, s * .025), size = creditPt(w, h) * PT;
+  return measure(c, text, h, { size, logo: Math.max(24, s * .18), pad, inner: size * .8, air: Math.max(3, s * .02) });
 }
-// Bande d'une image à partager, en pixels de l'image : environ 11 points une fois l'image vue en pleine largeur sur un téléphone.
-export function screenBand(c, text, imageW, w, pad) {
+// Image à partager, en pixels de l'image : environ 11 points une fois l'image vue en pleine largeur sur un téléphone.
+export function screenBand(c, text, imageW, len, pad) {
   const size = imageW * 11 / 390;
-  return measure(c, text, w, { size, logo: imageW * .26, pad, gap: size, air: size * 1.1 });
+  return measure(c, text, len, { size, logo: imageW * .26, pad, inner: size * .5, air: size * 1.1 });
 }
 
 const INK = "#1a1c19", WHITE = "#ffffff";
 const hex = ([r, g, b]) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
-// Couleur la plus présente au bas de l'affiche : la bande la prolonge
-function bottomColour(c, y, h) {
-  const px = c.getImageData(0, Math.max(0, y - h), c.canvas.width, h).data, n = new Map();
+// Couleur la plus présente au bas de l'affiche : le fond des crédits la prolonge
+function bottomColour(c, w, y, h) {
+  const px = c.getImageData(0, Math.max(0, y - h), w, h).data, n = new Map();
   for (let i = 0; i < px.length; i += 4 * 3) { const k = (px[i] >> 3) << 10 | (px[i + 1] >> 3) << 5 | px[i + 2] >> 3, e = n.get(k); if (e) e.n++; else n.set(k, { n: 1, c: [px[i], px[i + 1], px[i + 2]] }); }
   return hex([...n.values()].reduce((a, b) => b.n > a.n ? b : a).c);
 }
@@ -63,19 +65,22 @@ export async function loadBand() {   // tout ce qu'il faut avant de mesurer et d
   return { ink, white };
 }
 
-// Dessine la bande dans le rectangle x, y, w, h (pixels). k : pixels par unité de `band` ; bg : fond ("auto" : couleur du bas de l'affiche, null : aucun)
-export function drawBand(c, band, { x, y, w, h, k, text, logos, bg = "auto", mono = false }) {
-  if (bg === "auto") bg = bottomColour(c, y, Math.max(2, Math.round(h * .12)));
+// Dessine les crédits autour de l'affiche, qui occupe x, y, w, h (pixels) : texte vertical à droite, lu de bas en haut, logo en bas à droite.
+// k : pixels par unité de `band` ; right, bottom : pixels ajoutés à droite et en bas ; bg : fond ("auto" : couleur du bas de l'affiche, null : aucun)
+export function drawBand(c, band, { x, y, w, h, right, bottom, k, text, logos, bg = "auto", mono = false }) {
+  if (bg === "auto") bg = bottomColour(c, w, y + h, Math.max(2, Math.round(bottom * .12)));
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if ("filter" in c) c.filter = "none";
-  if (bg) { c.fillStyle = bg; c.fillRect(x, y, w, h); }
-  const light = bg && contraste(bg, WHITE) > contraste(bg, INK), size = band.size * k;
+  if (bg) { c.fillStyle = bg; c.fillRect(x + w, y, right, h); c.fillRect(x, y + h, w + right, bottom); }
+  const light = bg && contraste(bg, WHITE) > contraste(bg, INK), size = band.size * k, step = size * LEAD, pad = band.pad * k;
   c.font = `400 100px ${FONT}`;
   // le texte exact peut être plus court que celui qui a servi à réserver la place (relief finalement absent)
-  const lines = text ? wrap(c, text, (w / k - 2 * band.pad - band.logo - band.gap) * 100 / band.size) : band.lines;
+  const lines = wrap(c, text, band.run * 100 / band.size);
+  c.save(); c.translate(x + w, y + h); c.rotate(-Math.PI / 2);
   c.font = `400 ${size}px ${FONT}`; c.fillStyle = light ? WHITE : INK; c.textAlign = "left"; c.textBaseline = "middle";
-  const top = y + (h - lines.length * size * LEAD) / 2;
-  lines.forEach((l, i) => c.fillText(l, x + band.pad * k, top + (i + .5) * size * LEAD));
+  const top = band.inner * k + (right - band.inner * k - pad - lines.length * step) / 2;
+  lines.forEach((l, i) => c.fillText(l, 0, top + (i + .5) * step));
+  c.restore();
   const logo = light ? logos.white : logos.ink, lw = band.logo * k, lh = lw * LOGO_R;
-  if (logo) { if (mono && "filter" in c) c.filter = "grayscale(1)"; c.imageSmoothingQuality = "high"; c.drawImage(logo, x + w - band.pad * k - lw, y + (h - lh) / 2, lw, lh); }
+  if (logo) { if (mono && "filter" in c) c.filter = "grayscale(1)"; c.imageSmoothingQuality = "high"; c.drawImage(logo, x + w + right - pad - lw, y + h + (bottom - lh) / 2, lw, lh); }
   c.restore();
 }

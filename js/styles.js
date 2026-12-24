@@ -898,7 +898,7 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, W = page.wPx / k, H = page.hPx / k;
   page.poster = { x: 0, y: 0, k };
   await loadStyleFonts(([model.title, model.participants, model.datesText, model.start.name, model.story, model.quote?.text, model.quote?.author, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–«»“”°′″·→").toUpperCase() + [model.story, model.quote?.text, model.title].join(""));
-  canvas.width = page.wPx; canvas.height = page.fullPx || page.hPx;   // fullPx : avec la bande de crédits, dessinée après
+  canvas.width = page.fullW || page.wPx; canvas.height = page.fullH || page.hPx;   // full : avec la place des crédits, dessinés après
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";

@@ -153,14 +153,14 @@ function tileJobs(frame, k, mapOut, layer) {
 // ------------------------------------------------------------------ rendu
 // page : { wMm, hMm, wPx, hPx, margin, poster } (voir pageLayout dans app.js). page.poster = { x, y, k } est rempli ici :
 // cadre de l'affiche, pour situer un clic sur l'aperçu (k = px de sortie par px de maquette).
-// La bande de crédits occupe le bas de la feuille et l'affiche se compose dans la place qui reste.
+// Les crédits occupent le bord droit de la feuille, le logo le bas, et l'affiche se compose dans la place qui reste.
 // band "screen" : crédits à la taille d'un écran de téléphone ; false : affiche seule, pour les images à partager qui portent leurs crédits dans le cadre.
 export async function renderPoster(canvas, model, page, { onProgress, band = true } = {}) {
   const logos = band ? await loadBand() : null;
   const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), W = page.wMm;
-  const m = !band ? null : band === "screen" ? screenBand(probe, text, W, W, W * .0375) : printBand(probe, text, W, page.hMm);
-  const k = page.wPx / page.wMm, bandPx = m ? Math.round(m.h * k) : 0;
-  const art = { wMm: page.wMm, hMm: page.hMm - (m ? m.h : 0), wPx: page.wPx, hPx: page.hPx - bandPx, fullPx: page.hPx };
+  const m = !band ? null : band === "screen" ? screenBand(probe, text, W, page.hMm, W * .03) : printBand(probe, text, W, page.hMm);
+  const k = page.wPx / page.wMm, bottom = m ? Math.round(m.h * k) : 0, right = m ? Math.round(m.side * k) : 0;
+  const art = { wMm: page.wMm - (m ? m.side : 0), hMm: page.hMm - (m ? m.h : 0), wPx: page.wPx - right, hPx: page.hPx - bottom, fullW: page.wPx, fullH: page.hPx };
   const carte = !model.style || model.style === "carte";
   if (carte) {
     const f = fitFrame({ w: art.wMm, h: art.hMm, margin: page.margin || 0, landscape: model.landscape });
@@ -169,12 +169,12 @@ export async function renderPoster(canvas, model, page, { onProgress, band = tru
   // autres styles que « Carte » : module chargé seulement quand on en choisit un
   const info = carte ? await renderCarte(canvas, model, art, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, art, { onProgress });
   page.poster = art.poster;
-  if (m && canvas.height === page.hPx) drawBand(canvas.getContext("2d"), m, { x: 0, y: art.hPx, w: page.wPx, h: bandPx, k, logos, mono: !!model.mono, bg: carte ? "#ffffff" : "auto", text: creditText(model, !!info.relief) });
+  if (m && canvas.height === page.hPx) drawBand(canvas.getContext("2d"), m, { x: 0, y: 0, w: art.wPx, h: art.hPx, right, bottom, k, logos, mono: !!model.mono, bg: carte ? "#ffffff" : model.style === "cahier" ? "#FDFDFB" : "auto", text: creditText(model, !!info.relief) });
   return info;
 }
 async function renderCarte(canvas, model, page, { onProgress } = {}) {
   await loadFonts();
-  canvas.width = page.wPx; canvas.height = page.fullPx;
+  canvas.width = page.fullW; canvas.height = page.fullH;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");
   page.poster = { ...page.poster, k: page.poster.k * (model.textScale || 1) };
@@ -182,7 +182,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const accent = model.palette.accent, accentDark = model.palette.accentDark;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.wPx, page.fullPx);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, page.fullW, page.fullH);
   const design = () => ctx.setTransform(k, 0, 0, k, OX, OY);
   const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
 

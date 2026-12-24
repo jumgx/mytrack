@@ -137,7 +137,7 @@ function renderPrint() {
     : `Demandez ${many ? plan.pages + " feuilles" : "une feuille"} ${plan.name} «${NB}à${NB}100${NB}%${NB}», sans «${NB}ajuster à la page${NB}». ` + (plan.cut ? `Coupez ensuite aux traits${NB}: vous aurez ${total > 1 ? total + " affiches" : "une affiche"} de ${dims}.` : "Il n'y a rien à couper.");
   pager("dl", pageNo, plan.pages, plan.exact ? "Page" : "Feuille");
   const pt = creditPt(f.w, f.h), text = creditText(buildModel(s));
-  $("dl-credit-how").textContent = `Sur chaque affiche avec le logo, à l'intérieur de la coupe. Imprimés en ${pt} points${NB}:`;
+  $("dl-credit-how").textContent = `À la verticale, le long du bord droit de chaque affiche. Imprimés en ${pt} points${NB}:`;
   $("dl-credit").textContent = text; $("dl-credit").style.fontSize = pt + "pt";
   renderTips(plan);
   drawStage();
@@ -306,13 +306,16 @@ const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new 
 async function shareImage(kind, style, snap, f) {
   const model = app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
   if (kind === "mail") { await renderPoster(c, model, app.pageLayout(snap, SHARE_PX / Math.min(f.w, f.h)), { band: "screen" }); return c; }
-  // affiche entière, jamais rognée, sur un fond papier ; crédits et logo dessous. Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.
-  const logos = await loadBand(), off = document.createElement("canvas"), g0 = off.getContext("2d"), safe = kind === "story" ? 250 : 55, bw = 980, gap = 10;
-  const band = screenBand(g0, creditText(model), W, bw, 0), room = H - 2 * safe - band.h - gap, r = Math.min(960 / f.w, room / f.h);
-  const info = await renderPoster(off, model, app.pageLayout(snap, r), { band: false }), y = Math.round(safe + (room - off.height) / 2);
+  // affiche entière, jamais rognée, sur un fond papier ; crédits à la verticale à droite, logo dessous. Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.
+  const logos = await loadBand(), off = document.createElement("canvas"), g0 = off.getContext("2d"), safe = kind === "story" ? 250 : 40, side = 40, text = creditText(model);
+  // plus l'affiche est petite, plus le texte prend de lignes : quelques essais suffisent pour tomber juste
+  let r = (W - 2 * side) / f.w, band;
+  for (let i = 0; i < 12; i++) { band = screenBand(g0, text, W, 0, 0); band = screenBand(g0, text, W, f.h * r + band.h, 0); const fit = Math.min((W - 2 * side - band.side) / f.w, (H - 2 * safe - band.h) / f.h); if (fit >= r) break; r = Math.min(fit, r * .99); }
+  const info = await renderPoster(off, model, app.pageLayout(snap, r), { band: false }), right = Math.round(band.side), bottom = Math.round(band.h);
+  const x = Math.round((W - off.width - right) / 2), y = Math.round((H - off.height - bottom) / 2);
   c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = FRAME; g.fillRect(0, 0, W, H);
-  g.drawImage(off, Math.round((W - off.width) / 2), y);
-  drawBand(g, band, { x: (W - bw) / 2, y: y + off.height + gap, w: bw, h: band.h, k: 1, text: creditText(model, !!info.relief), logos, bg: null, mono: !!model.mono });
+  g.drawImage(off, x, y);
+  drawBand(g, band, { x, y, w: off.width, h: off.height, right, bottom, k: 1, text: creditText(model, !!info.relief), logos, bg: null, mono: !!model.mono });
   free(off); return c;
 }
 function renderShare() {

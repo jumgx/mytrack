@@ -38,7 +38,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
 | Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » (trait de côte), et des styles « pixel », « blocs », « manga », « kawaii » et « pop » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 
-Les crédits sont imprimés dans une bande en bas de chaque affiche, avec le logo : texte de 5 points jusqu'à l'A5, 6 points jusqu'à l'A4, 8 points au-delà (`js/credits.js`). Sur les images à partager, ils sont dimensionnés pour un écran de téléphone.
+Les crédits sont imprimés à la verticale le long du bord droit de chaque affiche, à lire de bas en haut ; le logo est en bas à droite. Texte de 5 points jusqu'à l'A5, 6 points jusqu'à l'A4, 8 points au-delà (`js/credits.js`). Sur les images à partager, ils sont dimensionnés pour un écran de téléphone.
 
 **Sources du relief (Terrain Tiles, [liste d'origine](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))** : Mapzen ; Europe : *Produced using Copernicus data and information funded by the European Union - EU-DEM layers* ; Autriche : © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich ; Royaume-Uni : © Environment Agency copyright and/or database right 2015 ; Norvège : © Kartverket ; monde : 3DEP, SRTM et GMTED2010, *courtesy of the U.S. Geological Survey*, et ETOPO1, *U.S. National Oceanic and Atmospheric Administration*. D'autres sources s'ajoutent hors d'Europe (voir la liste d'origine).
 

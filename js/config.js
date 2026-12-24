@@ -131,7 +131,7 @@ export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +
 // Mise en page du style « Carte » pour un sens de feuille, une taille de texte et une rando à la journée
 // (sans frise des étapes : la carte et le profil prennent la place).
 // frameH : hauteur du cadre en px de maquette (voir fitFrame) ; la carte et le profil suivent la place disponible.
-const UNDER = 44, SHRINK = 90;   // blanc sous la frise repris par la bande de crédits ; réduction maximale du cadre
+const UNDER = 44, SHRINK = 90;   // blanc sous la frise repris par les crédits ; réduction maximale du cadre
 export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = (landscape ? DESIGN.width : DESIGN.height) - UNDER;
   const FW = w0 / s, FH = (frameH || h0) / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
@@ -146,7 +146,7 @@ export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   return { L, FW, FH };
 }
 
-// Cadre du style « Carte » dans une feuille de w × h mm (sans la bande de crédits) : toute la largeur si possible,
+// Cadre du style « Carte » dans une feuille de w × h mm (sans les crédits) : toute la largeur si possible,
 // la carte perd un peu de hauteur ; au-delà, le cadre rétrécit et se centre. x, y, k (mm par px de maquette), frameH (px de maquette)
 export function fitFrame({ w, h, margin, landscape }) {
   const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, W = w - 2 * margin, H = h - margin;
