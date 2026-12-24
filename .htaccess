@@ -9,10 +9,10 @@ Options -Indexes
 SetEnvIfNoCase Host ^preprod\. PREPROD
 <IfModule mod_headers.c>
   Header always set X-Robots-Tag "noindex, nofollow" env=PREPROD
-  # La page est revérifiée à chaque visite ; les autres fichiers portent un numéro de version (?v=).
-  <Files "index.html">
+  # Les pages sont revérifiées à chaque visite ; les autres fichiers portent un numéro de version (?v=).
+  <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
-  </Files>
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_rewrite.c>

@@ -21,7 +21,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Voir au mur** : l'affiche encadrée dans la photo d'un salon, à l'échelle (le canapé fait environ 2,20 m). Les tailles s'essaient d'un clic sans toucher à l'affiche ; « Garder cette taille » l'applique.
    - **Télécharger** ouvre l'écran d'impression : taille de l'affiche (carte postale, A4 à A1, tailles de cadre, sur mesure), papier de l'imprimeur, fichier PDF, JPG ou PNG avec son poids estimé. La résolution est réglée toute seule. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
-**Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi, sur la même carte. 20 cartes au plus : au-delà, on choisit laquelle supprimer pour enregistrer la nouvelle. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
+**Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi, sur la même carte. 20 cartes au plus : au-delà, on choisit laquelle supprimer pour enregistrer la nouvelle. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard. « Supprimer mon compte », en bas de cette page, redemande la connexion Google puis efface les liens de partage, les cartes et le compte (`deleteAccount` dans `js/history.js`) ; les règles Firestore le permettent déjà.
 
 « Télécharger le projet (.json) » crée un fichier `.mytrack.json` que vous pouvez rouvrir plus tard ou partager. Le travail en cours est aussi gardé dans le navigateur.
 
@@ -59,6 +59,7 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
+- Mentions légales et confidentialité : `mentions-legales.html` et `confidentialite.html` (pages simples, sans JavaScript, style dans `css/legal.css`). Les champs surlignés `[ENTRE CROCHETS]` sont à remplir avant la mise en ligne. Un nouveau service tiers ou une nouvelle donnée enregistrée doit y être ajouté.
 - Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
 - `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour l'accueil et la page « Exemples » (forme du tracé, km, jours, étapes, coordonnées des deux bouts). La page « Exemples » (`#exemples`) n'est plus liée depuis l'accueil.
 
