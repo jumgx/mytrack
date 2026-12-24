@@ -278,10 +278,11 @@ const HOOKS = [
 const HOOK_MS = 4500;
 function setupHooks() {
   const boxes = [...document.querySelectorAll("[data-hooks]")].map(box => {
-    const first = box.textContent, rest = HOOKS.filter(t => t !== first);
+    const first = box.firstElementChild.dataset.t, rest = HOOKS.filter(t => t !== first);
     for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    // écrites par le CSS (data-t) : le titre lu par les moteurs reste une seule phrase
     // toutes les phrases sont empilées dans la même case : la plus longue fixe la hauteur, rien ne bouge autour
-    for (const t of rest) { const s = document.createElement("span"); s.textContent = t; box.appendChild(s); }
+    for (const t of rest) { const s = document.createElement("span"); s.dataset.t = t; box.appendChild(s); }
     return { box, k: 0 };
   });
   const btn = $("hooks-pause");

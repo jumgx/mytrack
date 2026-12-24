@@ -35,8 +35,10 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="stylesheet" href="css/app.css?v=59">
 </head>
 <body>
-<p id="moved" hidden>Le site a déménagé sur <a href="https://mytrackeditions.com/">mytrackeditions.com</a>. Vos cartes gardées dans ce navigateur restent ici&nbsp;: connectez-vous et ajoutez-les à votre compte pour les retrouver là-bas.</p>
-<script>document.getElementById("moved").hidden = location.hostname !== "jumgx.github.io";</script>
+<script>
+// Bandeau écrit seulement sur l'ancienne adresse : dans le HTML du .com, moteurs et IA le liraient en premier.
+if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le site a déménagé sur <a href="https://mytrackeditions.com/">mytrackeditions.com</a>. Vos cartes gardées dans ce navigateur restent ici&nbsp;: connectez-vous et ajoutez-les à votre compte pour les retrouver là-bas.</p>');
+</script>
 
 <!-- =============================================================== 1. ACCUEIL -->
 <section class="screen" id="accueil">
@@ -47,7 +49,7 @@ if (location.hostname === "jumgx.github.io") {
   <header class="h-hero">
     <div class="h-left">
       <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) -->
-      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on">Votre parcours, en une affiche.</span></span></h1>
+      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on" data-t="Votre parcours, en une affiche."></span></span></h1>
       <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. À vélo ou en trail, importez votre trace GPX. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
       <div class="h-card">
         <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
@@ -120,7 +122,7 @@ if (location.hostname === "jumgx.github.io") {
 
     <section class="h-end" data-wall><div class="h-w">
       <div>
-        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on">Vos pas ont une histoire. Affichez-la.</span></span></h2>
+        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on" data-t="Vos pas ont une histoire. Affichez-la."></span></span></h2>
         <a class="h-cta" href="#infos" data-start>Créer mon affiche</a>
       </div>
       <div class="h-trio"><img data-ex="crete" alt="" loading="lazy" decoding="async"><img data-ex="horizons" alt="" loading="lazy" decoding="async"><img data-ex="mosaique" alt="" loading="lazy" decoding="async"></div>
