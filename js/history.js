@@ -69,6 +69,38 @@ const SIGNIN_ERRORS = {
 };
 export async function signOut() { await fb.authMod.signOut(fb.auth); }
 
+// Supprime le compte et tout ce qu'il contient en ligne. À appeler directement depuis un clic (fenêtre de Google) :
+// Firebase exige une connexion récente, et on la demande avant d'effacer quoi que ce soit.
+// Renvoie false si la personne a refermé la fenêtre. Le compte part en dernier : si l'effacement s'arrête
+// en route, elle reste connectée et peut recommencer.
+export async function deleteAccount(onStart) {
+  const { authMod, auth, fs, db } = fb, u = auth.currentUser;
+  if (!u) throw new Error("vous n'êtes plus connecté.");
+  const provider = new authMod.GoogleAuthProvider();
+  provider.setCustomParameters(u.email ? { login_hint: u.email } : { prompt: "select_account" });
+  auth.languageCode = "fr";
+  try { await authMod.reauthenticateWithPopup(u, provider); }
+  catch (e) {
+    if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return false;
+    throw new Error(e.code === "auth/user-mismatch" ? "vous avez choisi un autre compte Google que celui à supprimer." : SIGNIN_ERRORS[e.code] || e.message);
+  }
+  onStart?.();
+  // chaque lien part avec son affiche partagée, comme l'exigent les règles ; un lot par lien, car les règles limitent les vérifications par lot
+  for (const l of await myLinks(u.uid)) {
+    const batch = fs.writeBatch(db);
+    batch.delete(fs.doc(db, "shares", l.code)); batch.delete(fs.doc(db, "users", u.uid, "links", l.slot));
+    await inTime(batch.commit());
+  }
+  const cards = await inTime(fs.getDocs(fs.collection(db, "users", u.uid, "exports")));
+  for (let i = 0; i < cards.docs.length; i += 400) {
+    const batch = fs.writeBatch(db);
+    for (const d of cards.docs.slice(i, i + 400)) batch.delete(d.ref);
+    await inTime(batch.commit());
+  }
+  try { await inTime(authMod.deleteUser(u)); } catch (e) { throw new Error(SIGNIN_ERRORS[e.code] || e.message); }
+  return true;
+}
+
 // Projet allégé pour tenir dans un document : tracé GPX raréfié si besoin
 function compactProject(project, max = MAX_DOC) {
   const p = structuredClone(project);
@@ -175,8 +207,8 @@ function newCode() {   // 10 signes tirés au hasard, sans biais : impossible à
   return s;
 }
 const endOf = d => (d.data({ serverTimestamps: "estimate" }).createdAt?.toMillis() || 0) + LINK_HOURS * 36e5;
-async function myLinks() {
-  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.collection(db, "users", user.uid, "links")));
+async function myLinks(uid = user.uid) {
+  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.collection(db, "users", uid, "links")));
   return snap.docs.map(d => ({ slot: d.id, code: d.data().code, end: endOf(d) }));
 }
 export async function createShare(project) {
