@@ -2,7 +2,7 @@
 
 _(dépôt `mytrack`, site https://jumgx.github.io/mytrack/)_
 
-Générateur d'affiches de randonnée en itinérance : le tracé d'un GR sur une carte en relief, les étapes, le profil altimétrique et les chiffres clés, prêts à imprimer en JPG ou PDF.
+Générateur d'affiches de randonnée en itinérance : le tracé d'un GR sur une carte en relief, les étapes, le profil altimétrique et les chiffres clés, prêts à imprimer en PDF, JPG ou PNG.
 
 Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 
@@ -19,7 +19,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
    - **Portrait ou paysage**, au-dessus de l'aperçu, pour tous les styles et tous les formats. Le nord est en haut par défaut ; pour « Le récit » et « La frontière », quand le chemin est couché, une case permet de tourner la carte pour qu'il descende la feuille.
    - **Zoom** : un clic sur l'aperçu (ou sur la loupe) l'ouvre en plein écran, agrandi à cet endroit. Molette, pincement, boutons + et − ou touches +, −, 0 et flèches. Une version plus nette (2 500 px de petit côté) est calculée à l'ouverture seulement.
    - **Voir au mur** : l'affiche encadrée dans la photo d'un salon, à l'échelle (le canapé fait environ 2,20 m). Les tailles s'essaient d'un clic sans toucher à l'affiche ; « Garder cette taille » l'applique.
-   - **Format** : carte postale, A4, A3, 30 × 40, 50 × 70 ; JPG ou PDF ; résolution. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
+   - **Télécharger** ouvre l'écran d'impression : taille de l'affiche (carte postale, A4 à A1, tailles de cadre, sur mesure), papier de l'imprimeur, fichier PDF, JPG ou PNG avec son poids estimé. La résolution est réglée toute seule. L'aperçu est en basse définition ; le fichier est recalculé en haute définition au moment du téléchargement.
 
 **Mes cartes** : dans l'éditeur, « Enregistrer » garde la carte ; un nouvel enregistrement remplace le précédent. Chaque affiche téléchargée est gardée aussi, sur la même carte. 20 cartes au plus : au-delà, on choisit laquelle supprimer pour enregistrer la nouvelle. Seuls les réglages sont enregistrés, pas les images ni la photo. Connecté avec un compte Google (bouton « Se connecter » en haut), chacun retrouve ses cartes sur tous ses appareils (Firebase). Sans connexion, elles restent dans le navigateur, et peuvent être ajoutées au compte plus tard.
 
@@ -38,7 +38,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 | Fond de carte et relief | Esri World Light Gray Base et World Shaded Relief | Conditions Esri à respecter, voir ci-dessous |
 | Relief des styles « horizons », « mosaïque », « ligne de crête » et « minimaliste » (trait de côte), et des styles « pixel », « blocs », « manga », « kawaii » et « pop » | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (format Terrarium, hébergé par AWS Open Data) | Usage libre, sources à citer (liste ci-dessous) |
 
-Les crédits sont imprimés en tout petit, à la verticale, le long du bord droit de chaque affiche.
+Les crédits sont imprimés dans une bande en bas de chaque affiche, avec le logo : texte de 5 points jusqu'à l'A5, 6 points jusqu'à l'A4, 8 points au-delà (`js/credits.js`). Sur les images à partager, ils sont dimensionnés pour un écran de téléphone.
 
 **Sources du relief (Terrain Tiles, [liste d'origine](https://github.com/tilezen/joerd/blob/master/docs/attribution.md))** : Mapzen ; Europe : *Produced using Copernicus data and information funded by the European Union - EU-DEM layers* ; Autriche : © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich ; Royaume-Uni : © Environment Agency copyright and/or database right 2015 ; Norvège : © Kartverket ; monde : 3DEP, SRTM et GMTED2010, *courtesy of the U.S. Geological Survey*, et ETOPO1, *U.S. National Oceanic and Atmospheric Administration*. D'autres sources s'ajoutent hors d'Europe (voir la liste d'origine).
 
@@ -82,7 +82,7 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 `js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites, affiches commencées (chemin, GPX ou exemple), téléchargements (style, format, type de fichier). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local.
 
-Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style ou format doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés.
+Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés. Les formats absents de cette liste sont comptés dans « autre », et les PNG avec les JPG.
 
 ## Licences des bibliothèques
 
@@ -94,11 +94,11 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 - **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni le compte en ligne ni les liens de partage ne la contiennent.
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
-- **Un style ou tous** : au téléchargement (onglet Format) comme au partage, on choisit le style affiché ou les treize, au même format : un PDF de treize pages, ou un ZIP de treize JPG (`js/zip.js`).
-- **Partager** : images de 1 200 px de large, envoyées par le menu de partage de l'appareil (ou téléchargées s'il n'existe pas). Pour rouvrir et modifier l'affiche, un **lien court** (`#s=…`) valable 72 heures : l'affiche, sans la photo, est déposée dans Firestore (`shares/`). Il faut un compte pour créer un lien, pas pour l'ouvrir ; 20 liens valables au plus par personne. Passé 72 heures, les règles Firestore refusent la lecture ; la copie est effacée à la visite suivante de la personne ou quand quelqu'un ouvre le lien expiré (l'effacement automatique de Firestore est payant). Si les coordonnées du départ sont masquées, le lien ne contient rien du tracé à moins de 1 km du départ. Les anciens liens (`#p=…`) s'ouvrent jusqu'au 25 décembre 2026 inclus.
+- **Écran Télécharger** (`js/telecharger.js`) : le style affiché ou les treize, en 1 à 20 exemplaires. Les affiches sont réunies sur le moins de feuilles possible, A4 d'abord, puis A3 et plus (`js/print.js`), avec traits de coupe. Plusieurs feuilles : un PDF de plusieurs pages, ou un ZIP de JPG ou de PNG (`js/zip.js`). Les poids annoncés viennent de mesures faites sur la rando Stevenson (`WEIGHTS`) : à refaire si un style change beaucoup.
+- **Partager** : images légères pour e-mail (1 200 px de large), publication Instagram (1 080 × 1 350) ou story (1 080 × 1 920), téléchargées ou envoyées par le menu de partage de l'appareil. Pour rouvrir et modifier l'affiche, un **lien court** (`#s=…`) valable 72 heures : l'affiche, sans la photo, est déposée dans Firestore (`shares/`). Il faut un compte pour créer un lien, pas pour l'ouvrir ; 20 liens valables au plus par personne. Passé 72 heures, les règles Firestore refusent la lecture ; la copie est effacée à la visite suivante de la personne ou quand quelqu'un ouvre le lien expiré (l'effacement automatique de Firestore est payant). Si les coordonnées du départ sont masquées, le lien ne contient rien du tracé à moins de 1 km du départ. Les anciens liens (`#p=…`) s'ouvrent jusqu'au 25 décembre 2026 inclus.
 - **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.
 - **Contrôle qualité** avant export (noms qui se chevauchent, frise, titre, citation, photo trop petite, morceaux de carte manquants).
 - **PDF pour imprimeur** : fonds perdus de 3 mm et traits de coupe.
-- **Taille de cadre libre**, et **feuille A** : pour un imprimeur qui n'a que des feuilles A4, A3, A2…, l'affiche est posée à sa taille exacte sur la plus petite feuille A qui la contient, avec traits de coupe (`js/print.js`).
+- **Taille de cadre libre**, de 8 cm à 100 × 140 cm. Résolution : 300 dpi jusqu'à l'A2, 200 jusqu'à l'A1, 150 au-delà ; si l'appareil refuse une image aussi grande, le site réessaie un cran plus bas.
 - **Où l'imprimer** : liens vérifiés le 21/12/2026 (`PRINT_TIPS` dans `js/config.js`), à revoir de temps en temps.

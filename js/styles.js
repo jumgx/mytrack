@@ -5,7 +5,7 @@
 // chaque style reçoit la taille de la feuille en px de maquette (W, H) et se compose en fonction d'elle.
 
 import { STYLES, STYLE_FONTS, RELIEF, FORMATS, DUO_MIN, contraste, styleOf, styleColor, hsl, hex } from "./config.js";
-import { drawPhoto, loadLogo } from "./poster.js";
+import { drawPhoto } from "./poster.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
 import { loadRelief } from "./relief.js";
 import { pixel } from "./pixel.js";
@@ -763,14 +763,14 @@ async function minimal(c, d, choice) {
 const ETAPES = ["#2447E0", "#0B8A4B", "#C81E78", "#A86400", "#008791", "#7C33C4", "#16213F", "#6E8200", "#0B74BC", "#7A1F52", "#A0561A", "#56657A"];
 const VILLES = ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78", "#7C33C4", "#008791", "#C92A2A", "#A86400", "#0B74BC", "#6E8200", "#B0307A", "#1F7A5C"];
 async function recit(c, d, choice) {
-  const { W, H, T } = d, F = '"Barlow Condensed"', INK = d.mono ? "#8A8A86" : "#14150F", M = 46, CORPS = 27, logo = await loadLogo();
+  const { W, H, T } = d, F = '"Barlow Condensed"', INK = d.mono ? "#8A8A86" : "#14150F", M = 46, CORPS = 27;
   const libre = choice.startsWith("#"), ACC = d.mono ? "#111111" : libre ? choice : "#FF4B2B";   // titre, points et villes : la couleur choisie (Julie, 22/12)
   const col = i => d.mono ? "#0A0A0A" : libre ? choice : i < 0 ? ACC : (choice === "villes" ? VILLES : ETAPES)[i % 12];
   c.fillStyle = "#F7F8F4"; c.fillRect(0, 0, W, H);
   const up = t => String(t || "").replace(/[\u00a0\u202f]/g, " ").toLocaleUpperCase(T.locale);
 
-  // ---- bas de page : pictogramme et titre, marcheurs, citation ; logo à droite
-  const LW = d.small ? 140 : 160, LH = logo ? LW * logo.height / logo.width : 0, RQ = W - 2 * M - LW - 40;
+  // ---- bas de page : pictogramme et titre, marcheurs, citation
+  const RQ = W - 2 * M - 200;
   const Q = citation(c, d, F, 20, RQ), ic = picto(d), FOOT = Math.max(150, 128 + (Q ? Q.h + 12 : 0)), yT = H - FOOT + 62;
   const wi = ic ? 60 : 0;
   if (ic) drawPicto(c, ic, M, yT - 42, 50, ACC);
@@ -778,7 +778,6 @@ async function recit(c, d, choice) {
   const who = d.join(d.names, d.dates);
   fitTxt(c, [who && who + ".", d.dist + "."].filter(Boolean).join(" "), M, yT + 34, 500, 23, F, d.mono ? "#333333" : INK, "left", Q ? W - 2 * M : RQ);
   if (Q) poserCitation(c, Q, M, yT + 34 + 14 + Q.lh, F, d.mono ? "#333333" : INK, "left", RQ);
-  if (logo) { c.save(); if (d.mono && "filter" in c) c.filter = "grayscale(1)"; c.drawImage(logo, W - M - LW, H - 26 - LH, LW, LH); c.restore(); }
 
   // ---- le chemin
   // Nord en haut. Au choix : carte tournée pour que l'arrivée soit en bas (flèche du nord à l'appui).
@@ -886,21 +885,6 @@ async function recit(c, d, choice) {
   return { turn };
 }
 
-// Crédits en tout petit, à la verticale, le long du bord droit (Julie, 22/12). Les affiches vont jusqu'au bord :
-// chaque mot est clair ou foncé selon ce qu'il y a dessous.
-function credits(c, text, W, H, k) {
-  const F = '"IBM Plex Sans Condensed"', y0 = H - 40, room = H - 80, z = fitSize(c, text, 7, 4, z => `400 ${z}px ${F}`, room);
-  const X = Math.max(0, Math.floor((W - 20) * k)), w = Math.max(1, Math.floor(9 * k)), hh = c.canvas.height, px = c.getImageData(X, 0, w, hh).data, sum = new Float64Array(hh + 1);
-  for (let y = 0; y < hh; y++) { let a = 0; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; a += .3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2]; } sum[y + 1] = sum[y] + a / w; }
-  c.save(); c.translate(W - 12.5, y0); c.rotate(-Math.PI / 2); c.font = `400 ${z}px ${F}`; c.globalAlpha = .85;
-  let x = 0; const sp = c.measureText(" ").width;
-  for (const m of text.split(" ")) {
-    const l = c.measureText(m).width, a = clamp(Math.floor((y0 - x - l - 8) * k), 0, hh - 1), b = clamp(Math.ceil((y0 - x + 8) * k), a + 1, hh);
-    c.fillStyle = (sum[b] - sum[a]) / (b - a) > 125 ? "#1A1C19" : "#FFFFFF"; c.fillText(m, x, 0); x += l + sp;
-  }
-  c.restore();
-}
-
 // ================================================================== entrée
 const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, picto: picto(d) }),
   ...Object.fromEntries(Object.entries({ manga, kawaii, pop, blocs }).map(([k, g]) => [k, (c, d, choix) => g(c, d, choix, { fit, picto: picto(d) })])) };
@@ -912,19 +896,15 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   // taille des textes : même principe, réglé par la personne (state.textSize)
   // S : petit côté de la feuille, en px de maquette ; en paysage, c'est la hauteur
   const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, W = page.wPx / k, H = page.hPx / k;
-  page.base ??= page.poster; page.poster = { x: 0, y: 0, k };
+  page.poster = { x: 0, y: 0, k };
   await loadStyleFonts(([model.title, model.participants, model.datesText, model.start.name, model.story, model.quote?.text, model.quote?.author, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–«»“”°′″·→").toUpperCase() + [model.story, model.quote?.text, model.title].join(""));
-  canvas.width = page.wPx; canvas.height = page.hPx;
+  canvas.width = page.wPx; canvas.height = page.fullPx || page.hPx;   // fullPx : avec la bande de crédits, dessinée après
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
   const d = prepare(model, { W, H, S, k }, { onProgress, hd: k > 1.9 });
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
-  // signature et sources (mention obligatoire pour OpenStreetMap et le relief)
-  if (r.sign) { c.globalAlpha = .9; txt(c, "MY TRACK Editions", r.sign[0], r.sign[1], '600 10px "Archivo"', r.sign[2], r.sign[3]); }
-  c.globalAlpha = 1;
-  credits(c, model.credit.custom || [`${d.T.track} : ${model.credit.track}`, ...(Array.isArray(d.credit) ? d.credit : [])].join(". "), W, H, k);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
-  return { missingTiles: d.missing, totalTiles: d.tiles, photo: r.photo || null, issues: d.issues, turn: !!r.turn, sides: r.sides };
+  return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, turn: !!r.turn, sides: r.sides };
 }

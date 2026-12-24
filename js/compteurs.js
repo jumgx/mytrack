@@ -25,9 +25,11 @@ function add(...parts) {
     }).catch(() => { /* hors ligne ou bloqué */ });
   } catch { /* navigateur ancien */ }
 }
+// formats permis par firestore.rules ; les autres sont comptés ensemble. PNG : compté avec les JPG.
+const COUNTED = ["carte-postale", "A4", "A3", "30x40", "38x48", "50x70"];
 export const countVisit = () => add("visite");
 export const countStart = from => add("commencee", from);   // chemin | gpx | exemple
-export const countDownload = (style, format, output) => add("telechargee", style, Object.hasOwn(FORMATS, format) ? format : "autre", output === "pdf" ? "pdf" : "jpg");
+export const countDownload = (style, format, output) => add("telechargee", style, COUNTED.includes(format) ? format : "autre", output === "pdf" ? "pdf" : "jpg");
 
 // ---------------------------------------------------------------- page #compteurs, réservée à la propriétaire
 const $ = id => document.getElementById(id);
