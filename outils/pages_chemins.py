@@ -3,7 +3,7 @@
 Depuis la racine du dépôt : python3 outils/pages_chemins.py
 Les étapes et les km sont ceux des affiches d'exemple (exemples/). Adresse officielle : SITE, vide tant que le .com ne répond pas."""
 import html, re
-SITE = ""
+SITE = "https://mytrackeditions.com/"
 V = re.search(r"css/app\.css\?v=(\d+)", open("index.html", encoding="utf-8").read()).group(1)
 STYLES = {"frontiere": "La frontière", "recit": "Le récit", "horizons": "Les horizons", "mosaique": "La mosaïque", "crete": "La ligne de crête", "minimal": "Minimaliste", "pixel": "Pixel", "manga": "Manga", "cahier": "Écrit à pied"}
 PAGES = [
@@ -47,7 +47,7 @@ def page(p):
     im = lambda s: f"exemples/styles/{p['img']}-{s}.jpg?v={V}"
     go = f"./#essayer-{p['key']}"
     url = SITE + p["file"]
-    head = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n' if SITE else ""
+    head = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n<script>if (location.hostname === "jumgx.github.io") location.replace("{url}");</script>\n' if SITE else ""
     base = SITE or "https://jumgx.github.io/mytrack/"
     rows = "".join(f"<tr><td>{i}</td><td>{e(n, False)}</td><td>{k} km</td></tr>" for i, (n, k) in enumerate(p["stages"], 1))
     cards = "".join(f'<figure><img src="{im(s)}" alt="Affiche {e(p["court"])}, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in p["styles"])
