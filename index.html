@@ -32,11 +32,13 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=57">
+<link rel="stylesheet" href="css/app.css?v=58">
 </head>
 <body>
-<p id="moved" hidden>Le site a déménagé sur <a href="https://mytrackeditions.com/">mytrackeditions.com</a>. Vos cartes gardées dans ce navigateur restent ici&nbsp;: connectez-vous et ajoutez-les à votre compte pour les retrouver là-bas.</p>
-<script>document.getElementById("moved").hidden = location.hostname !== "jumgx.github.io";</script>
+<script>
+// Bandeau écrit seulement sur l'ancienne adresse : dans le HTML du .com, moteurs et IA le liraient en premier.
+if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le site a déménagé sur <a href="https://mytrackeditions.com/">mytrackeditions.com</a>. Vos cartes gardées dans ce navigateur restent ici&nbsp;: connectez-vous et ajoutez-les à votre compte pour les retrouver là-bas.</p>');
+</script>
 
 <!-- =============================================================== 1. ACCUEIL -->
 <section class="screen" id="accueil">
@@ -47,7 +49,7 @@ if (location.hostname === "jumgx.github.io") {
   <header class="h-hero">
     <div class="h-left">
       <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) -->
-      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on">Votre parcours, en une affiche.</span></span></h1>
+      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on" data-t="Votre parcours, en une affiche."></span></span></h1>
       <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. À vélo ou en trail, importez votre trace GPX. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
       <div class="h-card">
         <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
@@ -66,7 +68,7 @@ if (location.hostname === "jumgx.github.io") {
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=57" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=58" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -120,7 +122,7 @@ if (location.hostname === "jumgx.github.io") {
 
     <section class="h-end" data-wall><div class="h-w">
       <div>
-        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on">Vos pas ont une histoire. Affichez-la.</span></span></h2>
+        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on" data-t="Vos pas ont une histoire. Affichez-la."></span></span></h2>
         <a class="h-cta" href="#infos" data-start>Créer mon affiche</a>
       </div>
       <div class="h-trio"><img data-ex="crete" alt="" loading="lazy" decoding="async"><img data-ex="horizons" alt="" loading="lazy" decoding="async"><img data-ex="mosaique" alt="" loading="lazy" decoding="async"></div>
@@ -637,33 +639,33 @@ if (location.hostname === "jumgx.github.io") {
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=57",
-  "./js/blocs.js": "./js/blocs.js?v=57",
-  "./js/compteurs.js": "./js/compteurs.js?v=57",
-  "./js/config.js": "./js/config.js?v=57",
-  "./js/credits.js": "./js/credits.js?v=57",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=57",
-  "./js/generate.js": "./js/generate.js?v=57",
-  "./js/gpx.js": "./js/gpx.js?v=57",
-  "./js/history.js": "./js/history.js?v=57",
-  "./js/model.js": "./js/model.js?v=57",
-  "./js/pictos.js": "./js/pictos.js?v=57",
-  "./js/pixel.js": "./js/pixel.js?v=57",
-  "./js/poster.js": "./js/poster.js?v=57",
-  "./js/print.js": "./js/print.js?v=57",
-  "./js/recit.js": "./js/recit.js?v=57",
-  "./js/relief.js": "./js/relief.js?v=57",
-  "./js/salon.js": "./js/salon.js?v=57",
-  "./js/sources.js": "./js/sources.js?v=57",
-  "./js/styles.js": "./js/styles.js?v=57",
-  "./js/telecharger.js": "./js/telecharger.js?v=57",
-  "./js/traces.js": "./js/traces.js?v=57",
-  "./js/voies.js": "./js/voies.js?v=57",
-  "./js/zip.js": "./js/zip.js?v=57",
-  "./js/zoom.js": "./js/zoom.js?v=57"
+  "./js/bd.js": "./js/bd.js?v=58",
+  "./js/blocs.js": "./js/blocs.js?v=58",
+  "./js/compteurs.js": "./js/compteurs.js?v=58",
+  "./js/config.js": "./js/config.js?v=58",
+  "./js/credits.js": "./js/credits.js?v=58",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=58",
+  "./js/generate.js": "./js/generate.js?v=58",
+  "./js/gpx.js": "./js/gpx.js?v=58",
+  "./js/history.js": "./js/history.js?v=58",
+  "./js/model.js": "./js/model.js?v=58",
+  "./js/pictos.js": "./js/pictos.js?v=58",
+  "./js/pixel.js": "./js/pixel.js?v=58",
+  "./js/poster.js": "./js/poster.js?v=58",
+  "./js/print.js": "./js/print.js?v=58",
+  "./js/recit.js": "./js/recit.js?v=58",
+  "./js/relief.js": "./js/relief.js?v=58",
+  "./js/salon.js": "./js/salon.js?v=58",
+  "./js/sources.js": "./js/sources.js?v=58",
+  "./js/styles.js": "./js/styles.js?v=58",
+  "./js/telecharger.js": "./js/telecharger.js?v=58",
+  "./js/traces.js": "./js/traces.js?v=58",
+  "./js/voies.js": "./js/voies.js?v=58",
+  "./js/zip.js": "./js/zip.js?v=58",
+  "./js/zoom.js": "./js/zoom.js?v=58"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=57"></script>
+<script type="module" src="js/app.js?v=58"></script>
 </body>
 </html>
