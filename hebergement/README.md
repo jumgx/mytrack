@@ -4,7 +4,7 @@
 |---|---|---|
 | Adresse | https://mytrackeditions.com | https://preprod.mytrackeditions.com |
 | Branche GitHub | `main` | `preprod` |
-| Dossier racine chez OVH | `mytrack` | `mytrack-preprod/site` |
+| Dossier racine chez OVH | `www` | `mytrack-preprod/site` |
 | Firebase | projet actuel | projet séparé, à créer |
 | Accès | public | mot de passe, et consigne « ne pas indexer » |
 
@@ -14,7 +14,7 @@ Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/fire
 
 ## Mise en place
 
-1. **Domaines et certificats.** Dans OVH, onglet « Mes sites », ajouter `mytrackeditions.com` (dossier racine `mytrack`), puis y rattacher `www.mytrackeditions.com`, `mytrackeditions.fr` et `www.mytrackeditions.fr`. Vérifier que le certificat SSL est actif sur les quatre avant de continuer : le site renvoie tout vers https.
+1. **Domaines et certificats.** Dans OVH, onglet « Mes sites », `mytrackeditions.com` existe déjà avec l'hébergement ; c'est le domaine principal, son dossier racine ne se change pas (normalement `www`, à lire dans le tableau). Y rattacher `www.mytrackeditions.com`, `mytrackeditions.fr` et `www.mytrackeditions.fr`. Vérifier que le certificat SSL est actif sur les quatre avant de continuer : le site renvoie tout vers https.
 2. **Préprod.** Ajouter le sous-domaine `preprod.mytrackeditions.com`, dossier racine `mytrack-preprod/site`.
 3. **Mot de passe de la préprod.** Déposer `.htaccess` et `.htpasswd` dans `mytrack-preprod/` (pas dans `site/`), **avant** de relier Git. Contenu du `.htaccess` :
 
@@ -32,7 +32,7 @@ Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/fire
 
    `.htpasswd` contient une ligne `identifiant:mot de passe chiffré` (bcrypt, commence par `$2`).
 
-4. **Git.** Pour chaque site, menu « ⋮ » → Git → Configurer : dépôt `https://github.com/jumgx/mytrack.git`, branche `main` ou `preprod`. Le dossier racine doit être vide. Copier l'adresse du webhook de chaque site dans GitHub (Settings → Webhooks) pour une mise à jour automatique.
+4. **Git.** Pour chaque site, menu « ⋮ » → Git → Configurer : dépôt `https://github.com/jumgx/mytrack.git`, branche `main` ou `preprod`. Le dossier racine doit être vide : supprimer d'abord la page « Site en construction » s'il y en a une dans `www`. Copier l'adresse du webhook de chaque site dans GitHub (Settings → Webhooks) pour une mise à jour automatique.
 5. **Firebase.** Projet actuel : ajouter `mytrackeditions.com` aux domaines autorisés (Authentication → Paramètres). Projet de préprod : le créer comme décrit dans le README principal, autoriser `preprod.mytrackeditions.com`, publier `firestore.rules`, puis remplir `preprod` dans `js/firebase-config.js`.
 6. **Bascule.** Seulement quand https://mytrackeditions.com affiche le site : adresse officielle, plan du site, `robots.txt` et renvoi depuis l'ancienne adresse GitHub.
 
