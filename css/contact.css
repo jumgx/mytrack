@@ -1,0 +1,31 @@
+/* page « Votre avis » (contact.html) */
+.ct{max-width:720px;margin:0 auto;padding:44px 20px 24px}
+.ct h1{margin:0 0 14px;font-size:clamp(30px,4.6vw,46px);line-height:1.1;text-wrap:balance}
+.ct-lead{margin:0 0 34px;font-size:19px;line-height:1.5;color:var(--ink2);max-width:56ch}
+#ct-form{display:flex;flex-direction:column;gap:26px}
+.ct fieldset{margin:0;padding:0;border:0;min-width:0}
+.ct legend,.ct-field label{padding:0;font-size:16px;font-weight:600;color:var(--ink)}
+.ct-field i{font-style:normal;font-weight:400;color:#55544e}
+.ct-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.ct-types label{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 16px;border:1px solid #8d8c84;border-radius:12px;background:#fff;font-weight:500;line-height:1.3;cursor:pointer}
+.ct-types label:hover{border-color:var(--ink)}
+.ct-types label:has(:checked){border-color:var(--trail-btn);background:var(--trail-tint);box-shadow:inset 0 0 0 1px var(--trail-btn)}
+.ct-types label:has(:focus-visible){outline:3px solid var(--trail);outline-offset:2px}
+.ct-types input,.ct-check input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--trail-btn)}
+.ct-types input:focus{box-shadow:none}
+.ct-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ct-field :is(input,textarea){width:100%;border:1px solid #8d8c84;border-radius:12px;background:#fff;padding:12px 14px;font-size:17px;line-height:1.45}
+.ct-field input{height:50px}.ct-field textarea{resize:vertical;min-height:150px}
+.ct-field [aria-invalid=true]{border-color:var(--danger)}
+.ct-hint,.ct-note{margin:0;font-size:15px;color:#55544e}
+.ct-err{margin:0;font-size:15px;font-weight:500;color:var(--danger)}
+.ct-check{display:flex;align-items:flex-start;gap:12px;margin-top:-8px;font-size:15px;color:var(--ink2);cursor:pointer}
+.ct-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.ct-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#ct-send{align-self:flex-start;min-width:200px}#ct-send:disabled{opacity:.6;cursor:wait}
+.ct-fail{margin:0;padding:14px 16px;border:1px solid var(--danger);border-radius:12px;background:#fff;color:var(--ink)}
+.ct-note a,.ct-fail a{text-decoration:underline}
+#ct-done{outline:none}#ct-done h2{margin:0 0 10px;font-size:28px;line-height:1.2}#ct-done p{margin:0 0 22px;color:var(--ink2)}
+.ct-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.ct :is(button,a):focus-visible{outline:3px solid var(--trail);outline-offset:2px}
+@media (max-width:560px){.ct{padding-top:30px}.ct-types,.ct-two{grid-template-columns:minmax(0,1fr)}#ct-send{align-self:stretch}}
