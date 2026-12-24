@@ -65,7 +65,7 @@ def page(p):
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="{p['title']}">
 <meta property="og:description" content="{e(p['lead'])}">
-<meta property="og:image" content="{base}assets/partage.jpg">
+<meta property="og:image" content="{base}assets/partage-logo.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f6f5f1">
