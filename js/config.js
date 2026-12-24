@@ -67,7 +67,7 @@ export const FORMATS = {
   "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
   "38x48":         { label: "38 × 48 cm",               w: 380, h: 480, margin: 0, dpi: 300 },
   "40x50":         { label: "40 × 50 cm",               w: 400, h: 500, margin: 0, dpi: 300 },
-  "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 15, dpi: 200 },
+  "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 0, dpi: 200 },
 };
 // Résolution : 300 dpi jusqu'à l'A2, 200 jusqu'à l'A1, 150 au-delà. Plus l'affiche est grande, plus on la regarde de loin,
 // et l'image reste à la portée des navigateurs (environ 35 millions de pixels au plus, un peu plus pour les très grandes).
@@ -131,7 +131,7 @@ export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +
 // Mise en page du style « Carte » pour un sens de feuille, une taille de texte et une rando à la journée
 // (sans frise des étapes : la carte et le profil prennent la place).
 // frameH : hauteur du cadre en px de maquette (voir fitFrame) ; la carte et le profil suivent la place disponible.
-const UNDER = 44, SHRINK = 90;   // blanc sous la frise repris par les crédits ; réduction maximale du cadre
+const UNDER = 44, SHRINK = 90, STRETCH = 420;   // blanc retiré sous la frise ; réduction et étirement maximaux du cadre
 export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = (landscape ? DESIGN.width : DESIGN.height) - UNDER;
   const FW = w0 / s, FH = (frameH || h0) / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
@@ -146,12 +146,12 @@ export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
   return { L, FW, FH };
 }
 
-// Cadre du style « Carte » dans une feuille de w × h mm (sans les crédits) : toute la largeur si possible,
-// la carte perd un peu de hauteur ; au-delà, le cadre rétrécit et se centre. x, y, k (mm par px de maquette), frameH (px de maquette)
-export function fitFrame({ w, h, margin, landscape }) {
-  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, W = w - 2 * margin, H = h - margin;
-  const frameH = Math.max(DH - SHRINK, Math.min(DH - UNDER, H / (W / DW))), k = Math.min(W / DW, H / frameH);
-  return { x: (w - DW * k) / 2, y: margin + (H - frameH * k) / 2, k, frameH };
+// Cadre du style « Carte » dans une feuille de w × h mm : toute la largeur, et la carte s'étire pour remplir la hauteur.
+// side : largeur (mm) des crédits, qui se logent dans le blanc de droite. x, y, k (mm par px de maquette), frameH (px de maquette)
+export function fitFrame({ w, h, landscape, side = 0 }) {
+  const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, B = LAYOUT.map.x;
+  const kw = side > B * w / DW ? (w - side) / (DW - B) : w / DW, frameH = Math.max(DH - UNDER - SHRINK, Math.min(DH + STRETCH, h / kw)), k = Math.min(kw, h / frameH);
+  return { x: (w - Math.max(DW * k, (DW - B) * k + side)) / 2, y: (h - frameH * k) / 2, k, frameH };
 }
 
 // Textes par défaut (modifiables dans le formulaire)

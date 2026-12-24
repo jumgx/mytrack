@@ -44,8 +44,8 @@ const SP = {
 };
 const CHEMISES = ["#E2473B", "#2F7FD6", "#F2B632", "#37A05B", "#9B56C9", "#F07BA8"], CHAPEAUX = ["#8A4F30", "#22203A", "#C98A43", "#4B5FA8", "#7A2430", "#2F6F78"];
 
-export async function pixel(c, d, choix, { fit, contraste, picto }) {
-  const A = PIXELS[choix] || BASE, L = Math.round, z = Math.min(d.W, d.H) / (N * (d.small ? .8 : 1)), W = Math.ceil(d.W / z), H = Math.ceil(d.H / z);
+export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
+  const A = PIXELS[choix] || BASE, L = Math.round, z = Math.min(d.W, d.H) / (N * (d.small ? .8 : 1)), W = Math.ceil(d.WF / z), H = Math.ceil(d.H / z), RD = Math.max(0, Math.ceil((d.WF - d.W) / z));   // RD : place des crédits, à droite
   await fonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "Départ ÉÈÀÇœŒ’'"].join(""));
   const buf = new Uint8ClampedArray(W * H * 4), memo = {};
   const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -81,11 +81,11 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
   const coupe = (s, w, gros) => { if (large(s, gros) <= w) return s; d.issues.push(`« ${s} » est trop long pour ce style : il est coupé.`); while (s.length > 2 && large(s + ".", gros) > w) s = s.slice(0, -1); return s.trimEnd() + "."; };
 
   // ---------------------------------------------------------------- composition
-  const l = d.bouts || d.shown, cols = Math.max(1, Math.floor((W - 30) / (l.length > 12 && !d.small ? 84 : 108))), rows = Math.ceil(l.length / cols);
-  const ref = d.rest ? d.ref : "", nom = d.rest || d.title, PH = 70 + rows * 17 + (d.names ? 9 : 0), SH = d.large ? 48 : 62, MH = H - PH - SH;
+  const l = d.bouts || d.shown, cols = Math.max(1, Math.floor((W - RD - 30) / (l.length > 12 && !d.small ? 84 : 108))), rows = Math.ceil(l.length / cols);
+  const ref = d.rest ? d.ref : "", nom = d.rest || d.title, PH = 66 + rows * 17 + (d.names ? 9 : 0), SH = d.large ? 48 : 62, MH = H - PH - SH;
 
   // ---------------------------------------------------------------- terrain
-  const P0 = d.samp(0, d.totalKm, .05, 1.5, 9000), f = fit(P0, d.large ? W * .22 : W * .2, 26, d.large ? W * .56 : W * .6, MH - 46), P = P0.map(f);
+  const P0 = d.samp(0, d.totalKm, .05, 1.5, 9000), lg = d.lg.b.map(v => L(v / z)), f = cadrer(P0, (W - RD) * (d.large ? .22 : .2), 22, (W - RD) * (d.large ? .56 : .6), MH - 38, lg, 8), P = P0.map(f);
   const ele = await d.relief([...f.inv(-4, -4), ...f.inv(W + 4, MH + 4)], 1 / f.s); d.fillEle(ele);
   let E = new Float32Array(W * MH); for (let y = 0; y < MH; y++) for (let x = 0; x < W; x++) E[y * W + x] = ele(...f.inv(x + .5, y + .5)) ?? 0;
   const mer = E.map(v => v <= 0 ? 1 : 0);
@@ -113,8 +113,8 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
 
   // ---------------------------------------------------------------- noms : place libre la plus proche, à gauche ou à droite
   const pt = s => f(d.at(s.km)).slice(0, 2).map(L), its = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: pt(s) })), fin = d.shown.at(-1);
-  const pris = its.map(({ p }) => [p[0] - 9, p[1] - 10, p[0] + 9, p[1] + 5]), poses = [];
-  const touche = (b, m = 1) => b[0] < 4 || b[1] < 4 || b[2] > W - 8 || b[3] > MH - 5 || pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m) || tr.some(t => t[0] > b[0] - 4 && t[0] < b[2] + 4 && t[1] > b[1] - 4 && t[1] < b[3] + 4);
+  const pris = its.map(({ p }) => [p[0] - 9, p[1] - 10, p[0] + 9, p[1] + 5]).concat([lg]), poses = [];
+  const touche = (b, m = 1) => b[0] < 4 || b[1] < 4 || b[2] > W - RD - 8 || b[3] > MH - 5 || pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m) || tr.some(t => t[0] > b[0] - 4 && t[0] < b[2] + 4 && t[1] > b[1] - 4 && t[1] < b[3] + 4);
   for (const { s, p } of d.handFirst(its, i => i.s)) {
     if (!s.name) continue;
     const num = s.n && !d.day ? String(s.n) : "", wn = num ? large(num) + 4 : 0, w = wn + large(s.name) + 6, h = 11; let b = null;
@@ -146,7 +146,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
   // ---------------------------------------------------------------- profil : le niveau à parcourir
   const Y0 = MH, base = Y0 + SH; for (let y = Y0; y < base; y++) for (let x = 0; x < W; x++) { const t = (y - Y0) / SH; px(x, y, A.ciel[t < .3 ? 0 : t < .6 ? 1 : 2], .72 + t * .28, true); }
   rect(0, Y0 - 1, W, 1, A.encre, 0);
-  const noms = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean), ane = picto === "ane", nbM = clamp(noms.length - (ane && noms.length > 1 ? 1 : 0), 1, 6), xa = 12 + nbM * 12 + (ane ? 18 : 0), xb = W - 26, K = 6;
+  const noms = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean), ane = picto === "ane", nbM = clamp(noms.length - (ane && noms.length > 1 ? 1 : 0), 1, 6), xa = 12 + nbM * 12 + (ane ? 18 : 0), xb = W - RD - 26, K = 6;
   const prof = d.samp(0, d.totalKm, d.totalKm / (xb - xa)), alt = prof.map(p => p[2] ?? 0), mi = Math.min(...alt), ma = Math.max(...alt), sommet = alt.indexOf(ma);
   const hx = x => { const i = clamp(L((x - xa) / (xb - xa) * (alt.length - 1)), 0, alt.length - 1); return L(K + (alt[i] - mi) / Math.max(ma - mi, 150) * (SH - 30)); };
   for (const [x, y] of d.large ? [[.12, 14], [.36, 9], [.61, 13], [.86, 8]] : [[.36, 12], [.9, 11]]) sprite("nuage", W * x, Y0 + y, { bord: false });
@@ -158,8 +158,8 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
   { const x = clamp(xk(prof[sommet][3]), 40, W - 60), t = `${d.num(L(ma))} m`; if (d.hasEle) ecrire(t, x, base - hx(x) - 13, A.encre, { al: "c" }); }
   // ---------------------------------------------------------------- panneau
   rect(0, base, W, PH, A.fond, .02); rect(0, base, W, 1, A.encre, 0);
-  const B = [8, base + 6, W - 16, PH - 13]; for (const [e, ep] of [[0, 2], [3, 1]]) { const [x, y, w, h] = [B[0] + e, B[1] + e, B[2] - 2 * e, B[3] - 2 * e]; rect(x + 1, y, w - 2, ep, A.cadre, 1); rect(x + 1, y + h - ep, w - 2, ep, A.cadre, 1); rect(x, y + 1, ep, h - 2, A.cadre, 1); rect(x + w - ep, y + 1, ep, h - 2, A.cadre, 1); }
-  const x0 = 17, x1 = W - 18; let y = base + 32;
+  const B = [8, base + 6, W - RD - 16, PH - 13]; for (const [e, ep] of [[0, 2], [3, 1]]) { const [x, y, w, h] = [B[0] + e, B[1] + e, B[2] - 2 * e, B[3] - 2 * e]; rect(x + 1, y, w - 2, ep, A.cadre, 1); rect(x + 1, y + h - ep, w - 2, ep, A.cadre, 1); rect(x, y + 1, ep, h - 2, A.cadre, 1); rect(x + w - ep, y + 1, ep, h - 2, A.cadre, 1); }
+  const x0 = 17, x1 = W - RD - 18; let y = base + 32;
   const faits = [d.names, d.dates, d.dist].filter(Boolean), wf = Math.max(0, ...faits.map(t => large(t)));
   if (ref) {
     let kt = 3; while (kt > 1 && large(ref.toUpperCase(), true) * kt > x1 - x0 - wf - 10) kt--;
@@ -178,5 +178,5 @@ export async function pixel(c, d, choix, { fit, contraste, picto }) {
   // agrandi d'un nombre entier de fois, puis ajusté : des pixels égaux à toutes les tailles
   const e = Math.max(1, Math.ceil(z * d.k)), g = new OffscreenCanvas(W * e, H * e), gx = g.getContext("2d"); gx.imageSmoothingEnabled = false; gx.drawImage(im, 0, 0, W * e, H * e);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(g, 0, 0, W * z, H * z);
-  return { sign: [d.W - 56, d.H - 38, A.quatre ? A.quatre[3] : A.doux, "right"] };
+  return { logo: { blanc: true, contour: A.encre } };   // carte très chargée : logo blanc cerné, comme les étiquettes du jeu
 }

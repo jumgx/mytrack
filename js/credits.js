@@ -1,5 +1,6 @@
-// Crédits à la verticale le long du bord droit de chaque affiche, lus de bas en haut, et logo en bas à droite,
-// le tout à l'intérieur de la coupe (Julie, 24/12).
+// Crédits à la verticale le long du bord droit de chaque affiche, lus de bas en haut, à l'intérieur de la coupe,
+// et logo dans le coin choisi pour chaque style (Julie, 24/12). L'affiche occupe toute la feuille : les crédits se posent
+// dans sa marge de droite, sur l'image adoucie.
 // Ils restent en place quand plusieurs affiches sont imprimées sur la même feuille puis découpées.
 // Le même code sert aux images à partager, où les tailles sont comptées pour un écran de téléphone.
 
@@ -29,34 +30,40 @@ function wrap(c, text, max) {
   return l ? [...out, l] : out;
 }
 
-// Place réservée autour de l'affiche, dans l'unité de len (hauteur de l'affiche, crédits compris).
-// side : largeur de la colonne de texte, à droite ; h : hauteur du bas, où se trouve le logo. pad : marge jusqu'à la coupe ; inner : blanc côté affiche.
-function measure(c, text, len, { size, logo, pad, inner, air }) {
+// Colonne des crédits, dans l'unité de len (hauteur de l'affiche) : side, sa largeur depuis le bord droit, marge de coupe pad comprise.
+// logo, logoH : taille du logo
+function measure(c, text, len, { size, logo, pad, inner }) {
   c.font = `400 100px ${FONT}`;
-  const h = logo * LOGO_R + air, run = len - h - pad, lines = wrap(c, text, run * 100 / size);
-  return { size, logo, pad, inner, h, run, side: lines.length * size * LEAD + pad + inner };
+  const run = len - 2 * pad, lines = wrap(c, text, run * 100 / size);
+  return { size, logo, logoH: logo * LOGO_R, pad, run, side: lines.length * size * LEAD + pad + inner };
 }
 const LOGO_R = 400 / 1374;   // hauteur / largeur de assets/logo-affiche.png
 
 // Affiche imprimée de w × h mm. Tout est en mm.
 export function printBand(c, text, w, h) {
-  const s = Math.min(w, h), pad = Math.max(3, s * .025), size = creditPt(w, h) * PT;
-  return measure(c, text, h, { size, logo: Math.max(24, s * .18), pad, inner: size * .8, air: Math.max(3, s * .02) });
+  const s = Math.min(w, h), size = creditPt(w, h) * PT;
+  return measure(c, text, h, { size, logo: Math.max(24, s * .18), pad: Math.max(3, s * .012), inner: size * .6 });
 }
-// Image à partager, en pixels de l'image : environ 11 points une fois l'image vue en pleine largeur sur un téléphone.
-export function screenBand(c, text, imageW, len, pad) {
+// Image à partager : environ 11 points une fois l'image, large de imageW, vue en pleine largeur sur un téléphone.
+export function screenBand(c, text, imageW, len) {
   const size = imageW * 11 / 390;
-  return measure(c, text, len, { size, logo: imageW * .26, pad, inner: size * .5, air: size * 1.1 });
+  return measure(c, text, len, { size, logo: imageW * .24, pad: imageW * .016, inner: size * .5 });
 }
 
 const INK = "#1a1c19", WHITE = "#ffffff";
-const hex = ([r, g, b]) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
-// Couleur la plus présente au bas de l'affiche : le fond des crédits la prolonge
-function bottomColour(c, w, y, h) {
-  const px = c.getImageData(0, Math.max(0, y - h), w, h).data, n = new Map();
-  for (let i = 0; i < px.length; i += 4 * 3) { const k = (px[i] >> 3) << 10 | (px[i + 1] >> 3) << 5 | px[i + 2] >> 3, e = n.get(k); if (e) e.n++; else n.set(k, { n: 1, c: [px[i], px[i + 1], px[i + 2]] }); }
-  return hex([...n.values()].reduce((a, b) => b.n > a.n ? b : a).c);
+const hex = p => "#" + [...p].slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+// Couleurs moyennes d'une zone, réduite à a × b cases
+function moyenne(c, x, y, w, h, a, b) {
+  const o = document.createElement("canvas"); o.width = a; o.height = b; const g = o.getContext("2d", { willReadFrequently: true });
+  // réduction par étapes : chaque pixel compte
+  let src = c.canvas, [sx, sy, sw, sh] = [x, y, w, h];
+  while (sw > a * 2 || sh > b * 2) {
+    const t = document.createElement("canvas"); t.width = Math.max(a, Math.ceil(sw / 2)); t.height = Math.max(b, Math.ceil(sh / 2));
+    t.getContext("2d").drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height); src = t; [sx, sy, sw, sh] = [0, 0, t.width, t.height];
+  }
+  g.drawImage(src, sx, sy, sw, sh, 0, 0, a, b); return { o, px: g.getImageData(0, 0, a, b).data };
 }
+const vert = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), M = Math.max(r, g, b); return M === g && M - Math.min(r, g, b) > M * .15 && b < g * .97; };
 
 const logos = {};
 const loadLogo = name => logos[name] ||= new Promise(ok => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { delete logos[name]; ok(null); }; i.src = new URL(`../assets/${name}.png`, import.meta.url).href; });
@@ -65,22 +72,45 @@ export async function loadBand() {   // tout ce qu'il faut avant de mesurer et d
   return { ink, white };
 }
 
-// Dessine les crédits autour de l'affiche, qui occupe x, y, w, h (pixels) : texte vertical à droite, lu de bas en haut, logo en bas à droite.
-// k : pixels par unité de `band` ; right, bottom : pixels ajoutés à droite et en bas ; bg : fond ("auto" : couleur du bas de l'affiche, null : aucun)
-export function drawBand(c, band, { x, y, w, h, right, bottom, k, text, logos, bg = "auto", mono = false }) {
-  if (bg === "auto") bg = bottomColour(c, w, y + h, Math.max(2, Math.round(bottom * .12)));
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if ("filter" in c) c.filter = "none";
-  if (bg) { c.fillStyle = bg; c.fillRect(x + w, y, right, h); c.fillRect(x, y + h, w + right, bottom); }
-  const light = bg && contraste(bg, WHITE) > contraste(bg, INK), size = band.size * k, step = size * LEAD, pad = band.pad * k;
+const pret = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if ("filter" in c) c.filter = "none"; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; };
+
+// Crédits dans la marge droite d'une affiche de w × h pixels ; k : pixels par unité de `band`.
+// L'image continue jusqu'au bord : elle est seulement adoucie sous le texte, qui passe du noir au blanc selon ce qu'il traverse.
+export function drawCredits(c, band, { w, h, k, text }) {
+  c.save(); pret(c);
+  const size = band.size * k, step = size * LEAD, pad = band.pad * k;
   c.font = `400 100px ${FONT}`;
   // le texte exact peut être plus court que celui qui a servi à réserver la place (relief finalement absent)
-  const lines = wrap(c, text, band.run * 100 / band.size);
-  c.save(); c.translate(x + w, y + h); c.rotate(-Math.PI / 2);
-  c.font = `400 ${size}px ${FONT}`; c.fillStyle = light ? WHITE : INK; c.textAlign = "left"; c.textBaseline = "middle";
-  const top = band.inner * k + (right - band.inner * k - pad - lines.length * step) / 2;
-  lines.forEach((l, i) => c.fillText(l, 0, top + (i + .5) * step));
+  const lines = wrap(c, text, band.run * 100 / band.size), tw = lines.length * step, x0 = w - pad - tw, long = Math.max(...lines.map(l => c.measureText(l).width)) * size / 100;
+  const vx = Math.max(0, Math.round(x0 - size * .45)), vw = w - vx, n = Math.max(1, Math.round(h / (size * .3))), { o, px } = moyenne(c, vx, 0, vw, h, 1, n), cols = Array.from({ length: n }, (_, i) => hex(px.slice(i * 4, i * 4 + 3)));
+  const uni = cols.every(v => v === cols[0]);
+  if (!uni) {   // bord gauche estompé
+    const t = document.createElement("canvas"); t.width = vw; t.height = h; const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(o, 0, 0, 1, n, 0, 0, vw, h);
+    g.globalCompositeOperation = "destination-in"; const d = g.createLinearGradient(0, 0, size * .9, 0); d.addColorStop(0, "rgba(0,0,0,0)"); d.addColorStop(1, "#000"); g.fillStyle = d; g.fillRect(0, 0, vw, h);
+    c.drawImage(t, vx, 0);
+  }
+  // noir ou blanc : on ne change que lorsque la couleur en cours ne se lit plus assez
+  const enc = []; for (const [i, v] of cols.entries()) { const a = contraste(v, INK), b = contraste(v, WHITE), av = enc[i - 1]; enc.push(av && contraste(v, av) >= 4.5 ? av : a >= b ? INK : WHITE); }
+  // pas de changement pour une ou deux lettres, sauf si elles deviendraient illisibles
+  for (let a = 0, b; a < n; a = b) { for (b = a; b < n && enc[b] === enc[a]; b++); const av = enc[a - 1]; if (av && b - a < 5 && b < n && cols.slice(a, b).every(v => contraste(v, av) >= 3)) enc.fill(av, a, b); }
+  const ecrire = col => { c.save(); c.translate(x0, h - pad); c.rotate(-Math.PI / 2); c.font = `400 ${size}px ${FONT}`; c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle"; lines.forEach((l, i) => c.fillText(l, 0, (i + .5) * step)); c.restore(); };
+  for (const col of new Set(enc)) { c.save(); c.beginPath(); enc.forEach((v, i) => { if (v === col) c.rect(0, i * h / n, w, h / n + .01); }); c.clip(); ecrire(col); c.restore(); }
   c.restore();
-  const logo = light ? logos.white : logos.ink, lw = band.logo * k, lh = lw * LOGO_R;
-  if (logo) { if (mono && "filter" in c) c.filter = "grayscale(1)"; c.imageSmoothingQuality = "high"; c.drawImage(logo, x + w + right - pad - lw, y + h + (bottom - lh) / 2, lw, lh); }
+}
+
+// Logo de w pixels de large, coin haut gauche en x, y. Encre ou blanc selon le fond ; tout blanc sur un fond vert (Julie, 24/12).
+// fondu : posé dans la carte, sans cadre ; contour : couleur d'un liseré, pour les cartes très chargées ; blanc : toujours blanc
+export function drawLogo(c, logos, { x, y, w, fondu, contour, blanc, mono }) {
+  if (!logos.ink || !logos.white) return;
+  const h = w * LOGO_R, { px } = moyenne(c, Math.max(0, Math.round(x)), Math.max(0, Math.round(y)), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 1, 1), bg = hex(px), clair = blanc || contraste(bg, WHITE) > contraste(bg, INK);
+  let img = clair ? logos.white : logos.ink;
+  const teinte = col => { const o = document.createElement("canvas"); o.width = img.width; o.height = img.height; const g = o.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); return o; };
+  c.save(); pret(c);
+  if (contour) { const t = teinte(contour), e = w * .009; for (let i = 0; i < 12; i++) c.drawImage(t, x + Math.cos(i * Math.PI / 6) * e, y + Math.sin(i * Math.PI / 6) * e, w, h); }
+  if (clair && (blanc || vert(bg))) img = teinte(WHITE);
+  if (mono && "filter" in c) c.filter = "grayscale(1)";
+  // dans la carte, l'encre se mêle au relief au lieu d'être posée dessus
+  if (fondu && !clair) { c.globalCompositeOperation = "multiply"; c.globalAlpha = .88; }
+  c.drawImage(img, x, y, w, h);
   c.restore();
 }
