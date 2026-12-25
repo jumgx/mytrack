@@ -34,11 +34,11 @@ const SOURCES = {
   ia: ["Assistants IA", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|mistral\.ai)$/],
   instagram: ["Instagram", /(^|\.)instagram\.com$/], facebook: ["Facebook", /(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/], pinterest: ["Pinterest", /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
   whatsapp: ["WhatsApp", /(^|\.)(whatsapp\.com|wa\.me)$/], email: ["E-mail", /^(mail|outlook)\./],
-  chemins: ["Pages du site (chemins, avis…)", null], partage: ["Lien de partage reçu", null], direct: ["Accès direct ou origine inconnue", null], autre: ["Autres sites", null],
+  chemins: ["Pages du site (chemins, avis…)", null], partage: ["Affiches partagées (lien ou message)", null], direct: ["Accès direct ou origine inconnue", null], autre: ["Autres sites", null],
 };
 export function sourceOf(ref = document.referrer, url = location.href) {
   const u = new URL(url), utm = (u.searchParams.get("utm_source") || "").toLowerCase();
-  if (/^#[sp]=/.test(u.hash)) return "partage";
+  if (/^#[sp]=/.test(u.hash) || u.searchParams.get("de") === "message") return "partage";   // lien d'affiche, ou adresse du message de partage
   if (utm) return Object.hasOwn(SOURCES, utm) ? utm : "autre";
   if (!ref) return "direct";
   let host = ""; try { host = new URL(ref).hostname; } catch { return "autre"; }

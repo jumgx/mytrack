@@ -1685,7 +1685,7 @@ async function copyLink() {
 }
 const SITE = () => location.origin + location.pathname;
 const ALL = Object.keys(STYLES);
-const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
+const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {
