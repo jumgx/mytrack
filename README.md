@@ -69,7 +69,7 @@ Dans les réglages du dépôt : **Settings → Pages → Build and deployment �
 
 Pour mytrackeditions.com chez OVH, avec une préprod : voir [`hebergement/README.md`](hebergement/README.md).
 
-**Recherche et partage** : le titre, la description et l'image d'aperçu (`assets/partage-logo.jpg`, 1 200 × 630 px) sont en tête de `index.html`. Les pages `affiche-….html`, une par grand chemin, sont écrites par `python3 outils/pages_chemins.py` ; à relancer quand le numéro `?v=` change.
+**Recherche et partage** : le titre, la description et l'image d'aperçu (`assets/partage-logo.jpg`, 1 200 × 630 px) sont en tête de `index.html`. Les pages `affiche-….html`, une par grand chemin, sont écrites par `python3 outils/pages_chemins.py` ; à relancer quand le numéro `?v=` change ou qu'un style est ajouté : le nombre de styles, compté dans `js/config.js`, se met à jour sur ces pages et sur l'accueil.
 
 ## Activer la connexion Google et les cartes en ligne (Firebase)
 
