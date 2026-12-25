@@ -16,8 +16,10 @@
 .ch th,.ch td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left}
 .ch th{font-size:14px;color:var(--muted)}
 .ch th:last-child,.ch td:last-child{text-align:right;padding-right:0;white-space:nowrap}
-.ch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;margin:8px 0 24px;align-items:end}
+.ch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px;margin:8px 0 24px;align-items:start}
 .ch-grid figure{margin:0}.ch-grid img{display:block;width:100%;height:auto;box-shadow:0 6px 18px rgba(26,28,25,.14)}
+.ch-mine{aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;border:2px dashed var(--line);text-align:center;text-decoration:none;color:var(--ink)}
+.ch-mine b{font-size:19px}.ch-mine span{color:var(--trail-text);text-decoration:underline}.ch-mine:hover{border-color:var(--trail-text)}
 .ch-grid figcaption{padding-top:10px;font-size:15px;font-weight:500}
 .ch-end{display:flex;flex-direction:column;align-items:flex-start;gap:20px}
 @media (max-width:760px){.ch-hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:28px}.ch-hero>img{max-width:300px}.ch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.ch .h-cta{align-self:stretch}.ch section{padding-top:44px}}

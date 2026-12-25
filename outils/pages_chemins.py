@@ -2,10 +2,13 @@
 """Écrit les pages « affiche-….html » (une par grand chemin), lisibles sans JavaScript par les moteurs et les IA.
 Depuis la racine du dépôt : python3 outils/pages_chemins.py
 Les étapes et les km sont ceux des affiches d'exemple (exemples/). Adresse officielle : SITE, vide tant que le .com ne répond pas."""
-import html, re
+import html, os, re
 SITE = "https://mytrackeditions.com/"
 V = re.search(r"css/app\.css\?v=(\d+)", open("index.html", encoding="utf-8").read()).group(1)
-STYLES = {"frontiere": "La frontière", "recit": "Le récit", "horizons": "Les horizons", "mosaique": "La mosaïque", "crete": "La ligne de crête", "minimal": "Minimaliste", "pixel": "Pixel", "manga": "Manga", "cahier": "Écrit à pied"}
+# Les styles et leur nombre viennent de js/config.js : un style ajouté là-bas arrive partout ici, sans rien écrire à la main.
+STYLES = dict(re.findall(r'^  (\w+):\s+\{ label: "([^"]+)"', open("js/config.js", encoding="utf-8").read().split("export const STYLES = {")[1].split("\n};")[0], re.M))
+N = len(STYLES)
+LETTRES = dict(enumerate("dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt".split(), 10)).get(N, str(N))
 PAGES = [
  dict(file="affiche-chemin-de-stevenson.html", key="gr70", img="gr70-stevenson", hero="frontiere", nom="chemin de Stevenson", court="Chemin de Stevenson",
   title="Affiche du chemin de Stevenson à personnaliser",
@@ -14,7 +17,6 @@ PAGES = [
   start="Le Monastier-sur-Gazeille", total="228 km en 12 jours",
   intro="Cet exemple suit le trajet du livre : Robert Louis Stevenson part du Monastier-sur-Gazeille en 1878 avec l'ânesse Modestine et s'arrête à Saint-Jean-du-Gard.",
   stages=[("Le Bouchet-Saint-Nicolas","23,6"),("Pradelles","21,1"),("Cheylard-l'Évêque","23,0"),("Laveyrune","13,9"),("La Bastide","13,9"),("Chasseradès","11,4"),("Le Bleymard","17,7"),("Le Pont-de-Montvert","19,5"),("Cocurès","23,0"),("Saint-Julien-d'Arpaon","15,7"),("Saint-Germain-de-Calberte","22,8"),("Saint-Jean-du-Gard","22,3")],
-  styles=["recit","horizons","mosaique","crete","minimal","pixel"],
   faq=[("Je suis parti du Puy ou arrivé à Alès, ça marche ?","Oui. L'itinéraire balisé complet va du Puy-en-Velay à Alès, soit 272 km selon <a href=\"https://www.chemin-stevenson.org/\" rel=\"noopener\">l'association Sur le chemin de Robert Louis Stevenson</a>. Vous saisissez votre départ et votre arrivée, et l'affiche ne montre que la partie parcourue."),
        ("Mes étapes ne sont pas celles de l'exemple.","Le site propose un découpage en journées à partir de vos dates. Vous changez ensuite chaque village, vous ajoutez un jour de repos ou vous collez votre liste depuis Excel."),
        ("Peut-on mettre une citation de Stevenson ?","Oui. Quand le site reconnaît ce chemin, il propose des citations, par exemple un extrait de <i>Travels with a Donkey in the Cévennes</i> (1879). Vous pouvez aussi écrire votre propre phrase.")]),
@@ -25,7 +27,6 @@ PAGES = [
   start="Le Puy-en-Velay", total="206 km en 10 jours",
   intro="Cet exemple couvre le début de la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
   stages=[("Saint-Privat-d'Allier","23,6"),("Saugues","19,8"),("Chanaleilles","14,1"),("Saint-Alban-sur-Limagnole","18,5"),("La Chaze-de-Peyre","20,1"),("Nasbinals","21,0"),("Saint-Chély-d'Aubrac","16,5"),("Espalion","24,8"),("Golinhac","26,9"),("Conques","20,9")],
-  styles=["frontiere","horizons","mosaique","crete","minimal","cahier"],
   faq=[("Je marche une semaine par an. Puis-je faire une seule affiche ?","Oui, avec vos traces GPX : vous déposez les fichiers de chaque année et le site les met bout à bout. Sans GPX, vous pouvez faire une affiche par tronçon, avec son départ et son arrivée."),
        ("Le site connaît-il les chemins espagnols ?","Il relie la voie du Puy au Camino Francés à Saint-Jean-Pied-de-Port, et connaît aussi le Camino del Norte depuis Irun. Un trajet du Puy à Santiago tient donc sur une seule affiche."),
        ("Avec plus de trente étapes, l'affiche reste-t-elle lisible ?","Au-delà d'une douzaine d'étapes, le site n'écrit que les noms des principales et marque les autres d'un point. Vous choisissez ensuite celles à afficher."),
@@ -37,20 +38,22 @@ PAGES = [
   start="Les Houches", total="166 km en 10 jours",
   intro="Cet exemple part des Houches et tourne par le sud : les Contamines, le val Veny, Courmayeur, puis le val Ferret suisse et Champex. Il s'arrête parfois dans un hameau, là où beaucoup de marcheurs dorment en refuge.",
   stages=[("Les Contamines-Montjoie","17,1"),("Les Chapieux","18,8"),("Lex Blanche","14,0"),("Courmayeur","15,9"),("Lavachey","11,2"),("La Fouly","20,4"),("Champex-Lac","14,9"),("Trient","16,0"),("Tré-le-Champ","13,6"),("Les Houches","24,0")],
-  styles=["minimal","frontiere","mosaique","crete","pixel","manga"],
   faq=[("Pourquoi 166 km et pas 170 ?","L'office de tourisme et les guides arrondissent souvent <a href=\"https://www.montourdumontblanc.com/\" rel=\"noopener\">à 170 km environ</a>. Le chiffre de l'exemple est mesuré sur le tracé d'OpenStreetMap, sans les variantes. Vous pouvez le corriger sur l'affiche."),
        ("J'ai dormi en refuge ou pris une variante.","Tapez le nom du refuge ou du col : le site le cherche dans OpenStreetMap le long du chemin. Pour une variante, importez plutôt la trace GPX de votre montre, car l'affiche suivra alors votre parcours réel."),
        ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le sous-titre.")]),
 ]
 e = html.escape
 def page(p):
-    im = lambda s: f"exemples/styles/{p['img']}-{s}.jpg?v={V}"
+    def im(s):   # « carte » est l'image principale de l'exemple ; une image qui manque arrête tout
+        f = f"exemples/{p['img']}.jpg" if s == "carte" else f"exemples/styles/{p['img']}-{s}.jpg"
+        assert os.path.exists(f), f
+        return f"{f}?v={V}"
     go = f"./#essayer-{p['key']}"
     url = SITE + p["file"]
     head = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n<script>if (location.hostname === "jumgx.github.io") location.replace("{url}");</script>\n' if SITE else ""
     base = SITE or "https://jumgx.github.io/mytrack/"
     rows = "".join(f"<tr><td>{i}</td><td>{e(n, False)}</td><td>{k} km</td></tr>" for i, (n, k) in enumerate(p["stages"], 1))
-    cards = "".join(f'<figure><img src="{im(s)}" alt="Affiche {e(p["court"])}, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in p["styles"])
+    cards = "".join(f'<figure><img src="{im(s)}" alt="Affiche {e(p["court"])}, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in STYLES)
     faq = "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in p["faq"])
     others = " · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES if o is not p)
     out = f"""<!DOCTYPE html>
@@ -98,9 +101,9 @@ def page(p):
   <p class="muted small">Distances calculées par le site sur le tracé d'OpenStreetMap (© contributeurs OpenStreetMap). Les marcheurs et les dates des affiches d'exemple sont fictifs. Cette liste sert à montrer une affiche, pas à préparer une randonnée.</p>
 </section>
 <section>
-  <h2>Le même chemin dans six autres styles</h2>
-  <div class="ch-grid">{cards}</div>
-  <p>Il y a treize styles en tout. Vous pouvez en changer à tout moment, avec les couleurs, le format et les textes.</p>
+  <h2>Le même chemin, en {N} styles</h2>
+  <div class="ch-grid">{cards}<a class="ch-mine" href="{go}"><b>Et le vôtre ?</b><span>Créer mon affiche</span></a></div>
+  <p>Vous pouvez changer de style à tout moment, avec les couleurs, le format et les textes.</p>
 </section>
 <section class="ch-faq">
   <h2>Questions sur cette affiche</h2>
@@ -124,3 +127,9 @@ for p in PAGES:
     km = sum(float(k.replace(",", ".")) for _, k in p["stages"])
     assert abs(km - int(p["total"].split()[0])) < 1, (p["file"], km)
     page(p); print(p["file"], round(km, 1), "km, titre", len(p["title"]) + 20, "car., description", len(p["desc"]))
+# le nombre écrit en lettres sur l'accueil (index.html) suit aussi
+s = open("index.html", encoding="utf-8").read()
+s, n = re.subn(r"(<span data-nb-styles>)[^<]*(</span>)", rf"\g<1>{LETTRES}\g<2>", s)
+assert n == 4, n
+open("index.html", "w", encoding="utf-8").write(s)
+print(N, "styles")
