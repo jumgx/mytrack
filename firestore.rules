@@ -64,5 +64,29 @@ service cloud.firestore {
       // Lecture : seulement les comptes ajoutés à la main dans la console (collection « proprietaires », identifiant du compte)
       allow read: if request.auth != null && exists(/databases/$(database)/documents/proprietaires/$(request.auth.uid));
     }
+
+    function owner() { return request.auth != null && exists(/databases/$(database)/documents/proprietaires/$(request.auth.uid)); }
+
+    // Avis sur le site. Tout le monde peut en déposer un, toujours en attente. L'identifiant est un code tiré au hasard, gardé par
+    // le navigateur de l'auteur : qui l'a peut voir où en est cet avis. Seule la propriétaire peut les lister, changer
+    // leur état ou les effacer ; personne ne peut changer la note ni le texte.
+    match /avis/{code} {
+      function validReview(d) {
+        return d.keys().hasOnly(['note', 'texte', 'prenom', 'rando', 'apres', 'statut', 'createdAt'])
+          && d.note is int && d.note >= 0 && d.note <= 5 && d.texte is string && d.texte.size() <= 1500 && (d.note > 0 || d.texte.size() > 0)
+          && d.prenom is string && d.prenom.size() <= 80 && d.rando is string && d.rando.size() <= 80
+          && d.apres is bool && d.statut == 'attente' && d.createdAt == request.time;
+      }
+      allow get: if true;
+      allow list, delete: if owner();
+      allow create: if code.matches('[0-9a-f]{24}') && validReview(request.resource.data);
+      allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'motif'])
+                    && request.resource.data.statut in ['attente', 'publie', 'refuse'] && short(request.resource.data, 'motif', 200);
+    }
+    // Avis publiés, réunis dans un seul document que tout le monde peut lire
+    match /vitrine/avis {
+      allow get: if true;
+      allow write: if owner();
+    }
   }
 }

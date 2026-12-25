@@ -30,12 +30,13 @@ $lire = fn(string $k): string => is_string($d[$k] ?? null) ? trim($d[$k]) : '';
 
 if ($lire('site') !== '') repondre(200);   // piège rempli : un robot, à qui on ne dit rien
 
-$type = $lire('type'); $message = $lire('message'); $nom = $lire('nom'); $email = $lire('email');
+$type = $lire('type'); $message = $lire('message'); $nom = $lire('nom'); $email = $lire('email'); $rando = $lire('rando');
 if (!isset(TYPES[$type])) repondre(400, "Choisissez le type de message.");
 $note = $type === 'note' ? ($d['note'] ?? null) : null;
 if ($type === 'note' && (!is_int($note) || $note < 0 || $note > 5)) repondre(400, "Choisissez une note.");
 if (!($note && $message === '') && !preg_match('/^.{1,5000}$/us', $message)) repondre(400, "Le message est vide ou dépasse 5 000 caractères.");
 if (!preg_match('/^[^\x00-\x1f\x7f]{0,80}$/u', $nom)) repondre(400, "Le prénom est trop long.");
+if (!preg_match('/^[^\x00-\x1f\x7f]{0,80}$/u', $rando)) repondre(400, "Le nom de la rando est trop long.");
 // seule l'adresse va dans les en-têtes de l'e-mail : aucun retour à la ligne ni caractère qui en ajouterait une autre
 if ($email !== '' && (strlen($email) > 200 || !filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\s,;<>"()]/', $email))) repondre(400, "L'adresse e-mail semble incomplète.");
 
@@ -67,7 +68,12 @@ $corps = ($message !== '' ? $message : '(sans commentaire)') . "\n\n__________\n
 if ($type === 'probleme' && ($d['appareil'] ?? false) === true) {
   $corps .= "\nNavigateur : " . substr(preg_replace('/[^\x20-\x7e]/', '', $_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300);
 }
-$corps .= "\nEnvoyé depuis " . ($type === 'note' ? "l'écran Télécharger de mytrackeditions.com" : 'https://mytrackeditions.com/contact.html') . "\n";
+if ($type === 'note') {
+  $corps .= "\nRando : " . ($rando !== '' ? $rando : 'non donnée') . "\n\n" . (($d['garde'] ?? false) === true
+    ? 'Pour le publier ou le refuser : https://mytrackeditions.com/#avis-recus'
+    : "Cet avis n'a pas pu être enregistré en ligne : il n'existe que dans cet e-mail et ne peut pas être publié depuis le site.");
+}
+$corps .= "\nEnvoyé depuis " . ($type === 'note' && ($d['apres'] ?? false) === true ? "l'écran Télécharger de mytrackeditions.com" : 'https://mytrackeditions.com/contact.html') . "\n";
 
 $entetes = [
   'From' => 'MY TRACK Editions <' . DESTINATAIRE . '>',   // OVH exige une adresse du domaine

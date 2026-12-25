@@ -93,7 +93,13 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 
 `contact.html` (texte et champs), `js/contact.js`, `js/envoi.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
 
-Après un téléchargement réussi, `js/avis.js` propose sous le bouton une note de 1 à 5 et un commentaire facultatif, envoyés de la même façon (« [Avis] Note 4/5 »). La question ne revient pas après une réponse, et seulement après 90 jours si elle a été fermée.
+## Avis avec étoiles
+
+Après un téléchargement réussi, `js/avis.js` propose sous le bouton une note de 1 à 5, un commentaire, un prénom et la rando, tous facultatifs. Le même formulaire est toujours présent dans `contact.html`. La question ne revient pas après une réponse, et seulement après 90 jours si elle a été fermée.
+
+L'avis est déposé dans Firestore (`avis/{code}`), toujours en attente, et annoncé par e-mail. **Pour le publier ou le refuser** : page `#avis-recus` (`js/avis-recus.js`), avec le même compte que `#compteurs`. Les règles Firestore n'autorisent personne à changer une note ou un texte, même la propriétaire. À chaque décision, la liste publique est réécrite dans un seul document, `vitrine/avis` (1 Mo au plus).
+
+`js/avis-publies.js` lit ce document et remplit chaque élément `[data-avis]` : bande à faire défiler à l'accueil et sur les pages `affiche-….html` (avis du chemin d'abord, puis les mieux notés), liste complète dans `avis.html`, qui contient aussi les règles de publication. Sans avis publié, la bande reste cachée. Nouvelle page de chemin : ajouter sa clé à `TRAILS`.
 
 ## Google Analytics, avec accord
 
@@ -113,7 +119,7 @@ Dans la console Google Analytics : « Mesures améliorées » (Flux de données)
 - **Photo** facultative, en Polaroid ou en médaillon rond, placée automatiquement dans un coin libre de la carte (ou à la main). Elle reste dans le navigateur (IndexedDB) : ni le compte en ligne ni les liens de partage ne la contiennent.
 - **Langue de l'affiche** : français, anglais ou espagnol (dates, chiffres, mentions, noms de régions).
 - **Annuler / rétablir** (boutons ↶ ↷, Ctrl+Z / Ctrl+Maj+Z hors des champs de texte).
-- **Écran Télécharger** (`js/telecharger.js`) : le style affiché ou les treize, en 1 à 20 exemplaires. Les affiches sont réunies sur le moins de feuilles possible, A4 d'abord, puis A3 et plus (`js/print.js`), avec traits de coupe. Plusieurs feuilles : un PDF de plusieurs pages, ou un ZIP de JPG ou de PNG (`js/zip.js`). Les poids annoncés viennent de mesures faites sur la rando Stevenson (`WEIGHTS`) : à refaire si un style change beaucoup.
+- **Écran Télécharger** (`js/telecharger.js`) : A4 en basse définition proposé d'abord (`lowDpiFor` : 150 dpi jusqu'à l'A3, 100 au-delà), HD au choix ; le style affiché ou les treize, en 1 à 20 exemplaires. Les affiches sont réunies sur le moins de feuilles possible, A4 d'abord, puis A3 et plus (`js/print.js`), avec traits de coupe. Plusieurs feuilles : un PDF de plusieurs pages, ou un ZIP de JPG ou de PNG (`js/zip.js`). Les poids annoncés viennent de mesures faites sur la rando Stevenson (`WEIGHTS`) : à refaire si un style change beaucoup.
 - **Partager** : images légères pour e-mail (1 200 px de large), publication Instagram (1 080 × 1 350) ou story (1 080 × 1 920), téléchargées ou envoyées par le menu de partage de l'appareil. Pour rouvrir et modifier l'affiche, un **lien court** (`#s=…`) valable 72 heures : l'affiche, sans la photo, est déposée dans Firestore (`shares/`). Il faut un compte pour créer un lien, pas pour l'ouvrir ; 20 liens valables au plus par personne. Passé 72 heures, les règles Firestore refusent la lecture ; la copie est effacée à la visite suivante de la personne ou quand quelqu'un ouvre le lien expiré (l'effacement automatique de Firestore est payant). Si les coordonnées du départ sont masquées, le lien ne contient rien du tracé à moins de 1 km du départ. Les anciens liens (`#p=…`) s'ouvrent jusqu'au 25 décembre 2026 inclus.
 - **Dupliquer** : l'original est rangé dans Mes cartes, on continue sur la copie.
 - **Voir au mur** : l'affiche à l'échelle au-dessus d'un canapé de 2 m.

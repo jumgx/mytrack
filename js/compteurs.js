@@ -106,7 +106,7 @@ export async function renderCounters() {
     if (what === "source") plus(by.source, SOURCES[a]?.[0] || a, n);
     if (what === "telechargee") {
       plus(by.style, a === "tous" ? "Tous les styles d'un coup" : STYLES[a]?.label || a, n);
-      plus(by.format, b === "autre" ? "Taille libre" : FORMATS[b]?.label || b, n); plus(by.fichier, c.toUpperCase(), n);
+      plus(by.format, b === "autre" ? "Taille libre" : FORMATS[b]?.label || b.replace("x", " × ") + " cm", n); plus(by.fichier, c.toUpperCase(), n);
     }
   }
   msg.textContent = rows.length ? "" : "Rien n'a encore été compté sur cette période.";

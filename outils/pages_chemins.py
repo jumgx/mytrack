@@ -4,6 +4,7 @@ Depuis la racine du dépôt : python3 outils/pages_chemins.py
 Les étapes et les km sont ceux des affiches d'exemple (exemples/). Adresse officielle : SITE, vide tant que le .com ne répond pas."""
 import html, re
 SITE = "https://mytrackeditions.com/"
+# Les avis publiés (js/avis-publies.js) sont ajoutés à la lecture : ceux du chemin d'abord, reconnus par la clé `key`.
 V = re.search(r"css/app\.css\?v=(\d+)", open("index.html", encoding="utf-8").read()).group(1)
 STYLES = {"frontiere": "La frontière", "recit": "Le récit", "horizons": "Les horizons", "mosaique": "La mosaïque", "crete": "La ligne de crête", "minimal": "Minimaliste", "pixel": "Pixel", "manga": "Manga", "cahier": "Écrit à pied"}
 PAGES = [
@@ -74,6 +75,8 @@ def page(p):
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css?v={V}">
 <link rel="stylesheet" href="css/chemins.css?v={V}">
+<link rel="stylesheet" href="css/avis.css?v={V}">
+<script type="importmap">{{ "imports": {{ "./js/firebase-config.js": "./js/firebase-config.js?v={V}" }} }}</script>
 </head>
 <body>
 <!-- page écrite par outils/pages_chemins.py : modifier le script, pas ce fichier -->
@@ -102,6 +105,7 @@ def page(p):
   <div class="ch-grid">{cards}</div>
   <p>Il y a treize styles en tout. Vous pouvez en changer à tout moment, avec les couleurs, le format et les textes.</p>
 </section>
+<section data-avis="{p['key']}" hidden></section>
 <section class="ch-faq">
   <h2>Questions sur cette affiche</h2>
   {faq}
@@ -113,6 +117,7 @@ def page(p):
 </main>
 <p class="foot"><a href="./">Accueil</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
 <script type="module" src="js/mesure.js?v={V}"></script>
+<script type="module" src="js/avis-publies.js?v={V}"></script>
 </body>
 </html>
 """

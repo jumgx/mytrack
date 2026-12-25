@@ -1,7 +1,7 @@
 // Écran « Télécharger l'affiche » : imprimer (taille, papier, plusieurs affiches par feuille) ou partager (images légères).
 // app : fonctions et état de l'éditeur, fournis par js/app.js (voir setupDownload là-bas).
 
-import { FORMATS, PRINT_TIPS, STYLES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor } from "./config.js";
+import { FORMATS, PRINT_TIPS, STYLES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
 import { buildModel } from "./model.js";
 import { renderPoster } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
@@ -18,26 +18,27 @@ const pause = () => new Promise(r => setTimeout(r, 20));   // laisse la page res
 const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 const TOO_BIG = "Image trop grande pour ce navigateur";
 
+let low = true;   // basse définition tant que la personne n'a pas choisi la HD (Julie, 25/12)
 let app, on = false, mode = "print", all = false, copies = 1, paper = 0, pageNo = 0, job = null, done = false;
 
 // ------------------------------------------------------------------ poids estimés
-// Mo mesurés dans Chromium sur la rando Stevenson, à 0,9, 8,7 et 25,4 millions de pixels : [JPG, PDF, PNG] pour chaque style.
+// Mo mesurés dans Chromium sur la rando Stevenson, à 0,9, 2,2, 8,7 et 25,4 millions de pixels : [JPG, PDF, PNG] pour chaque style.
 // L'écran l'annonce avec « ≈ » : le poids réel dépend du chemin.
-const MPX = [0, .93, 8.7, 25.44];
+const MPX = [0, .93, 2.18, 8.7, 25.44];
 const WEIGHTS = {
-  carte: [[.26, .32, 1.17], [1.44, 1.82, 7.69], [3.03, 3.90, 17.64]],
-  recit: [[.37, .43, .41], [1.76, 2.06, 1.54], [2.84, 3.31, 2.72]],
-  frontiere: [[.14, .16, .15], [.61, .72, .64], [1.17, 1.37, 1.37]],
-  horizons: [[.16, .20, .22], [.67, .80, .90], [1.34, 1.59, 1.80]],
-  cahier: [[.25, .30, .30], [1.14, 1.33, 1.09], [2.50, 2.91, 2.45]],
-  mosaique: [[.20, .26, .39], [.81, 1.00, 1.59], [1.56, 1.89, 1.85]],
-  crete: [[.23, .28, 1.09], [1.49, 1.86, 9.95], [2.65, 3.39, 20.43]],
-  minimal: [[.09, .11, .16], [.37, .44, .60], [.76, .92, 1.25]],
-  pixel: [[.28, .34, .34], [1.35, 1.63, .81], [2.20, 2.61, 1.22]],
-  blocs: [[.27, .34, .94], [1.58, 1.99, 7.36], [3.13, 3.99, 16.07]],
-  manga: [[.29, .34, .51], [1.89, 2.20, 2.73], [3.40, 3.97, 4.98]],
-  kawaii: [[.19, .24, .37], [.94, 1.15, 1.61], [1.77, 2.15, 2.96]],
-  pop: [[.45, .54, .64], [2.40, 2.92, 2.91], [4.19, 5.07, 5.50]],
+  carte: [[.26, .32, 1.17], [.48, .61, 2.29], [1.44, 1.82, 7.69], [3.03, 3.90, 17.64]],
+  recit: [[.37, .43, .41], [.73, .86, .73], [1.76, 2.06, 1.54], [2.84, 3.31, 2.72]],
+  frontiere: [[.14, .16, .15], [.27, .32, .26], [.61, .72, .64], [1.17, 1.37, 1.37]],
+  horizons: [[.16, .20, .22], [.28, .33, .34], [.67, .80, .90], [1.34, 1.59, 1.80]],
+  cahier: [[.25, .30, .30], [.43, .52, .41], [1.14, 1.33, 1.09], [2.50, 2.91, 2.45]],
+  mosaique: [[.20, .26, .39], [.34, .43, .55], [.81, 1.00, 1.59], [1.56, 1.89, 1.85]],
+  crete: [[.23, .28, 1.09], [.54, .67, 2.93], [1.49, 1.86, 9.95], [2.65, 3.39, 20.43]],
+  minimal: [[.09, .11, .16], [.14, .17, .24], [.37, .44, .60], [.76, .92, 1.25]],
+  pixel: [[.28, .34, .34], [.55, .67, .45], [1.35, 1.63, .81], [2.20, 2.61, 1.22]],
+  blocs: [[.27, .34, .94], [.56, .71, 2.29], [1.58, 1.99, 7.36], [3.13, 3.99, 16.07]],
+  manga: [[.29, .34, .51], [.70, .81, 1.10], [1.89, 2.20, 2.73], [3.40, 3.97, 4.98]],
+  kawaii: [[.19, .24, .37], [.37, .46, .69], [.94, 1.15, 1.61], [1.77, 2.15, 2.96]],
+  pop: [[.45, .54, .64], [.97, 1.17, 1.29], [2.40, 2.92, 2.91], [4.19, 5.07, 5.50]],
 };
 const KIND = { jpg: 0, pdf: 1, png: 2 };
 function weightOf(style, kind, mpx) {
@@ -47,15 +48,19 @@ function weightOf(style, kind, mpx) {
 const mo = v => v < .1 ? `${Math.max(10, Math.round(v * 100) * 10)}${NB}ko` : `${num(v, v < 1 ? 2 : v < 10 ? 1 : 0)}${NB}Mo`;
 
 // ------------------------------------------------------------------ réglages courants
+// nom public du chemin (OpenStreetMap), proposé avec l'avis ; jamais le titre ni le nom d'un fichier GPX
+const trailName = () => app.state.route?.source === "wmt" ? app.state.route.name || "" : "";
 const kinds = () => all ? ALL : [styleOf(app.state.style)];
+// Basse définition, une seule affiche : l'image seule d'abord, plutôt qu'une feuille plus grande avec du blanc autour
+const papers = (f, total) => { const p = plansFor(f, total); return low && total === 1 ? p.sort((a, b) => (b.exact ? 1 : 0) - (a.exact ? 1 : 0)) : p; };
 function current() {
-  const f = sizeOf(app.state), styles = kinds(), total = styles.length * copies, plans = plansFor(f, total), plan = plans[Math.min(paper, plans.length - 1)];
+  const f = sizeOf(app.state), styles = kinds(), total = styles.length * copies, plans = papers(f, total), plan = plans[Math.min(paper, plans.length - 1)];
   const output = ["pdf", "png"].includes(app.state.output) ? app.state.output : "jpg";
   return { f, styles, total, plans, plan, output, dpi: dpiOf(f, plan, output) };
 }
 // Une image de feuille entière a plus de pixels que l'affiche seule : on s'adapte à la plus grande des deux
-const dpiOf = (f, plan, output) => output === "pdf" ? dpiFor(f.w, f.h) : Math.min(dpiFor(f.w, f.h), dpiFor(plan.W, plan.H));
-const SEEN = { 300: 30, 200: 45, 150: 60 };   // distance (cm) où deux points voisins ne se distinguent plus, pour une vue de 10/10
+const dpiOf = (f, plan, output, fit = low ? lowDpiFor : dpiFor) => output === "pdf" ? fit(f.w, f.h) : Math.min(fit(f.w, f.h), fit(plan.W, plan.H));
+const SEEN = { 300: 30, 200: 45, 150: 60, 100: 90 };   // distance (cm) où deux points voisins ne se distinguent plus, pour une vue de 10/10
 
 function radios(box, list, pick) {   // list : { key, on, html }
   const had = box.contains(document.activeElement);
@@ -75,7 +80,7 @@ const reset = () => { done = false; $("export-status").textContent = ""; $("expo
 
 function setFormat(k) {
   const s = app.state; reset(); customOpen = false; paper = pageNo = 0;
-  if (k !== s.format) { s.format = k; s.dpi = formatOf(k).dpi; app.changed({ preview: false }); }
+  if (k !== s.format) { s.format = k; s.sized = true; s.dpi = formatOf(k).dpi; app.changed({ preview: false }); }
   render();
 }
 function onCustom() {
@@ -85,7 +90,7 @@ function onCustom() {
   if (!key) { $("custom-msg").textContent = `Indiquez des tailles en centimètres, de ${CUSTOM_CM.min} à ${CUSTOM_CM.maxW} × ${CUSTOM_CM.maxH} cm au plus.`; return; }
   // la feuille suit le sens dans lequel les tailles sont saisies (50 × 40 : paysage)
   const n = v => parseFloat(v.replace(",", ".")), o = n(a) > n(b) ? "paysage" : n(a) < n(b) ? "portrait" : s.orient;
-  reset(); paper = pageNo = 0; s.format = key; s.dpi = formatOf(key).dpi;
+  reset(); paper = pageNo = 0; s.format = key; s.sized = true; s.dpi = formatOf(key).dpi;
   if (o !== s.orient) app.setOrient(o); else app.changed({ preview: false });
   render();
 }
@@ -122,15 +127,16 @@ function renderPrint() {
     ? row("Taille exacte", total > 1 ? `Une affiche par page, ${dims}` : `${dims}, rien à couper`, pl(p.pages, "page"))
     : row(`Feuille ${p.name}`, `${total === 1 ? cm(p.W, p.H) : `${p.n} par feuille`}, ${p.cut ? "à couper" : "rien à couper"}`, pl(p.pages, "feuille"), i === 0 && plans.length > 1 ? "Conseillée" : "") })),
     i => { paper = +i; pageNo = 0; reset(); render(); });
-  // fichier
+  // définition et fichier
+  radios($("dl-def"), [{ key: "bd", on: low, html: "Basse définition" }, { key: "hd", on: !low, html: "HD, pour imprimer" }], k => { low = k === "bd"; paper = pageNo = 0; reset(); render(); });
   const guess = kind => { const d = dpiOf(f, plan, kind), mpx = f.w * f.h * (d / 25.4) ** 2 / 1e6; return styles.reduce((t, k) => t + weightOf(k, kind, mpx), 0) * (kind === "pdf" ? 1 : copies); };   // PDF : une image répétée n'est écrite qu'une fois
   const zip = many ? " (ZIP)" : "";
-  const files = [["pdf", "PDF HD", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : "Garde la taille exacte. Pour un imprimeur."], ["jpg", "JPG" + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : "Accepté par les labos photo en ligne."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans aucune perte.` : "Sans aucune perte. Pour retoucher ou archiver."]];
+  const files = [["pdf", low ? "PDF" : "PDF HD", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : low ? "Garde la taille exacte. Léger à envoyer." : "Garde la taille exacte. Pour un imprimeur."], ["jpg", "JPG" + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : low ? "S'ouvre partout, facile à envoyer." : "Accepté par les labos photo en ligne."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans aucune perte.` : low ? "Sans perte de compression, plus lourd." : "Sans aucune perte. Pour retoucher ou archiver."]];
   radios($("dl-files"), files.map(([k, n, d]) => ({ key: k, on: output === k, cls: "dl-row", html: row(n, d, "≈ " + mo(guess(k))) })), k => { s.output = k; reset(); app.changed({ preview: false }); render(); });
-  $("dl-dpi").innerHTML = `<b>${dpi} dpi, réglés automatiquement.</b> Net à partir de ${SEEN[dpi]} cm de distance.`;
-  $("bleed-f").hidden = !(output === "pdf" && plan.n === 1 && !plan.cut); $("bleed").checked = !!s.bleed;
+  $("dl-dpi").innerHTML = low ? `<b>${dpi} dpi.</b> Pour regarder à l'écran, envoyer ou faire un essai sur votre imprimante. Pour un beau tirage, choisissez la HD.` : `<b>${dpi} dpi, réglés automatiquement.</b> Net à partir de ${SEEN[dpi]} cm de distance.`;
+  $("bleed-f").hidden = !(!low && output === "pdf" && plan.n === 1 && !plan.cut); $("bleed").checked = !!s.bleed;
   // résumé et bouton
-  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
+  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "basse définition" : "HD"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
   if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${files.find(x => x[0] === output)[1].replace(zip, "")}, ≈ ${mo(guess(output))}`; }
   // au centre
   $("dl-name").textContent = plan.exact ? `Papier ${dims}` : `Feuille ${plan.name}, ${cm(plan.W, plan.H)}`;
@@ -222,7 +228,7 @@ async function exportHD() {
   try {
     if (app.elevPending()) { status("Les altitudes arrivent, le fichier sera créé juste après…"); await app.elevDone(); }
     // réglages figés : on peut continuer à modifier l'affiche pendant le calcul
-    const cur = { ...current(), copies, all }, snap = structuredClone(app.state), keep = app.keeper();
+    const cur = { ...current(), copies, all }, snap = { ...structuredClone(app.state), ...(low ? { bleed: false } : {}) }, keep = app.keeper();
     let res = null, dpi = cur.dpi;
     // trop de pixels pour ce navigateur : on recommence un cran plus bas plutôt que d'échouer
     while (!res) {
@@ -234,7 +240,7 @@ async function exportHD() {
     app.download(blob, name); app.countDownload(all ? "tous" : styleOf(snap.style), snap.format, output); done = true;
     status(`Fichier prêt, ${mo(blob.size / 1e6)}${NB}: ${name}` + (dpi < cur.dpi ? `. Résolution ramenée à ${dpi} dpi, la plus haute que cet appareil accepte` : "")
       + (missing ? `. Attention${NB}: ${missing} morceau(x) de carte manquant(s), réessayez` : "") + (failed.length ? `. Non créé${NB}: ${failed.join(", ")}. Réessayez` : "") + ".", !!missing || !!failed.length);
-    if (!missing && !failed.length) avis.ask($("btn-export").parentElement);
+    if (!missing && !failed.length) avis.ask($("btn-export").parentElement, trailName());
     await keep({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (plan.exact || !plan.cut ? "" : ` sur ${plan.name}`) + (cur.all ? ` · ${count} styles` : ""),
       output, dpi, size: `${Math.round(f.w * dpi / 25.4)} × ${Math.round(f.h * dpi / 25.4)} px`, fileName: name }, t => { $("export-status").textContent += " " + t; });
   } catch (e) { console.error(e); status(String(e.message).startsWith(TOO_BIG) ? TOO_BIG + " : choisissez une taille plus petite ou utilisez un ordinateur." : e.message, true); }
@@ -370,7 +376,7 @@ async function saveShare() {
   } else app.download(files[0], name);
   app.countShare("image", shareKind);
   $("share-msg").textContent = `Fichier prêt${NB}: ${name}`;
-  avis.ask($("share-msg").parentElement);
+  avis.ask($("share-msg").parentElement, trailName());
 }
 async function sendShare() {
   const files = shareFiles, msg = $("share-msg"); if (!files) return;
@@ -386,7 +392,7 @@ async function copyText() {
 
 // ------------------------------------------------------------------ entrée et sortie de l'écran
 export const setMode = m => { mode = m; render(); };
-export function enter() { on = true; customOpen = false; paper = pageNo = 0; if (!job) reset(); render(); }
+export function enter() { on = true; customOpen = false; paper = pageNo = 0; if (!job) reset(); app.proposeA4(); render(); }
 export function leave() { on = false; stageId++; }
 export function setup(api) {
   app = api;

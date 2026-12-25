@@ -1,6 +1,7 @@
 // Page « Votre avis » (contact.html) : envoie le formulaire à envoyer.php, qui l'expédie par e-mail.
 // Si l'envoi échoue, le texte reste en place et un lien ouvre la messagerie de la personne, message déjà rempli.
-import { send } from "./envoi.js?v=1";
+import { send } from "./envoi.js";
+import { form as reviewForm, sent } from "./avis.js";
 
 const TO = "hello@mytrackeditions.com";
 const TYPES = {
@@ -10,6 +11,8 @@ const TYPES = {
   autre: ["Votre message", "Tout ce que vous voulez me dire.", "Je le lis dès que possible."],
 };
 const $ = id => document.getElementById(id);
+$("ct-review").append(reviewForm());
+sent().then(text => { $("ct-status").textContent = text; $("ct-status").hidden = !text; });
 const form = $("ct-form"), f = form.elements;
 
 function showType() {

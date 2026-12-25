@@ -1,8 +1,11 @@
-// Note de 1 à 5 (aucune étoile remplie au départ) et commentaire, chacun facultatif, proposés sous le bouton une fois l'affiche téléchargée.
+// Note de 1 à 5 (aucune étoile remplie au départ) et commentaire, chacun facultatif : proposés sous le bouton une fois
+// l'affiche téléchargée, et toujours présents sur la page « Votre avis » (contact.html).
+// L'avis est gardé dans Firestore en attente de relecture (js/avis-recus.js) et annoncé par e-mail. Si l'un des deux échoue, l'autre suffit.
 // Une réponse suffit : on ne redemande plus. Fermée sans réponse, la question revient au plus tôt 90 jours après.
 import { send } from "./envoi.js";
+import { deposit, read } from "./avis-publies.js";
 
-const KEY = "mytrack:avis", LATER = 90 * 864e5;   // { fait: true } ou { t: date de fermeture }
+const KEY = "mytrack:avis", LATER = 90 * 864e5;   // { fait: true, code } ou { t: date de fermeture }
 const WORDS = ["", "Pas du tout", "Pas vraiment", "Ça va", "J'aime bien", "J'adore"];
 // Texte grisé du champ, effacé dès qu'on écrit : une blague tirée au sort, une autre pour 1 à 3 étoiles.
 const JOKES = [
@@ -19,16 +22,28 @@ function wanted() {
 }
 function remember(a) { closed = true; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* mémoire désactivée */ } }
 
-export function ask(place) {
-  if (box) { place.append(box); return; }   // déjà affichée : elle suit le bouton utilisé, avec ce qui est écrit
-  if (!wanted()) return;
-  const f = box = document.createElement("form");
+// Après un téléchargement. `rando` : nom du chemin, que la personne peut changer ou effacer.
+export function ask(place, rando = "") {
+  if (!box) { if (!wanted()) return; box = form({ rando, apres: true }); }
+  place.append(box);   // déjà affichée : elle suit le bouton utilisé, avec ce qui est écrit
+}
+// Où en est l'avis envoyé depuis ce navigateur : phrase à afficher, vide s'il n'y en a pas
+export async function sent() {
+  try {
+    const { code } = JSON.parse(localStorage.getItem(KEY)) || {}, a = code && await read("avis/" + code); if (!a) return "";
+    return { attente: "Votre dernier avis est arrivé, il attend d'être relu.", publie: "Votre dernier avis est publié. Merci !", refuse: `Votre dernier avis n'a pas été publié. Motif : ${a.motif?.stringValue}.` }[a.statut.stringValue] || "";
+  } catch { return ""; }
+}
+export function form({ rando = "", apres = false } = {}) {
+  const f = document.createElement("form");
   f.className = "avis"; f.noValidate = true;
   f.innerHTML = `<fieldset><legend>Le site vous plaît&nbsp;?</legend>
       <div class="avis-stars">${[1, 2, 3, 4, 5].map(n => `<label title="${WORDS[n]}"><input type="radio" name="note" value="${n}"><span class="vh">${n} sur 5, ${WORDS[n]}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg></label>`).join("")}<output></output></div></fieldset>
-    <button type="button" class="avis-x" aria-label="Fermer, ne pas donner mon avis">×</button>
+    ${apres ? '<button type="button" class="avis-x" aria-label="Fermer, ne pas donner mon avis">×</button>' : ""}
     <div class="avis-more">
-      <label for="avis-text">Un mot de plus ? (facultatif)</label><textarea id="avis-text" rows="2" maxlength="5000"></textarea>
+      <label for="avis-text">Un mot de plus ? (facultatif)</label><textarea id="avis-text" rows="2" maxlength="1500"></textarea>
+      <div class="avis-two"><div><label for="avis-prenom">Prénom (facultatif)</label><input id="avis-prenom" autocomplete="given-name" maxlength="80"></div><div><label for="avis-rando">Votre rando (facultatif)</label><input id="avis-rando" maxlength="80"></div></div>
+      <p class="avis-note">Affiché sur le site après relecture, avec ce que vous écrivez ici. <a href="avis.html#regles" target="_blank" rel="noopener">Les règles</a></p>
       <button class="pill primary small">Envoyer mon avis</button>
     </div>
     <div class="avis-sure" role="group" aria-labelledby="avis-sure-t" hidden>
@@ -38,17 +53,17 @@ export function ask(place) {
     <p class="avis-msg" role="status"></p>`;
   const q = s => f.querySelector(s), sure = q(".avis-sure"), msg = q(".avis-msg"), btn = q(".avis-more button");
   const joke = JOKES[Math.floor(Math.random() * JOKES.length)];
-  q("textarea").placeholder = joke;
+  q("textarea").placeholder = joke; q("#avis-rando").value = rando.slice(0, 80);
   const confirmNone = on => { sure.hidden = !on; btn.hidden = on; };
   f.addEventListener("change", () => {
     const n = +f.elements.note.value; if (!n) return;
     q("output").textContent = WORDS[n];
-    q(".avis-more label").textContent = n <= 3 ? "Qu'est-ce qui vous a gêné ? (facultatif)" : "Un mot de plus ? (facultatif)";
+    q("[for=avis-text]").textContent = n <= 3 ? "Qu'est-ce qui vous a gêné ? (facultatif)" : "Un mot de plus ? (facultatif)";
     q("textarea").placeholder = n <= 3 ? JOKE_LOW : joke;
     for (const l of f.querySelectorAll(".avis-stars label")) l.classList.toggle("on", +l.firstChild.value <= n);
     confirmNone(false); msg.textContent = "";
   });
-  q(".avis-x").addEventListener("click", () => { remember({ t: Date.now() }); f.remove(); box = null; });
+  q(".avis-x")?.addEventListener("click", () => { remember({ t: Date.now() }); f.remove(); box = null; });
   q("[data-back]").addEventListener("click", () => { confirmNone(false); q("[name=note]").focus(); });
   q("[data-go]").addEventListener("click", () => { confirmNone(false); submit(); });
   // sans étoile : on demande si c'est un oubli ; sans rien du tout, il n'y a rien à envoyer
@@ -60,12 +75,16 @@ export function ask(place) {
   });
   async function submit() {
     btn.disabled = true; msg.textContent = "Envoi…";
-    const error = await send({ type: "note", note: +f.elements.note.value, message: q("textarea").value.trim(), email: "", nom: "", site: "" });
+    const texte = q("textarea").value.trim(), note = +f.elements.note.value, prenom = q("#avis-prenom").value.trim(), chemin = q("#avis-rando").value.trim();
+    const code = await deposit({ note, texte, prenom, rando: chemin, apres }).catch(() => "");
+    // e-mail d'annonce : sans lui l'avis reste à relire en ligne ; sans l'enregistrement, l'e-mail porte l'avis
+    const mail = send({ type: "note", note, message: texte, email: "", nom: prenom, rando: chemin, apres, garde: !!code, site: "" });
+    const error = code ? "" : await mail;
     btn.disabled = false;
-    if (error) { msg.innerHTML = 'Réessayez, ou passez par la page <a href="contact.html" target="_blank" rel="noopener">Votre avis</a>.'; msg.prepend(error + " "); return; }
-    remember({ fait: true });
-    const p = document.createElement("p"); p.className = "avis-msg"; p.tabIndex = -1; p.textContent = "Merci, votre avis est bien parti !";
+    if (error) { msg.innerHTML = 'Réessayez, ou écrivez à <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a>.'; msg.prepend(error + " "); return; }
+    remember({ fait: true, code });
+    const p = document.createElement("p"); p.className = "avis-msg"; p.tabIndex = -1; p.textContent = "Merci, votre avis est bien parti ! Il sera relu avant d'être affiché.";
     f.replaceChildren(p); p.focus();
   }
-  place.append(f);
+  return f;
 }
