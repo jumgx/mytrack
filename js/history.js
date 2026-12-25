@@ -47,14 +47,14 @@ async function connect() {
   authMod.onAuthStateChanged(fb.auth, u => { user = u; status = "ready"; emit(); if (u) sweepLinks().catch(() => { /* réessayé à la prochaine visite */ }); });
 }
 // Ouvre la fenêtre de Google. À appeler directement depuis un clic, sinon le navigateur la bloque.
-// Renvoie false si la personne a refermé la fenêtre.
+// Renvoie "cree" (nouveau compte), "connexion", ou false si la personne a refermé la fenêtre.
 export async function signIn() {
   if (!fb) throw new Error("le service de connexion n'a pas pu être chargé. Vérifiez votre connexion internet ou votre bloqueur de publicité, puis rechargez la page.");
   const { authMod, auth } = fb;
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });   // ordinateur partagé : on choisit toujours son compte
   auth.languageCode = "fr";
-  try { user = (await authMod.signInWithPopup(auth, provider)).user; return true; }
+  try { const r = await authMod.signInWithPopup(auth, provider); user = r.user; return authMod.getAdditionalUserInfo(r)?.isNewUser ? "cree" : "connexion"; }
   catch (e) {
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return false;
     throw new Error(SIGNIN_ERRORS[e.code] || e.message);

@@ -85,9 +85,9 @@ Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les 
 
 ## Compteurs anonymes
 
-`js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites, affiches commencées (chemin, GPX ou exemple), téléchargements (style, format, type de fichier). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local ni la préprod (`SITES`).
+`js/compteurs.js` ajoute 1 à un nombre du jour dans Firestore (`compteurs/{jour}.{événement}`) : visites et leur provenance (famille de sites, ou `?utm_source=…`), affiches commencées (chemin, GPX ou exemple), enregistrements (compte ou navigateur), téléchargements (style, format, type de fichier), partages (lien, menu, image, message), liens ouverts, comptes (créé, connexion, supprimé). Aucun nom, lieu, identifiant ni cookie. Ce sont des événements, pas des personnes, et n'importe qui peut techniquement les gonfler. Seul le site en ligne compte, pas les essais en local ni la préprod (`SITES`).
 
-Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés. Les formats absents de cette liste sont comptés dans « autre », et les PNG avec les JPG.
+Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant affiché, puis dans la console Firebase → Firestore → Données, créer la collection `proprietaires` avec un document dont l'ID est cet identifiant (un champ quelconque suffit). La page permet aussi de ne pas compter ses propres appareils. Tout nouveau style ou événement doit être ajouté à la liste de `firestore.rules`, sinon ses téléchargements ne sont pas comptés. Les formats absents de cette liste sont comptés dans « autre », et les PNG avec les JPG.
 
 ## Page « Votre avis »
 
@@ -97,9 +97,9 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 
 `js/mesure.js` affiche le bandeau de cookies et ne charge Google Analytics (`G-0PWLM9NLFZ`) qu'après un clic sur « Accepter ». Refuser a le même poids, ne pas répondre vaut refus, et « Gérer les cookies », en bas des pages, permet de changer d'avis (règles de la CNIL). Le choix est gardé 6 mois. Actif sur mytrackeditions.com seulement, et pas sur les appareils exclus depuis `#compteurs`.
 
-Sont envoyés : les écrans vus, `affiche_commencee` (origine) et `affiche_telechargee` (style, format, fichier). Jamais ce qui suit `#` dans l'adresse, car un lien de partage ouvre l'affiche. Tout nouvel envoi doit être ajouté à `confidentialite.html`.
+Sont envoyés : les écrans vus, `affiche_commencee` (origine), `affiche_enregistree` (emplacement), `affiche_telechargee` (style, format, fichier), `share` (method, format_partage), `lien_partage_ouvert`, `sign_up`, `login` et `compte_supprime` (method). Jamais ce qui suit `#` dans l'adresse, car un lien de partage ouvre l'affiche. Tout nouvel envoi doit être ajouté à `confidentialite.html`.
 
-Dans la console Google Analytics : « Mesures améliorées » (Flux de données) ajoute seul les défilements, les liens cliqués vers d'autres sites et l'usage des formulaires, sans le texte saisi ; Admin → Conservation des données → 14 mois au plus. Les paramètres `origine`, `style`, `format`, `fichier` se déclarent dans Admin → Définitions personnalisées pour apparaître dans les rapports.
+Dans la console Google Analytics : « Mesures améliorées » (Flux de données) ajoute seul les défilements, les liens cliqués vers d'autres sites et l'usage des formulaires, sans le texte saisi ; Admin → Conservation des données → 14 mois au plus. Les paramètres `origine`, `emplacement`, `style`, `format`, `fichier`, `method`, `format_partage` se déclarent dans Admin → Définitions personnalisées pour apparaître dans les rapports.
 
 ## Licences des bibliothèques
 

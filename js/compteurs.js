@@ -1,4 +1,4 @@
-// Compteurs anonymes : visites, affiches commencées, affiches téléchargées.
+// Compteurs anonymes : visites et leur provenance, affiches commencées, enregistrées, téléchargées, partagées, comptes.
 // Chaque événement ajoute 1 à un nombre dans Firestore (compteurs/{jour}.{événement}…). Rien d'autre n'est envoyé :
 // ni nom, ni lieu, ni date de rando, ni identifiant. L'envoi ne passe pas par le SDK Firebase, qui joindrait le compte
 // de la personne connectée. On compte donc des événements, pas des personnes.
@@ -28,16 +28,50 @@ function add(...parts) {
 }
 // formats permis par firestore.rules ; les autres sont comptés ensemble. PNG : compté avec les JPG.
 const COUNTED = ["carte-postale", "A4", "A3", "30x40", "38x48", "50x70"];
-export const countVisit = () => add("visite");
+// D'où vient la visite : une famille de sites, jamais l'adresse exacte. Un lien publié avec ?utm_source=instagram passe avant le reste.
+const SOURCES = {
+  google: ["Google", /(^|\.)google\.[a-z.]+$/], recherche: ["Autres moteurs de recherche", /(^|\.)(bing\.com|duckduckgo\.com|qwant\.com|ecosia\.org|yahoo\.com|search\.brave\.com|startpage\.com|lilo\.org)$/],
+  ia: ["Assistants IA", /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|mistral\.ai)$/],
+  instagram: ["Instagram", /(^|\.)instagram\.com$/], facebook: ["Facebook", /(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/], pinterest: ["Pinterest", /(^|\.)(pinterest\.[a-z.]+|pin\.it)$/],
+  whatsapp: ["WhatsApp", /(^|\.)(whatsapp\.com|wa\.me)$/], email: ["E-mail", /^(mail|outlook)\./],
+  chemins: ["Pages du site (chemins, avis…)", null], partage: ["Lien de partage reçu", null], direct: ["Accès direct ou origine inconnue", null], autre: ["Autres sites", null],
+};
+export function sourceOf(ref = document.referrer, url = location.href) {
+  const u = new URL(url), utm = (u.searchParams.get("utm_source") || "").toLowerCase();
+  if (/^#[sp]=/.test(u.hash)) return "partage";
+  if (utm) return Object.hasOwn(SOURCES, utm) ? utm : "autre";
+  if (!ref) return "direct";
+  let host = ""; try { host = new URL(ref).hostname; } catch { return "autre"; }
+  if (host === u.hostname) return "chemins";
+  const hit = k => SOURCES[k][1]?.test(host);
+  return hit("ia") ? "ia" : hit("email") ? "email" : Object.keys(SOURCES).find(hit) || "autre";
+}
+// Page rechargée ou retour en arrière : la provenance affichée par le navigateur est l'ancienne, on ne la recompte pas.
+const fresh = () => (performance.getEntriesByType("navigation")[0]?.type || "navigate") === "navigate";
+export const countVisit = () => { add("visite"); if (fresh()) add("source", sourceOf()); };
 export const countStart = from => { add("commencee", from); track("affiche_commencee", { origine: from }); };   // chemin | gpx | exemple
 export const countDownload = (style, format, output) => {
   const size = COUNTED.includes(format) ? format : "autre", type = output === "pdf" ? "pdf" : "jpg";
   add("telechargee", style, size, type); track("affiche_telechargee", { style, format: size, fichier: type });
 };
 
+export const countSave = where => { add("enregistree", where); track("affiche_enregistree", { emplacement: where }); };   // compte | navigateur
+// lien (créé) | menu (image envoyée par le menu de l'appareil) | image (téléchargée pour être partagée) | message (texte copié)
+export const countShare = (how, format) => { add("partagee", how); track("share", { method: how, content_type: "affiche", ...(format && { format_partage: format }) }); };
+export const countLinkOpened = () => { add("lienouvert"); track("lien_partage_ouvert"); };
+export const countAccount = what => { add("compte", what); track({ cree: "sign_up", connexion: "login", supprime: "compte_supprime" }[what], { method: "google" }); };   // cree | connexion | supprime
+
 // ---------------------------------------------------------------- page #compteurs, réservée à la propriétaire
 const $ = id => document.getElementById(id);
-const FROM = { chemin: "Départ et arrivée saisis", gpx: "Traces GPX importées", exemple: "Exemple ouvert" };
+const NAMES = {
+  commencee: { chemin: "Départ et arrivée saisis", gpx: "Traces GPX importées", exemple: "Exemple ouvert" },
+  enregistree: { compte: "Dans un compte", navigateur: "Dans le navigateur, sans compte" },
+  partagee: { lien: "Lien créé", menu: "Image envoyée depuis l'appareil", image: "Image de partage téléchargée", message: "Message copié" },
+  compte: { cree: "Compte créé", connexion: "Connexion à un compte existant", supprime: "Compte supprimé" },
+};
+const TOTALS = [["visite", "visites"], ["commencee", "affiches commencées"], ["enregistree", "enregistrements"], ["telechargee", "téléchargements"], ["partagee", "partages"], ["compte.cree", "comptes créés"]];
+const TABLES = [["source", "Provenance des visites"], ["commencee", "Affiches commencées"], ["format", "Téléchargements par format"], ["style", "Téléchargements par style"], ["fichier", "Téléchargements par type de fichier"],
+  ["enregistree", "Enregistrements"], ["partagee", "Partages"], ["compte", "Comptes"]];
 let days = 30, run = 0;
 export function setupCounters() {
   for (const b of $("stats-period").children) b.addEventListener("click", () => { days = +b.dataset.days; renderCounters(); });
@@ -63,27 +97,27 @@ export async function renderCounters() {
     return;
   }
   if (me !== run) return;
-  const sum = { visite: 0, commencee: 0, telechargee: 0 }, by = [{}, {}, {}, {}];
+  const sum = {}, by = Object.fromEntries(TABLES.map(([k]) => [k, {}]));
   const plus = (o, k, n) => { o[k] = (o[k] || 0) + n; };
   for (const { id, n } of rows) {
     const [, what, a, b, c] = id.split(".");
-    if (!(what in sum)) continue;
-    sum[what] += n;
-    if (what === "commencee") plus(by[0], FROM[a] || a, n);
+    plus(sum, what === "compte" ? "compte." + a : what, n);
+    if (NAMES[what]) plus(by[what], NAMES[what][a] || a, n);
+    if (what === "source") plus(by.source, SOURCES[a]?.[0] || a, n);
     if (what === "telechargee") {
-      plus(by[1], a === "tous" ? "Tous les styles d'un coup" : STYLES[a]?.label || a, n);
-      plus(by[2], b === "autre" ? "Taille libre" : FORMATS[b]?.label || b, n); plus(by[3], c.toUpperCase(), n);
+      plus(by.style, a === "tous" ? "Tous les styles d'un coup" : STYLES[a]?.label || a, n);
+      plus(by.format, b === "autre" ? "Taille libre" : FORMATS[b]?.label || b, n); plus(by.fichier, c.toUpperCase(), n);
     }
   }
   msg.textContent = rows.length ? "" : "Rien n'a encore été compté sur cette période.";
   const fr = n => n.toLocaleString("fr-FR"), el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const top = el("dl", null, "stats-top");
-  for (const [k, label] of [["visite", "visites"], ["commencee", "affiches commencées"], ["telechargee", "téléchargements"]]) {
-    const d = el("div"); d.append(el("dt", label), el("dd", fr(sum[k]))); top.append(d);
+  for (const [k, label] of TOTALS) {
+    const d = el("div"); d.append(el("dt", label), el("dd", fr(sum[k] || 0))); top.append(d);
   }
   box.append(top);
-  for (const [i, title] of ["Affiches commencées", "Téléchargements par style", "Téléchargements par format", "Téléchargements par type de fichier"].entries()) {
-    const list = Object.entries(by[i]).sort((a, b) => b[1] - a[1]);
+  for (const [k, title] of TABLES) {
+    const list = Object.entries(by[k]).sort((a, b) => b[1] - a[1]);
     if (!list.length) continue;
     const t = el("table"); t.append(el("caption", title));
     for (const [k, n] of list) { const r = el("tr"), h = el("th", k); h.scope = "row"; r.append(h, el("td", fr(n))); t.append(r); }
