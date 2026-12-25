@@ -13,7 +13,7 @@ import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
 import { trackScreen } from "./mesure.js";
-import { countVisit, countStart, countDownload, setupCounters, renderCounters } from "./compteurs.js";
+import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
@@ -1673,7 +1673,7 @@ async function makeLink() {
   let err = "";
   try {
     const json = JSON.stringify(projectCopy()), uid = ownerId(), { code, end } = await history.createShare(sharedProject());
-    lastLink = { json, uid, end, url: SITE() + "#s=" + code };
+    lastLink = { json, uid, end, url: SITE() + "#s=" + code }; countShare("lien");
   } catch (e) { err = "Lien non créé : " + (e.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : e.message); }
   linkBusy = false; renderLink(err);
   if (lastLink && !$("telecharger").hidden) $("share-link").focus();
@@ -1685,7 +1685,7 @@ async function copyLink() {
 }
 const SITE = () => location.origin + location.pathname;
 const ALL = Object.keys(STYLES);
-const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
+const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {
@@ -1711,6 +1711,7 @@ async function openShared(read) {
     await applyProject(p);
     window.history.replaceState(null, "", "#editeur");
     show("editeur");
+    countLinkOpened();
     $("preview-info").textContent = "Affiche ouverte depuis un lien de partage." + (put?.id ? " Votre affiche précédente est dans Mes cartes." : "");
   } catch (e) { home(); tell("Lien impossible à ouvrir", `Cette affiche n'a pas pu être ouverte : ${e.message}`); }
 }
@@ -2024,7 +2025,7 @@ function updatePlaceholders(model) {
 function setupDownload() {
   telecharger.setup({
     get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
-    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, renderLink, shareText,
+    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
     // Avant le 25/12, toute affiche naissait en A3 : sans choix de taille connu, l'écran propose l'A4. Une carte déjà enregistrée le reste.
     proposeA4() {
       if (state.sized || state.format !== "A3") return;
@@ -2277,7 +2278,7 @@ async function onLeave() {
     const done = await history.deleteAccount(() => { begun = true; msg.textContent = "Suppression en cours…"; });
     if (!done) { msg.textContent = "Fenêtre de Google refermée : rien n'a été supprimé."; return; }
     if (kept?.uid === uid) setKept(null);
-    box.close();
+    countAccount("supprime"); box.close();
     tell("Votre compte est supprimé", "Vos cartes en ligne et vos liens de partage sont effacés. Ce qui était gardé dans ce navigateur y reste.");
   } catch (e) {
     msg.classList.add("err");
@@ -2292,7 +2293,7 @@ async function keepCard() {
   try {
     const put = await storeCard("Enregistrée");
     if (!put) { info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
-    setKept(put.id, put.project);
+    setKept(put.id, put.project); countSave(history.currentUser() ? "compte" : "navigateur");
     info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
       + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
   } catch (e) { tell("Carte non enregistrée", `${e.message} Votre affiche est toujours là : réessayez dans un instant.`); }
@@ -2313,7 +2314,8 @@ async function onSignIn(btn) {
   const box = btn.closest(".signin"), msg = box.querySelector("[data-signin-msg]");
   msg.textContent = ""; btn.disabled = true;
   try {
-    if (!await history.signIn()) return;
+    const how = await history.signIn(); if (!how) return;
+    countAccount(how);
     if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
     else if (btn.closest("#telecharger")) await makeLink();
   } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
