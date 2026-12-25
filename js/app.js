@@ -37,7 +37,7 @@ const blank = () => ({
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
-  format: "A3", orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",
+  format: "A4", sized: false, orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",   // A4 par défaut (Julie, 25/12) ; sized : taille choisie par la personne
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -133,8 +133,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=60";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=60")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=61";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=61")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -146,7 +146,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=60`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=61`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -211,7 +211,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=60" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=61" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -486,7 +486,7 @@ async function buildDirect(input, say) {
   const regions = await Promise.race([autoRegions(pts, null, null).catch(() => []), new Promise(ok => setTimeout(ok, 15000, []))]);
   const keep = state, from = properName(a.typed, a), to = properName(b.typed, b);
   state = blank(); setKept(null);
-  Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
+  Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
   state.input = { ...input, endDate: "" };
   state.title = from === to ? `Autour ${deFr(to)}` : `${cap(deFr(from))} ${aFr(to)}`;
   state.route = { source: "direct", name: state.title, points: pts };
@@ -582,7 +582,7 @@ async function generate(ev) {
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank(); setKept(null);
     // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (Julie, 22/12)
-    Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
+    Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
     followElevation(r);
@@ -803,7 +803,7 @@ async function buildFromTraces(mode, say) {
   }
   const one = L.length === 1, from = endsOf(L[0]).from, to = endsOf(L.at(-1)).to;
   const keep = state; state = blank(); setKept(null);
-  Object.assign(state, { palette: "noir", mono: false, format: keep.format, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
+  Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, ...pickedStyle() });
   state.title = one || !from || !to ? L[0].name : from === to ? `Autour ${deFr(to)}` : `${cap(deFr(from))} ${aFr(to)}`;
   state.route = { source: "gpx", name: state.title, points: pts };
   state.start = { ...state.start, name: from || one && $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
@@ -932,7 +932,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=60`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=61`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -2026,6 +2026,14 @@ function setupDownload() {
   telecharger.setup({
     get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
     photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
+    // Avant le 25/12, toute affiche naissait en A3 : sans choix de taille connu, l'écran propose l'A4. Une carte déjà enregistrée le reste.
+    proposeA4() {
+      if (state.sized || state.format !== "A3") return;
+      const same = !!kept && kept.json === stamp();
+      state.format = "A4"; state.dpi = formatOf("A4").dpi;
+      if (same) kept.json = stamp();
+      changed();
+    },
     watermark: async c => { if (WATERMARK) await watermark(c); },
     // Garde une trace du téléchargement dans Mes cartes ; même affiche téléchargée ou enregistrée plusieurs fois : une seule carte
     keeper() {
@@ -2139,7 +2147,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=60")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=61")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2442,7 +2450,7 @@ function setup() {
   $("btn-zoom").addEventListener("click", () => { if (lastPage) zoom.open($("preview")); });
   $("btn-wall").addEventListener("click", openWall);
   $("wall-close").addEventListener("click", closeWall);
-  $("wall-keep").addEventListener("click", () => { state.format = wallFormat; state.dpi = formatOf(wallFormat).dpi; closeWall(); changed(); });
+  $("wall-keep").addEventListener("click", () => { state.format = wallFormat; state.sized = true; state.dpi = formatOf(wallFormat).dpi; closeWall(); changed(); });
   addEventListener("resize", () => { if (!$("wall").hidden) drawWall(); });
   $("wall").addEventListener("click", e => { if (e.target.id === "wall") closeWall(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("wall").hidden) closeWall(); });
