@@ -33,8 +33,8 @@ if ($lire('site') !== '') repondre(200);   // piège rempli : un robot, à qui o
 $type = $lire('type'); $message = $lire('message'); $nom = $lire('nom'); $email = $lire('email');
 if (!isset(TYPES[$type])) repondre(400, "Choisissez le type de message.");
 $note = $type === 'note' ? ($d['note'] ?? null) : null;
-if ($type === 'note' && (!is_int($note) || $note < 1 || $note > 5)) repondre(400, "Choisissez une note.");
-if (!($type === 'note' && $message === '') && !preg_match('/^.{1,5000}$/us', $message)) repondre(400, "Le message est vide ou dépasse 5 000 caractères.");
+if ($type === 'note' && (!is_int($note) || $note < 0 || $note > 5)) repondre(400, "Choisissez une note.");
+if (!($note && $message === '') && !preg_match('/^.{1,5000}$/us', $message)) repondre(400, "Le message est vide ou dépasse 5 000 caractères.");
 if (!preg_match('/^[^\x00-\x1f\x7f]{0,80}$/u', $nom)) repondre(400, "Le prénom est trop long.");
 // seule l'adresse va dans les en-têtes de l'e-mail : aucun retour à la ligne ni caractère qui en ajouterait une autre
 if ($email !== '' && (strlen($email) > 200 || !filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\s,;<>"()]/', $email))) repondre(400, "L'adresse e-mail semble incomplète.");
@@ -60,7 +60,7 @@ if (count($envois) >= PAR_HEURE || count(array_keys(array_column($envois, 1), $q
   repondre(429, "Trop de messages sont partis en peu de temps. Réessayez dans une heure.");
 }
 
-$intitule = $type === 'note' ? "Note $note/5" : TYPES[$type];
+$intitule = $type === 'note' ? ($note ? "Note $note/5" : 'Commentaire sans note') : TYPES[$type];
 $corps = ($message !== '' ? $message : '(sans commentaire)') . "\n\n__________\nType : " . $intitule
   . "\nPrénom : " . ($nom !== '' ? $nom : 'non donné')
   . "\nE-mail : " . ($email !== '' ? $email . ' (« Répondre » lui écrit directement)' : 'non donné, pas de réponse possible');

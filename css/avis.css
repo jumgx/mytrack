@@ -14,3 +14,5 @@
 .avis-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;color:var(--ink2);cursor:pointer}
 .dl-cta .avis-msg{margin:8px 0 0;font-size:14px;outline:none}.dl-cta .avis-msg:empty{display:none}.dl-cta .avis-msg:only-child{margin:0;font-weight:600}
 .avis-msg a{text-decoration:underline}
+.avis-more textarea::placeholder{color:#55544e;opacity:1}
+.avis-sure{margin-top:8px}.avis-sure p{margin:0 0 8px;font-size:14px;font-weight:600;outline:none}.avis-sure .pill{margin:0 4px 4px 0}
