@@ -65,13 +65,14 @@ export const FORMATS = {
   "A2":            { label: "A2 42 × 59,4 cm",          w: 420, h: 594, margin: 0, dpi: 300 },
   "A1":            { label: "A1 59,4 × 84,1 cm",        w: 594, h: 841, margin: 0, dpi: 200 },
   "30x40":         { label: "30 × 40 cm",               w: 300, h: 400, margin: 0, dpi: 300 },
-  "38x48":         { label: "38 × 48 cm",               w: 380, h: 480, margin: 0, dpi: 300 },
   "40x50":         { label: "40 × 50 cm",               w: 400, h: 500, margin: 0, dpi: 300 },
   "50x70":         { label: "50 × 70 cm",               w: 500, h: 700, margin: 0, dpi: 200 },
 };
 // Résolution : 300 dpi jusqu'à l'A2, 200 jusqu'à l'A1, 150 au-delà. Plus l'affiche est grande, plus on la regarde de loin,
 // et l'image reste à la portée des navigateurs (environ 35 millions de pixels au plus, un peu plus pour les très grandes).
 export const dpiFor = (w, h) => w * h <= 420 * 594 ? 300 : w * h <= 594 * 841 ? 200 : 150;
+// Basse définition, proposée d'abord (Julie, 25/12) : 150 dpi jusqu'à l'A3, où les mentions en petits caractères restent lisibles, 100 au-delà.
+export const lowDpiFor = (w, h) => w * h <= 297 * 420 ? 150 : 100;
 // Cadre d'une autre taille : la clé contient les dimensions en cm (« 40x50 », « 24.5x30 »).
 export const CUSTOM_CM = { min: 8, maxW: 100, maxH: 140 };
 export function customKey(a, b) {

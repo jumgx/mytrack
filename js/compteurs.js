@@ -72,7 +72,7 @@ export async function renderCounters() {
     if (what === "commencee") plus(by[0], FROM[a] || a, n);
     if (what === "telechargee") {
       plus(by[1], a === "tous" ? "Tous les styles d'un coup" : STYLES[a]?.label || a, n);
-      plus(by[2], b === "autre" ? "Taille libre" : FORMATS[b]?.label || b, n); plus(by[3], c.toUpperCase(), n);
+      plus(by[2], b === "autre" ? "Taille libre" : FORMATS[b]?.label || b.replace("x", " × ") + " cm", n); plus(by[3], c.toUpperCase(), n);
     }
   }
   msg.textContent = rows.length ? "" : "Rien n'a encore été compté sur cette période.";

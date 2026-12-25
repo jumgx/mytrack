@@ -33,7 +33,7 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=59">
+<link rel="stylesheet" href="css/app.css?v=61">
 </head>
 <body>
 <script>
@@ -69,7 +69,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=59" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=61" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des treize styles</p>
@@ -593,9 +593,11 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
       <h2 id="paper-t">Papier de l'imprimeur</h2>
       <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
+      <h2 id="def-t">Définition</h2>
+      <div class="seg duo-seg" id="dl-def" role="radiogroup" aria-labelledby="def-t"></div>
+      <p class="muted small" id="dl-dpi"></p>
       <h2 id="file-t">Fichier</h2>
       <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
-      <p class="muted small" id="dl-dpi"></p>
       <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
       <div id="quality" class="quality" aria-live="polite" hidden></div>
       <div class="dl-cta">
@@ -648,34 +650,34 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/bd.js": "./js/bd.js?v=59",
-  "./js/blocs.js": "./js/blocs.js?v=59",
-  "./js/compteurs.js": "./js/compteurs.js?v=59",
-  "./js/config.js": "./js/config.js?v=59",
-  "./js/credits.js": "./js/credits.js?v=59",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=59",
-  "./js/generate.js": "./js/generate.js?v=59",
-  "./js/gpx.js": "./js/gpx.js?v=59",
-  "./js/history.js": "./js/history.js?v=59",
-  "./js/mesure.js": "./js/mesure.js?v=59",
-  "./js/model.js": "./js/model.js?v=59",
-  "./js/pictos.js": "./js/pictos.js?v=59",
-  "./js/pixel.js": "./js/pixel.js?v=59",
-  "./js/poster.js": "./js/poster.js?v=59",
-  "./js/print.js": "./js/print.js?v=59",
-  "./js/recit.js": "./js/recit.js?v=59",
-  "./js/relief.js": "./js/relief.js?v=59",
-  "./js/salon.js": "./js/salon.js?v=59",
-  "./js/sources.js": "./js/sources.js?v=59",
-  "./js/styles.js": "./js/styles.js?v=59",
-  "./js/telecharger.js": "./js/telecharger.js?v=59",
-  "./js/traces.js": "./js/traces.js?v=59",
-  "./js/voies.js": "./js/voies.js?v=59",
-  "./js/zip.js": "./js/zip.js?v=59",
-  "./js/zoom.js": "./js/zoom.js?v=59"
+  "./js/bd.js": "./js/bd.js?v=61",
+  "./js/blocs.js": "./js/blocs.js?v=61",
+  "./js/compteurs.js": "./js/compteurs.js?v=61",
+  "./js/config.js": "./js/config.js?v=61",
+  "./js/credits.js": "./js/credits.js?v=61",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=61",
+  "./js/generate.js": "./js/generate.js?v=61",
+  "./js/gpx.js": "./js/gpx.js?v=61",
+  "./js/history.js": "./js/history.js?v=61",
+  "./js/mesure.js": "./js/mesure.js?v=61",
+  "./js/model.js": "./js/model.js?v=61",
+  "./js/pictos.js": "./js/pictos.js?v=61",
+  "./js/pixel.js": "./js/pixel.js?v=61",
+  "./js/poster.js": "./js/poster.js?v=61",
+  "./js/print.js": "./js/print.js?v=61",
+  "./js/recit.js": "./js/recit.js?v=61",
+  "./js/relief.js": "./js/relief.js?v=61",
+  "./js/salon.js": "./js/salon.js?v=61",
+  "./js/sources.js": "./js/sources.js?v=61",
+  "./js/styles.js": "./js/styles.js?v=61",
+  "./js/telecharger.js": "./js/telecharger.js?v=61",
+  "./js/traces.js": "./js/traces.js?v=61",
+  "./js/voies.js": "./js/voies.js?v=61",
+  "./js/zip.js": "./js/zip.js?v=61",
+  "./js/zoom.js": "./js/zoom.js?v=61"
 } }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=59"></script>
+<script type="module" src="js/app.js?v=61"></script>
 </body>
 </html>
