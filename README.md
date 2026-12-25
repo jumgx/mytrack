@@ -91,7 +91,9 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 
 ## Page « Votre avis »
 
-`contact.html` (texte et champs), `js/contact.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+`contact.html` (texte et champs), `js/contact.js`, `js/envoi.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+
+Après un téléchargement réussi, `js/avis.js` propose sous le bouton une note de 1 à 5 et un commentaire facultatif, envoyés de la même façon (« [Avis] Note 4/5 »). La question ne revient pas après une réponse, et seulement après 90 jours si elle a été fermée.
 
 ## Google Analytics, avec accord
 

@@ -1,0 +1,16 @@
+/* note demandée après un téléchargement (js/avis.js) */
+.avis{position:relative;margin-top:4px;padding:12px 14px;border-radius:12px;background:var(--trail-tint)}
+.avis fieldset{margin:0;padding:0;border:0;min-width:0}.avis legend{padding:0;font-size:15px;font-weight:600}
+.avis-stars{display:flex;align-items:center;margin:2px 0 0 -8px}
+.avis-stars label{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;cursor:pointer}
+.avis-stars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.avis-stars svg{width:30px;height:30px;fill:#fff;stroke:var(--trail-text);stroke-width:1.6;stroke-linejoin:round}
+.avis-stars .on svg{fill:var(--trail-btn);stroke:var(--trail-btn)}
+.avis-stars label:has(:focus-visible){outline:3px solid var(--trail);outline-offset:-2px}
+.avis-stars output{margin-left:8px;font-size:14px;font-weight:500;color:var(--ink2)}
+.avis-more{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:6px}
+.avis-more label{font-size:14px;font-weight:500}
+.avis-more textarea{width:100%;padding:9px 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px;line-height:1.4;resize:vertical}
+.avis-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;font-size:22px;line-height:1;color:var(--ink2);cursor:pointer}
+.dl-cta .avis-msg{margin:8px 0 0;font-size:14px;outline:none}.dl-cta .avis-msg:empty{display:none}.dl-cta .avis-msg:only-child{margin:0;font-weight:600}
+.avis-msg a{text-decoration:underline}

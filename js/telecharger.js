@@ -7,6 +7,7 @@ import { renderPoster } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
 import { plansFor, cellsOn, pdfPage, startSheet, putOnSheet, markSheet, setJpegDpi, setPngDpi } from "./print.js";
 import { newZip, crc32 } from "./zip.js";
+import * as avis from "./avis.js";
 
 const $ = id => document.getElementById(id), NB = "\u00a0";
 const ALL = Object.keys(STYLES);
@@ -233,6 +234,7 @@ async function exportHD() {
     app.download(blob, name); app.countDownload(all ? "tous" : styleOf(snap.style), snap.format, output); done = true;
     status(`Fichier prêt, ${mo(blob.size / 1e6)}${NB}: ${name}` + (dpi < cur.dpi ? `. Résolution ramenée à ${dpi} dpi, la plus haute que cet appareil accepte` : "")
       + (missing ? `. Attention${NB}: ${missing} morceau(x) de carte manquant(s), réessayez` : "") + (failed.length ? `. Non créé${NB}: ${failed.join(", ")}. Réessayez` : "") + ".", !!missing || !!failed.length);
+    if (!missing && !failed.length) avis.ask($("btn-export").parentElement);
     await keep({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (plan.exact || !plan.cut ? "" : ` sur ${plan.name}`) + (cur.all ? ` · ${count} styles` : ""),
       output, dpi, size: `${Math.round(f.w * dpi / 25.4)} × ${Math.round(f.h * dpi / 25.4)} px`, fileName: name }, t => { $("export-status").textContent += " " + t; });
   } catch (e) { console.error(e); status(String(e.message).startsWith(TOO_BIG) ? TOO_BIG + " : choisissez une taille plus petite ou utilisez un ordinateur." : e.message, true); }
@@ -367,6 +369,7 @@ async function saveShare() {
     app.download(zip.blob(), name);
   } else app.download(files[0], name);
   $("share-msg").textContent = `Fichier prêt${NB}: ${name}`;
+  avis.ask($("share-msg").parentElement);
 }
 async function sendShare() {
   const files = shareFiles, msg = $("share-msg"); if (!files) return;
