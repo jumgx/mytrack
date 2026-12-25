@@ -18,9 +18,12 @@ function choice() {
 }
 function gtag() { window.dataLayer.push(arguments); }
 
+// Arrivée depuis une affiche partagée : lien « #s=… » ou adresse du message (?de=message). Lu une fois, car l'application change ensuite l'adresse.
+const SHARED = /^#[sp]=/.test(location.hash) ? "lien" : new URLSearchParams(location.search).get("de") === "message" ? "message" : "";
 // Adresse envoyée : jamais ce qui suit « # » (un lien de partage y ouvre l'affiche) ni les paramètres, sauf ceux de campagne.
 function address(screen) {
   const utm = [...new URLSearchParams(location.search)].filter(([k]) => /^utm_(source|medium|campaign|content|term)$/.test(k));
+  if (!utm.length && SHARED) utm.push(["utm_source", "partage"], ["utm_medium", SHARED], ["utm_campaign", "affiche"]);
   return location.origin + location.pathname + (screen && screen !== "accueil" ? screen : "") + (utm.length ? "?" + new URLSearchParams(utm) : "");
 }
 
