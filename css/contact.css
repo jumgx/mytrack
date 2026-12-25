@@ -29,3 +29,5 @@
 .ct-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
 .ct :is(button,a):focus-visible{outline:3px solid var(--trail);outline-offset:2px}
 @media (max-width:560px){.ct{padding-top:30px}.ct-types,.ct-two{grid-template-columns:minmax(0,1fr)}#ct-send{align-self:stretch}}
+.ct-h2,.ct-stars h2{margin:0 0 6px;font-size:24px;line-height:1.2}.ct-stars{margin:0 0 44px}.ct-stars .avis{margin-top:14px;padding:18px}.ct-after{margin-bottom:22px}.ct-hint a{text-decoration:underline}
+#ct-status{white-space:pre-line;margin:12px 0 0;font-weight:600}

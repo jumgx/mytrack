@@ -189,6 +189,33 @@ export async function readCounters(day) {
   return snap.docs.map(d => ({ id: d.id, n: d.data().n || 0 }));
 }
 
+// Avis (page #avis-recus) : les règles ne laissent lister et décider que la propriétaire.
+const KEPT = 365 * 864e5;   // un avis refusé est effacé au bout de 12 mois, à l'ouverture de la page (confidentialite.html)
+const reviewsWith = async statut => {
+  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.query(fs.collection(db, "avis"), fs.where("statut", "==", statut))));
+  return snap.docs.map(d => { const v = d.data(), t = v.createdAt.toMillis(); return { ...v, id: d.id, t, d: new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), a: v.apres }; }).sort((x, y) => y.t - x.t);
+};
+export async function readReviews() {
+  const [attente, publie, refuse] = await Promise.all(["attente", "publie", "refuse"].map(reviewsWith)), { fs, db } = fb;
+  const old = refuse.filter(a => Date.now() - a.t > KEPT);
+  for (const a of old) fs.deleteDoc(fs.doc(db, "avis", a.id)).catch(() => { /* réessayé à la prochaine ouverture */ });
+  // l'adresse e-mail ne sert qu'à répondre : effacée au bout de 12 mois
+  for (const a of [...attente, ...publie]) if (a.email && Date.now() - a.t > KEPT) fs.updateDoc(fs.doc(db, "avis", a.id), { email: "" }).catch(() => { /* idem */ });
+  return { attente, publie, refuse: refuse.filter(a => !old.includes(a)) };
+}
+// Change l'état d'un avis et réécrit dans la même opération la liste publique (vitrine/avis), sans les codes des avis.
+// `change` : { statut, motif } ou { reponse, reponseLe }.
+export async function changeReview(id, change) {
+  const { fs, db } = fb, ref = fs.doc(db, "avis", id), [published, snap] = await Promise.all([reviewsWith("publie"), inTime(fs.getDoc(ref))]);
+  const list = published.filter(a => a.id !== id);
+  const v = { ...snap.data(), ...change };
+  if (v.statut === "publie") { const d = new Date(v.createdAt.toMillis()).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); list.push({ ...v, d, a: v.apres }); }
+  const batch = fs.writeBatch(db);
+  batch.update(ref, change);
+  batch.set(fs.doc(db, "vitrine", "avis"), { liste: JSON.stringify(list.map(({ note, texte, prenom, rando, d, a, reponse, reponseLe }) => ({ note, texte, prenom, rando, d, a, ...(reponse && { r: reponse, rl: reponseLe }) }))) });
+  await inTime(batch.commit());
+}
+
 export function projectOf(entry) { return typeof entry.project === "string" ? JSON.parse(entry.project) : entry.project; }
 
 export async function remove(id) {

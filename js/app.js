@@ -14,6 +14,7 @@ import * as traces from "./traces.js";
 import * as history from "./history.js";
 import { trackScreen } from "./mesure.js";
 import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
+import { renderReviews } from "./avis-recus.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
@@ -90,7 +91,7 @@ function followElevation(r) {
 
 // ================================================================== navigation
 const HOME_PARTS = ["comment", "styles-galerie", "tailles", "questions"];
-const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "infos", "assemblage", "editeur", "telecharger"];
+const SCREENS = ["accueil", "exemples", "mes-cartes", "compteurs", "avis-recus", "infos", "assemblage", "editeur", "telecharger"];
 // noms lus dans Google Analytics
 const SCREEN_NAMES = { accueil: "Accueil", exemples: "Exemples", "mes-cartes": "Mes cartes", infos: "Saisie", assemblage: "Assemblage GPX", editeur: "Éditeur", telecharger: "Télécharger" };
 function route() {
@@ -122,7 +123,7 @@ function show(s, { keep = false } = {}) {
   if (s === "assemblage") renderAsm();
   if (s === "exemples") renderExamples();
   if (s === "mes-cartes") renderCards();
-  if (s === "compteurs") renderCounters(); else trackScreen(s, SCREEN_NAMES[s]);
+  if (s === "compteurs") renderCounters(); else if (s === "avis-recus") renderReviews(); else trackScreen(s, SCREEN_NAMES[s]);
   if (s !== "accueil" || !HOME_PARTS.includes(location.hash.slice(1))) window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -2465,7 +2466,7 @@ setup(); setupCounters(); countVisit();
 (async () => {
   loadFonts();
   await loadStoredPhoto();
-  history.onChange(() => { renderAccounts(); updKeep(); if (!$("telecharger").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); });
+  history.onChange(() => { renderAccounts(); updKeep(); if (!$("telecharger").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); if (!$("avis-recus").hidden) renderReviews(); });
   renderAccounts();
   history.init().catch(() => { /* l'historique restera local */ });
   let p = null;

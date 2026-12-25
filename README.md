@@ -91,7 +91,15 @@ Pour les lire, sur la page `#compteurs` : se connecter, copier l'identifiant aff
 
 ## Page « Votre avis »
 
-`contact.html` (texte et champs), `js/contact.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+`contact.html` (texte et champs), `js/contact.js`, `js/envoi.js` et `envoyer.php`, qui envoie le message à hello@mytrackeditions.com par la fonction `mail()` d'OVH, sans mot de passe ni service tiers. « Répondre » écrit à la personne si elle a laissé son adresse. Contre les robots : un champ piège, un petit calcul fait par le navigateur (`BITS`, même valeur dans les deux fichiers) et une limite d'envois par heure (`PAR_HEURE`, `PAR_HEURE_PERSONNE`). GitHub Pages n'exécute pas PHP : là-bas, comme en cas de panne, la page propose d'écrire avec sa propre messagerie. Suivi des envois et des erreurs : espace client OVH → hébergement → Scripts e-mails.
+
+## Avis avec étoiles
+
+Après un téléchargement réussi, `js/avis.js` propose sous le bouton une note de 1 à 5, un commentaire, un prénom et la rando, tous facultatifs. Le même formulaire est toujours présent dans `contact.html`. La question ne revient pas après une réponse, et seulement après 90 jours si elle a été fermée.
+
+Une adresse e-mail facultative permet de recevoir la réponse. L'avis est déposé dans Firestore (`avis/{code}`), toujours en attente, et annoncé par e-mail. **Pour le publier ou le refuser** : page `#avis-recus` (`js/avis-recus.js`), avec le même compte que `#compteurs`. « Répondre » enregistre une réponse montrée sous l'avis publié, et à son auteur dans `contact.html` ; si une adresse a été laissée, elle ouvre aussi la messagerie avec le texte prêt (`envoyer.php` n'écrit jamais à un visiteur). Les règles Firestore n'autorisent personne à changer une note ou un texte, même la propriétaire. À chaque décision, la liste publique est réécrite dans un seul document, `vitrine/avis` (1 Mo au plus).
+
+`js/avis-publies.js` lit ce document et remplit chaque élément `[data-avis]` : bande à faire défiler à l'accueil et sur les pages `affiche-….html` (avis du chemin d'abord, puis les mieux notés), liste complète dans `avis.html`, qui contient aussi les règles de publication. Sans avis publié, la bande reste cachée. Nouvelle page de chemin : ajouter sa clé à `TRAILS`.
 
 ## Google Analytics, avec accord
 

@@ -11,8 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=62">
-<link rel="stylesheet" href="css/contact.css?v=1">
+<link rel="stylesheet" href="css/app.css?v=63">
+<link rel="stylesheet" href="css/avis.css?v=63">
+<link rel="stylesheet" href="css/contact.css?v=63">
+<script type="importmap">
+{ "imports": { "./js/avis.js": "./js/avis.js?v=63", "./js/avis-publies.js": "./js/avis-publies.js?v=63", "./js/envoi.js": "./js/envoi.js?v=63", "./js/firebase-config.js": "./js/firebase-config.js?v=63" } }
+</script>
 </head>
 <body>
 <nav class="bar">
@@ -23,6 +27,15 @@
   <h1>Votre avis m'intéresse</h1>
   <p class="ct-lead">Ce site est fait avec amour ❤️ et il est encore en version Beta. Un problème, une idée, un petit mot&nbsp;: je suis preneuse de toute remarque.</p>
 
+  <section class="ct-stars" aria-labelledby="ct-stars-t">
+    <h2 id="ct-stars-t">Noter le site</h2>
+    <p class="ct-hint">Des étoiles, un commentaire, ou les deux. Je relis chaque avis, puis il est affiché sur le site. <a href="avis.html">Lire les avis et les règles</a></p>
+    <p id="ct-status" hidden></p>
+    <div id="ct-review"></div>
+  </section>
+
+  <h2 class="ct-h2">M'écrire</h2>
+  <p class="ct-hint ct-after">Ce message reste entre nous, il n'est jamais publié.</p>
   <form id="ct-form" action="envoyer.php" method="post" novalidate>
     <fieldset>
       <legend>Vous voulez…</legend>
@@ -72,7 +85,7 @@
   </section>
 </main>
 <p class="foot"><a href="./">Accueil</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
-<script type="module" src="js/mesure.js?v=62"></script>
-<script type="module" src="js/contact.js?v=1"></script>
+<script type="module" src="js/mesure.js?v=63"></script>
+<script type="module" src="js/contact.js?v=63"></script>
 </body>
 </html>
