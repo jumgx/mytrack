@@ -368,18 +368,19 @@ async function saveShare() {
     for (const f of files) zip.add(f.name, new Uint8Array(await f.arrayBuffer()));
     app.download(zip.blob(), name);
   } else app.download(files[0], name);
+  app.countShare("image", shareKind);
   $("share-msg").textContent = `Fichier prêt${NB}: ${name}`;
   avis.ask($("share-msg").parentElement);
 }
 async function sendShare() {
   const files = shareFiles, msg = $("share-msg"); if (!files) return;
   if (!canShareFiles() || !navigator.canShare({ files })) return saveShare();
-  try { await navigator.share({ files, title: app.state.title || "MY TRACK Editions", text: app.shareText() }); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; }
+  try { await navigator.share({ files, title: app.state.title || "MY TRACK Editions", text: app.shareText() }); app.countShare("menu", shareKind); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; }
   catch (e) { if (e.name !== "AbortError") msg.textContent = "Le menu de partage ne s'est pas ouvert. Téléchargez l'image, puis joignez-la à votre message."; }
 }
 async function copyText() {
   const b = $("share-copy");
-  try { await navigator.clipboard.writeText(app.shareText()); b.textContent = "Copié"; setTimeout(() => { b.textContent = "Copier"; }, 2500); }
+  try { await navigator.clipboard.writeText(app.shareText()); app.countShare("message"); b.textContent = "Copié"; setTimeout(() => { b.textContent = "Copier"; }, 2500); }
   catch { getSelection().selectAllChildren($("share-text")); $("share-msg").textContent = "Copiez le message sélectionné."; }
 }
 

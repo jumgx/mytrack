@@ -13,7 +13,7 @@ import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
 import { trackScreen } from "./mesure.js";
-import { countVisit, countStart, countDownload, setupCounters, renderCounters } from "./compteurs.js";
+import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
 const $ = id => document.getElementById(id);
@@ -133,8 +133,8 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=59";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=59")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=60";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=60")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -146,7 +146,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=59`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=60`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -211,7 +211,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=59" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=60" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -932,7 +932,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=59`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=60`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1673,7 +1673,7 @@ async function makeLink() {
   let err = "";
   try {
     const json = JSON.stringify(projectCopy()), uid = ownerId(), { code, end } = await history.createShare(sharedProject());
-    lastLink = { json, uid, end, url: SITE() + "#s=" + code };
+    lastLink = { json, uid, end, url: SITE() + "#s=" + code }; countShare("lien");
   } catch (e) { err = "Lien non créé : " + (e.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : e.message); }
   linkBusy = false; renderLink(err);
   if (lastLink && !$("telecharger").hidden) $("share-link").focus();
@@ -1685,7 +1685,7 @@ async function copyLink() {
 }
 const SITE = () => location.origin + location.pathname;
 const ALL = Object.keys(STYLES);
-const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}`;
+const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {
@@ -1711,6 +1711,7 @@ async function openShared(read) {
     await applyProject(p);
     window.history.replaceState(null, "", "#editeur");
     show("editeur");
+    countLinkOpened();
     $("preview-info").textContent = "Affiche ouverte depuis un lien de partage." + (put?.id ? " Votre affiche précédente est dans Mes cartes." : "");
   } catch (e) { home(); tell("Lien impossible à ouvrir", `Cette affiche n'a pas pu être ouverte : ${e.message}`); }
 }
@@ -2024,7 +2025,7 @@ function updatePlaceholders(model) {
 function setupDownload() {
   telecharger.setup({
     get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
-    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, renderLink, shareText,
+    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
     watermark: async c => { if (WATERMARK) await watermark(c); },
     // Garde une trace du téléchargement dans Mes cartes ; même affiche téléchargée ou enregistrée plusieurs fois : une seule carte
     keeper() {
@@ -2138,7 +2139,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=59")).json();
+    const p = await (await fetch("exemples/" + ex.file + "?v=60")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2269,7 +2270,7 @@ async function onLeave() {
     const done = await history.deleteAccount(() => { begun = true; msg.textContent = "Suppression en cours…"; });
     if (!done) { msg.textContent = "Fenêtre de Google refermée : rien n'a été supprimé."; return; }
     if (kept?.uid === uid) setKept(null);
-    box.close();
+    countAccount("supprime"); box.close();
     tell("Votre compte est supprimé", "Vos cartes en ligne et vos liens de partage sont effacés. Ce qui était gardé dans ce navigateur y reste.");
   } catch (e) {
     msg.classList.add("err");
@@ -2284,7 +2285,7 @@ async function keepCard() {
   try {
     const put = await storeCard("Enregistrée");
     if (!put) { info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
-    setKept(put.id, put.project);
+    setKept(put.id, put.project); countSave(history.currentUser() ? "compte" : "navigateur");
     info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
       + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
   } catch (e) { tell("Carte non enregistrée", `${e.message} Votre affiche est toujours là : réessayez dans un instant.`); }
@@ -2305,7 +2306,8 @@ async function onSignIn(btn) {
   const box = btn.closest(".signin"), msg = box.querySelector("[data-signin-msg]");
   msg.textContent = ""; btn.disabled = true;
   try {
-    if (!await history.signIn()) return;
+    const how = await history.signIn(); if (!how) return;
+    countAccount(how);
     if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
     else if (btn.closest("#telecharger")) await makeLink();
   } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
