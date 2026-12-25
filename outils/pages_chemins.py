@@ -13,7 +13,7 @@ LETTRES = dict(enumerate("dix onze douze treize quatorze quinze seize dix-sept d
 PAGES = [
  dict(file="affiche-chemin-de-stevenson.html", key="gr70", img="gr70-stevenson", hero="frontiere", nom="chemin de Stevenson", court="Chemin de Stevenson",
   title="Affiche du chemin de Stevenson à personnaliser",
-  desc="Créez l'affiche de votre chemin de Stevenson : vos étapes, vos dates, vos prénoms. Exemple en 12 jours et 228 km, du Monastier à Saint-Jean-du-Gard. Gratuit, à imprimer.",
+  desc="Créez l'affiche de votre chemin de Stevenson : vos étapes, vos dates, vos prénoms. Exemple en 12 jours et 228 km, du Monastier à Saint-Jean-du-Gard. À imprimer.",
   lead="Vos étapes entre le Velay et les Cévennes, avec vos dates et vos prénoms (celui de l'âne aussi). Vous téléchargez le fichier et vous l'imprimez où vous voulez.",
   start="Le Monastier-sur-Gazeille", total="228 km en 12 jours",
   intro="Cet exemple suit le trajet du livre : Robert Louis Stevenson part du Monastier-sur-Gazeille en 1878 avec l'ânesse Modestine et s'arrête à Saint-Jean-du-Gard.",
@@ -23,7 +23,7 @@ PAGES = [
        ("Peut-on mettre une citation de Stevenson ?","Oui. Quand le site reconnaît ce chemin, il propose des citations, par exemple un extrait de <i>Travels with a Donkey in the Cévennes</i> (1879). Vous pouvez aussi écrire votre propre phrase.")]),
  dict(file="affiche-chemin-de-compostelle.html", key="gr65", img="gr65-compostelle", hero="recit", nom="chemin de Compostelle", court="Chemin de Compostelle",
   title="Affiche du chemin de Compostelle à personnaliser",
-  desc="Créez l'affiche de votre chemin de Compostelle, en entier ou par tronçon : étapes, dates, prénoms. Exemple du Puy-en-Velay à Conques, 206 km en 10 jours. Gratuit, à imprimer.",
+  desc="Créez l'affiche de votre chemin de Compostelle, en entier ou par tronçon : étapes, dates, prénoms. Exemple du Puy-en-Velay à Conques, 206 km en 10 jours. À imprimer.",
   lead="Une semaine jusqu'à Conques ou plusieurs mois jusqu'à Saint-Jacques : l'affiche reprend la partie que vous avez marchée, étape par étape.",
   start="Le Puy-en-Velay", total="206 km en 10 jours",
   intro="Cet exemple couvre le début de la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
@@ -34,7 +34,7 @@ PAGES = [
        ("Peut-on ajouter la coquille ?","Oui. La coquille est proposée d'office sur les chemins de Compostelle. Vous pouvez la remplacer ou la retirer.")]),
  dict(file="affiche-tour-du-mont-blanc.html", key="tmb", img="tmb-mont-blanc", hero="horizons", nom="Tour du Mont-Blanc", court="Tour du Mont-Blanc",
   title="Affiche du Tour du Mont-Blanc à personnaliser",
-  desc="Créez l'affiche de votre Tour du Mont-Blanc, à pied ou en trail : étapes, dates, prénoms et relief. Exemple au départ des Houches, 166 km en 10 jours. Gratuit, à imprimer.",
+  desc="Créez l'affiche de votre Tour du Mont-Blanc, à pied ou en trail : étapes, dates, prénoms et relief. Exemple au départ des Houches, 166 km en 10 jours. À imprimer.",
   lead="La boucle, les villages des trois pays et le relief de chaque journée. L'affiche se règle avec vos dates et vos prénoms, puis vous l'imprimez.",
   start="Les Houches", total="166 km en 10 jours",
   intro="Cet exemple part des Houches et tourne par le sud : les Contamines, le val Veny, Courmayeur, puis le val Ferret suisse et Champex. Il s'arrête parfois dans un hameau, là où beaucoup de marcheurs dorment en refuge.",
@@ -93,7 +93,7 @@ def page(p):
     <h1>L'affiche de votre {p['nom']}</h1>
     <p class="ch-lead">{p['lead']}</p>
     <a class="h-cta" href="{go}">Créer mon affiche</a>
-    <p class="muted small">Gratuit en version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
   </div>
   <img src="{im(p['hero'])}" alt="Affiche {e(p['court'])}, style {STYLES[p['hero']]}" width="560" height="747" fetchpriority="high">
 </header>
