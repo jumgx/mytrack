@@ -24,13 +24,13 @@ export async function read(path) {
 }
 // Dépose un avis en attente de relecture et rend son code secret, qui permet à son auteur d'en suivre l'état.
 // Sans le SDK Firebase, qui joindrait le compte de la personne connectée. Lève une erreur si l'avis n'a pas pu être gardé.
-export async function deposit({ note, texte, prenom, rando, apres }) {
+export async function deposit({ note, texte, prenom, rando, email, apres }) {
   if (!firebaseConfig.apiKey) throw new Error("Firebase non configuré");
   const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
   const r = await fetch(API + ROOT + ":commit" + KEY, {
     ...OPTIONS, method: "POST", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ writes: [{
-      update: { name: `${ROOT}/avis/${code}`, fields: { note: { integerValue: String(note) }, texte: { stringValue: texte }, prenom: { stringValue: prenom }, rando: { stringValue: rando }, apres: { booleanValue: apres }, statut: { stringValue: "attente" } } },
+      update: { name: `${ROOT}/avis/${code}`, fields: { note: { integerValue: String(note) }, texte: { stringValue: texte }, prenom: { stringValue: prenom }, rando: { stringValue: rando }, email: { stringValue: email }, apres: { booleanValue: apres }, statut: { stringValue: "attente" } } },
       updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }], currentDocument: { exists: false },
     }] }),
   });
@@ -43,15 +43,18 @@ export function stars(note) {
   for (let i = 1; i <= 5; i++) s.append(el("i", i <= note ? "on" : "", "★"));
   return s;
 }
-// Un avis { note, texte, prenom, rando, d: "2026-12-25", a: donné après un téléchargement }. Texte brut seulement.
+const dayText = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+// Un avis { note, texte, prenom, rando, d: "2026-12-25", a: donné après un téléchargement,
+// r: réponse de la propriétaire, rl: sa date }. Texte brut seulement.
 export function card(a, tag = "li") {
   const c = el(tag, "avp-card"), who = el("p", "avp-who");
   if (a.note) c.append(stars(a.note));
   if (a.texte) c.append(el("p", "avp-text", a.texte));
   who.append(el("b", "", a.prenom || "Sans prénom"), ...(a.rando ? [el("span", "", a.rando)] : []));
-  const day = new Date(a.d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  who.append(el("span", "avp-date", day + (a.a ? ", donné après un téléchargement" : "")));
-  c.append(who); return c;
+  who.append(el("span", "avp-date", dayText(a.d) + (a.a ? ", donné après un téléchargement" : "")));
+  c.append(who);
+  if (a.r) { const r = el("div", "avp-reply"); r.append(el("b", "", "Réponse de MY TRACK Editions"), el("p", "avp-text", a.r), el("span", "avp-date", dayText(a.rl))); c.append(r); }
+  return c;
 }
 function summary(list) {
   const rated = list.filter(a => a.note), n = `${list.length} avis publié${list.length > 1 ? "s" : ""}`;

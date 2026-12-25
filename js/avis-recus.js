@@ -1,4 +1,4 @@
-// Page #avis-recus, réservée à la propriétaire : lire les avis, les publier ou les refuser avec un motif.
+// Page #avis-recus, réservée à la propriétaire : lire les avis, y répondre, les publier ou les refuser avec un motif.
 // L'accès est décidé par firestore.rules (collection « proprietaires »), pas par cette page.
 import * as history from "./history.js";
 import { card } from "./avis-publies.js";
@@ -27,20 +27,40 @@ export async function renderReviews() {
   if (!all[tab].length) msg.textContent = { attente: "Aucun avis à relire.", publie: "Aucun avis publié.", refuse: "Aucun avis refusé." }[tab];
 }
 function row(a) {
-  const box = card(a, "article"), acts = document.createElement("div"), msg = document.createElement("p"); acts.className = "rv-acts"; msg.setAttribute("role", "status");
+  const box = card({ ...a, r: a.reponse, rl: a.reponseLe }, "article"), acts = document.createElement("div"), msg = document.createElement("p"); acts.className = "rv-acts"; msg.setAttribute("role", "status");
   const button = (text, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "pill small " + cls; b.textContent = text; b.addEventListener("click", fn); return b; };
-  const decide = async (statut, motif) => {
+  const save = async change => {
     for (const x of acts.children) x.disabled = true; msg.textContent = "Enregistrement…";
-    try { await history.decideReview(a.id, statut, motif); await renderReviews(); }
+    try { await history.changeReview(a.id, change); await renderReviews(); }
     catch (e) { for (const x of acts.children) x.disabled = false; msg.textContent = "Rien n'a changé : " + e.message; }
   };
-  const start = () => acts.replaceChildren(...(a.statut === "publie" ? [] : [button("Publier", "primary", () => decide("publie", ""))]), ...(a.statut === "refuse" ? [] : [button(a.statut === "publie" ? "Retirer du site" : "Refuser", "ghost-b", ask)]));
+  const decide = (statut, motif) => save({ statut, motif });
+  const start = () => acts.replaceChildren(...(a.statut === "publie" ? [] : [button("Publier", "primary", () => decide("publie", ""))]), ...(a.statut === "refuse" ? [] : [button(a.statut === "publie" ? "Retirer du site" : "Refuser", "ghost-b", ask)]), button(a.reponse ? "Modifier ma réponse" : "Répondre", "ghost-b", answer));
   const ask = () => {
     const s = document.createElement("select"); s.setAttribute("aria-label", "Motif, montré à l'auteur");
     s.append(new Option("Choisissez un motif…", ""), ...REASONS.map(r => new Option(r)));
     acts.replaceChildren(s, button("Confirmer", "primary", () => { if (s.value) decide("refuse", s.value); else { msg.textContent = "Choisissez un motif : l'auteur le verra."; s.focus(); } }), button("Annuler", "ghost-b", () => { msg.textContent = ""; start(); }));
     s.focus();
   };
+  // La réponse est montrée sous l'avis publié et, dans tous les cas, à son auteur sur contact.html. Avec une adresse, elle part aussi
+  // de la messagerie de la propriétaire : le serveur n'écrit jamais à un visiteur, pour ne pas servir à envoyer du spam.
+  const answer = () => {
+    const t = document.createElement("textarea"); t.rows = 4; t.maxLength = 1500; t.value = a.reponse || ""; t.setAttribute("aria-label", "Votre réponse");
+    const done = () => {
+      const text = t.value.trim(); if (!text && !a.reponse) { msg.textContent = "Écrivez votre réponse."; t.focus(); return null; }
+      return { reponse: text, reponseLe: text ? new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }) : "" };
+    };
+    acts.replaceChildren(t, button("Enregistrer sur le site", "primary", () => { const c = done(); if (c) save(c); }),
+      ...(a.email ? [button("Enregistrer et envoyer par e-mail", "primary", () => {
+        const c = done(); if (!c) return;
+        if (c.reponse) location.href = `mailto:${encodeURIComponent(a.email)}?subject=${encodeURIComponent("Votre avis sur MY TRACK Editions")}&body=${encodeURIComponent(c.reponse + (a.texte ? "\n\nVotre avis :\n" + a.texte.slice(0, 600) : ""))}`;
+        save(c);
+      })] : []), button("Annuler", "ghost-b", () => { msg.textContent = ""; start(); }));
+    t.focus();
+  };
+  const contact = document.createElement("p"); contact.className = "avp-date";
+  contact.textContent = a.email ? "E-mail (jamais affiché sur le site) : " + a.email : "Pas d'e-mail : votre réponse se lira sur le site" + (a.statut === "publie" ? ", sous l'avis." : ", sous l'avis s'il est publié et, pour son auteur, sur la page « Votre avis ».");
+  box.append(contact);
   if (a.motif) box.append(Object.assign(document.createElement("p"), { textContent: "Motif : " + a.motif }));
   start(); box.append(acts, msg); return box;
 }

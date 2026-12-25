@@ -31,7 +31,8 @@ export function ask(place, rando = "") {
 export async function sent() {
   try {
     const { code } = JSON.parse(localStorage.getItem(KEY)) || {}, a = code && await read("avis/" + code); if (!a) return "";
-    return { attente: "Votre dernier avis est arrivé, il attend d'être relu.", publie: "Votre dernier avis est publié. Merci !", refuse: `Votre dernier avis n'a pas été publié. Motif : ${a.motif?.stringValue}.` }[a.statut.stringValue] || "";
+    return { attente: "Votre dernier avis est arrivé, il attend d'être relu.", publie: "Votre dernier avis est publié. Merci !", refuse: `Votre dernier avis n'a pas été publié. Motif : ${a.motif?.stringValue}.` }[a.statut.stringValue]
+      + (a.reponse?.stringValue ? "\n\nRéponse de MY TRACK Editions : " + a.reponse.stringValue : "");
   } catch { return ""; }
 }
 export function form({ rando = "", apres = false } = {}) {
@@ -43,7 +44,8 @@ export function form({ rando = "", apres = false } = {}) {
     <div class="avis-more">
       <label for="avis-text">Un mot de plus ? (facultatif)</label><textarea id="avis-text" rows="2" maxlength="1500"></textarea>
       <div class="avis-two"><div><label for="avis-prenom">Prénom (facultatif)</label><input id="avis-prenom" autocomplete="given-name" maxlength="80"></div><div><label for="avis-rando">Votre rando (facultatif)</label><input id="avis-rando" maxlength="80"></div></div>
-      <p class="avis-note">Affiché sur le site après relecture, avec ce que vous écrivez ici. <a href="avis.html#regles" target="_blank" rel="noopener">Les règles</a></p>
+      <label for="avis-email">E-mail (facultatif), pour recevoir ma réponse</label><input id="avis-email" type="email" autocomplete="email" maxlength="200" aria-describedby="avis-note">
+      <p class="avis-note" id="avis-note">Votre avis, votre prénom et votre rando sont affichés sur le site après relecture. Votre e-mail ne l'est jamais ; sans e-mail, ma réponse se lit sur le site. <a href="avis.html#regles" target="_blank" rel="noopener">Les règles</a></p>
       <button class="pill primary small">Envoyer mon avis</button>
     </div>
     <div class="avis-sure" role="group" aria-labelledby="avis-sure-t" hidden>
@@ -74,11 +76,13 @@ export function form({ rando = "", apres = false } = {}) {
     msg.textContent = ""; confirmNone(true); q("#avis-sure-t").focus();
   });
   async function submit() {
+    const mailBox = q("#avis-email"), email = mailBox.value.trim();
+    if (email && !mailBox.checkValidity()) { msg.textContent = "Cette adresse e-mail semble incomplète. Corrigez-la ou effacez-la."; mailBox.focus(); return; }
     btn.disabled = true; msg.textContent = "Envoi…";
     const texte = q("textarea").value.trim(), note = +f.elements.note.value, prenom = q("#avis-prenom").value.trim(), chemin = q("#avis-rando").value.trim();
-    const code = await deposit({ note, texte, prenom, rando: chemin, apres }).catch(() => "");
+    const code = await deposit({ note, texte, prenom, rando: chemin, email, apres }).catch(() => "");
     // e-mail d'annonce : sans lui l'avis reste à relire en ligne ; sans l'enregistrement, l'e-mail porte l'avis
-    const mail = send({ type: "note", note, message: texte, email: "", nom: prenom, rando: chemin, apres, garde: !!code, site: "" });
+    const mail = send({ type: "note", note, message: texte, email, nom: prenom, rando: chemin, apres, garde: !!code, site: "" });
     const error = code ? "" : await mail;
     btn.disabled = false;
     if (error) { msg.innerHTML = 'Réessayez, ou écrivez à <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a>.'; msg.prepend(error + " "); return; }

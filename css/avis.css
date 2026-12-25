@@ -18,6 +18,7 @@
 .avis-sure{margin-top:8px}.avis-sure p{margin:0 0 8px;font-size:14px;font-weight:600;outline:none}.avis-sure .pill{margin:0 4px 4px 0}
 
 .avis-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;width:100%}.avis-two input{width:100%;height:42px;margin-top:4px;padding:0 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px}
+.avis-more>input{width:100%;height:42px;margin-top:-4px;padding:0 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px}
 .avis .avis-note{margin:0;font-size:13px;line-height:1.4;color:var(--ink2)}.avis-note a{text-decoration:underline}
 .ct .avis-msg{margin:8px 0 0;font-size:15px;outline:none}.ct .avis-msg:empty{display:none}.ct .avis-msg:only-child{margin:0;font-weight:600}
 /* avis publiés (js/avis-publies.js) : bande à faire défiler et liste complète */
@@ -34,10 +35,11 @@
 .avp-card p{margin:0}.avp-card .avp-text{color:var(--ink);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .avp-strip .avp-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
 .avp-card .avp-who{display:flex;flex-direction:column;margin-top:auto;font-size:15px;color:var(--ink2);overflow-wrap:anywhere}.avp-who b{color:var(--ink)}.avp-date{font-size:14px;color:#55544e}
+.avp-reply{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:12px;background:var(--trail-tint);font-size:15px}
 .avp-about{margin:6px 0 0!important;max-width:none!important;font-size:14px;color:#55544e!important}.avp-about a{text-decoration:underline}
 .ch .h-w{max-width:none;padding:0}
 /* page réservée #avis-recus */
 #rv-msg{text-align:center;color:var(--muted)}#rv-msg:empty{display:none}
-#rv-list{display:grid;gap:12px;margin:20px 0}.rv-acts{display:flex;flex-wrap:wrap;gap:8px}.rv-acts select{height:40px;padding:0 10px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px;max-width:100%}
+#rv-list{display:grid;gap:12px;margin:20px 0}.rv-acts{display:flex;flex-wrap:wrap;gap:8px}.rv-acts textarea{width:100%;padding:10px 12px;border:1px solid #8d8c84;border-radius:10px;font-size:16px;line-height:1.4;resize:vertical}.rv-acts select{height:40px;padding:0 10px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px;max-width:100%}
 @media (max-width:760px){.h-avis{padding-bottom:60px}}
 .avis-page .h-cta{text-decoration:none}
