@@ -17,11 +17,11 @@
 .avis-more textarea::placeholder{color:#55544e;opacity:1}
 .avis-sure{margin-top:8px}.avis-sure p{margin:0 0 8px;font-size:14px;font-weight:600;outline:none}.avis-sure .pill{margin:0 4px 4px 0}
 
-.avis-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}.avis-two input{width:100%;height:42px;margin-top:4px;padding:0 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px}
+.avis-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;width:100%}.avis-two input{width:100%;height:42px;margin-top:4px;padding:0 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px}
 .avis .avis-note{margin:0;font-size:13px;line-height:1.4;color:var(--ink2)}.avis-note a{text-decoration:underline}
 .ct .avis-msg{margin:8px 0 0;font-size:15px;outline:none}.ct .avis-msg:empty{display:none}.ct .avis-msg:only-child{margin:0;font-weight:600}
 /* avis publiés (js/avis-publies.js) : bande à faire défiler et liste complète */
-.h-avis{padding:72px 0}
+.h-avis{padding:0 0 88px;background:#fff}
 .avp-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}.avp-head h2{margin:0}
 .avp-nav{display:flex;gap:8px}.avp-nav[hidden]{display:none}
 .avp-go{width:44px;height:44px;border:1px solid #8d8c84;border-radius:50%;background:#fff;color:var(--ink);font-size:24px;line-height:1;cursor:pointer}.avp-go:disabled{opacity:.35;cursor:default}
@@ -39,5 +39,5 @@
 /* page réservée #avis-recus */
 #rv-msg{text-align:center;color:var(--muted)}#rv-msg:empty{display:none}
 #rv-list{display:grid;gap:12px;margin:20px 0}.rv-acts{display:flex;flex-wrap:wrap;gap:8px}.rv-acts select{height:40px;padding:0 10px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px;max-width:100%}
-@media (max-width:760px){.h-avis{padding:48px 0}}
-@media (max-width:420px){.avis-two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.h-avis{padding-bottom:60px}}
+.avis-page .h-cta{text-decoration:none}
