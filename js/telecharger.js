@@ -4,7 +4,7 @@
 
 import { FORMATS, PRINT_TIPS, STYLES, stylesPour, MASQUES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
 import { buildModel } from "./model.js";
-import { renderPoster, renderStory } from "./poster.js";
+import { renderPoster, renderInsta } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
 import { plansFor, cellsOn, pdfPage, startSheet, putOnSheet, markSheet, setJpegDpi, setPngDpi } from "./print.js";
 import { newZip, crc32 } from "./zip.js";
@@ -331,7 +331,7 @@ const PRO = BLEED_MM + 10;   // place autour de l'affiche pour le fond perdu et 
 const proPlan = p => ({ ...p, W: p.W + 2 * PRO, H: p.H + 2 * PRO, cut: true, cells: [{ ...p.cells[0], x: PRO, y: PRO }] });
 
 // ------------------------------------------------------------------ images légères à partager
-const SHARE = { mail: ["Affiche entière", "Sans bordure ajoutée", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16, plein écran", 1080, 1920, 1] };
+const SHARE = { mail: ["Affiche entière", "Sans bordure ajoutée", 0, 0, 1], post: ["Publication Instagram", "Format 4:5, plein cadre", 1080, 1350, .85], story: ["Story", "Format 9:16, plein écran", 1080, 1920, 1] };
 // Mo mesurés sur la rando Stevenson pour l'image entière ; la publication pèse environ 0,6 fois autant, la Story à peu près autant (dernier nombre ci-dessus)
 const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, partir: .35, pleine: .19, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
 const SHARE_PX = 1200, FRAME = "#f6f5f1";   // petit côté de l'image entière ; fond du cadre des publications
@@ -342,8 +342,8 @@ const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new 
 async function shareImage(kind, style, snap, f) {
   const model = await app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
   if (kind === "mail") { await renderPoster(c, model, app.pageLayout(snap, SHARE_PX / Math.min(f.w, f.h)), { band: "screen" }); return c; }
-  // Story : l'affiche est recomposée en 9:16 et remplit l'image, toujours debout (js/poster.js). Les styles masqués gardent l'affiche entière sur fond papier.
-  if (kind === "story" && !MASQUES.includes(style)) { await renderStory(c, await app.withPhoto(buildModel({ ...snap, style, orient: "portrait" }))); return c; }
+  // l'affiche est recomposée au format et remplit l'image, toujours debout (js/poster.js). Les styles masqués gardent l'affiche entière sur fond papier.
+  if (!MASQUES.includes(style)) { await renderInsta(c, await app.withPhoto(buildModel({ ...snap, style, orient: "portrait" })), H); return c; }
   // affiche entière, jamais rognée, sur un fond papier ; elle porte ses crédits et son logo, à la taille de l'écran.
   const off = document.createElement("canvas"), safe = kind === "story" ? 270 : 24, side = 24, r = Math.min((W - 2 * side) / f.w, (H - 2 * safe) / f.h);
   await renderPoster(off, model, app.pageLayout(snap, r), { band: "screen", screenW: W / r });

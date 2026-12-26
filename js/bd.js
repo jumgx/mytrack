@@ -58,7 +58,7 @@ async function outils(c, d, { fit }) {
     for (let t = 0; t < 80; t++) for (let i = 0; i < k.its.length; i++) for (let j = 0; j < i; j++) { const a = k.its[i].p, b = k.its[j].p, D = Math.hypot(a[0] - b[0], a[1] - b[1]) || .01; if (D < ecart) { const m = (ecart - D) / 4 / D, u = (a[0] - b[0]) * m, v = (a[1] - b[1]) * m; a[0] += u; a[1] += v; b[0] -= u; b[1] -= v; } }
     const T = P.filter((_, i) => i % 4 === 0); k.T = T;
     k.sur = (b, m = 14) => T.some(t => t[0] > b[0] - m && t[0] < b[2] + m && t[1] > b[1] - m && t[1] < b[3] + m);
-    k.pose = (b, m = 6) => b[0] > X + 8 && b[1] > Y + 8 + haut && b[2] < X + w - 8 && b[3] < Y + h - 8 && !k.pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m);
+    k.pose = (b, m = 6) => b[0] > Math.max(X + 8, d.cote) && b[1] > Y + 8 + haut && b[2] < Math.min(X + w - 8, d.W - d.cote) && b[3] < Y + h - 8 && !k.pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m);
     // noms : boîte (largeur, hauteur) donnée par mesure(s), à la place libre la plus proche du repère
     k.noms = (mesure, r0, rep) => {
       k.pris.push(...k.its.map(({ p }) => [p[0] - rep, p[1] - rep, p[0] + rep, p[1] + rep])); const out = [];
@@ -97,7 +97,7 @@ export async function manga(c, d, choix, aide) {
   const o = await outils(c, d, aide), { W, H, WF, lg } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane";
   // en paysage : le titre, la marche et les étapes à gauche, la carte à droite sur toute la hauteur
   const gd = d.large, X0 = M, X1 = gd ? W * .4 : W - M, L1 = X1 - X0, mil = (X0 + X1) / 2;
-  c.fillStyle = BL; c.fillRect(0, d.y0, WF, d.HF - d.y0);
+  c.fillStyle = BL; c.fillRect(0, d.y0, WF, H - d.y0);
   // logo : dans la dernière case en portrait ; en paysage, dans un cartouche au coin de la carte
   const e = gd ? o.colonne(X0 + 26, X1 - 26, '"Comic Neue"', 700, 38) : o.etapes(X0 + 26, X1 - 26, d.small ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38, undefined, [lg.w, lg.h - 24]), LH = e.z * 2.35, hD = e.n * LH + 56, hC = 150, yD = H - M - hD, xL = W - M - 18 - lg.w; lg.a(xL, H - M - 14 - lg.h); const yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
   const cadre = (P, dessin) => { c.save(); o.poly(P); c.clip(); dessin(); c.restore(); o.poly(P); c.strokeStyle = N; c.lineWidth = 6; c.lineJoin = "miter"; c.stroke(); };
@@ -157,14 +157,11 @@ export async function manga(c, d, choix, aide) {
     c.save(); c.translate(X1 - 142, yC + 50); c.rotate(-.12); o.t("ザッ", 0, 0, `44px ${TI}`, R, { bords: [[BL, 12]] }); o.t("ザッ", 62, 26, `30px ${TI}`, R, { bords: [[BL, 10]] }); c.restore();   // bruit de pas sur les cailloux
   });
   // ---- case 5 : les étapes
-  const BD = yD + hD;
-  cadre([[X0, yD], [X1, yD], [X1, BD], [X0, BD]], () => {
-    c.fillStyle = BL; c.fillRect(0, 0, W, BD);
+  cadre([[X0, yD], [X1, yD], [X1, yD + hD], [X0, yD + hD]], () => {
+    c.fillStyle = BL; c.fillRect(0, 0, W, H);
     o.liste.forEach((s, i) => { const x = M + 26 + e.xs[Math.floor(i / e.n)] - e.xs[0], y = yD + 18 + (i % e.n) * LH; if (!d.day) { c.fillStyle = N; o.disc(x + 13, y + e.z * .75, 13, i === o.liste.length - 1 ? R : N); o.t(String(s.n), x + 13, y + e.z * .75 + 5, `13px ${TI}`, BL, { al: "center" }); } o.t(s.name, x + 38, y + e.z * .85, tx(e.z), N); o.t(o.sous(s), x + 38, y + e.z * 1.78, tx(e.z * .82), "#44444A"); });
     const t = [d.names, d.dates, d.dist].filter(Boolean).join("  /  "); c.fillStyle = N; const x2 = gd ? X1 : xL - 18; c.fillRect(M, yD + hD - 32, x2 - M, 40); const z = o.taille(t, 19, 9, tx, x2 - M - 30); o.t(t, (M + x2) / 2, yD + hD - 10, tx(z), BL, { al: "center" });
   });
-  // Story : une dernière case tramée, sous les mentions, qui sort de l'image comme la première
-  if (st) { const y = d.YB + 8; cadre([[X0, y + 14], [X1, y], [X1, d.HF + 12], [X0, d.HF + 12]], () => { c.fillStyle = BL; c.fillRect(0, y, W, d.HF); o.trame(X0, y, X1, d.HF + 12, 9, N, (a, b) => clamp((b - y) / (d.HF - y) * .85, .02, .8)); }); }
   if (gd) { const [x, y] = lg.b, q = [[x, y], [W - M, y], [W - M, H - M], [x, H - M]]; o.poly(q); c.fillStyle = BL; c.fill(); c.strokeStyle = N; c.lineWidth = 6; c.stroke(); }
   return {};
 }
@@ -195,7 +192,7 @@ export async function kawaii(c, d, choix, aide) {
   const mont = (x, y, w, h, face, coul = A.mont[0]) => { const f = () => { c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w * .62, y - h * .2, x - w * .42, y - h, x, y - h); c.bezierCurveTo(x + w * .42, y - h, x + w * .62, y - h * .2, x + w, y); c.quadraticCurveTo(x, y + h * .14, x - w, y); c.closePath(); }; f(); c.strokeStyle = "#FFFFFF"; c.lineWidth = 7; c.stroke(); c.fillStyle = coul; c.fill(); c.save(); f(); c.clip(); c.fillStyle = "#FFFFFF"; c.beginPath(); c.moveTo(x - w, y - h * 1.1); c.lineTo(x + w, y - h * 1.1); c.lineTo(x + w, y - h * .66); for (let i = 5; i >= -5; i--) c.quadraticCurveTo(x + (i + .5) * w / 5, y - h * (i & 1 ? .5 : .56), x + i * w / 5, y - h * .68); c.closePath(); c.fill(); c.restore(); if (face) visage(x, y - h * .27, w / 34); };
   // fond vichy
   c.fillStyle = "#FFFFFF"; c.fillRect(0, d.y0, WF, HF - d.y0); const v = 26, v0 = -Math.ceil(-d.y0 / v / 2) * v * 2; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < WF; x += v * 2) c.fillRect(x, d.y0, v, HF - d.y0); for (let y = v0; y < HF; y += v * 2) c.fillRect(0, y, WF, v); c.globalAlpha = 1;
-  if (d.y0) for (const [x, y, z, f] of [[.2, .62, 1.7, 1], [.72, .4, 1.3], [.9, .8, .9]]) { nuage(W * x, d.y0 * y, z, f); nuage(W * (1 - x), d.YB + (HF - d.YB) * (1.05 - y * .8), z, f); }   // Story : nuages dans les bandes du haut et du bas
+  if (d.y0) for (const [x, y, z, f] of [[.2, .62, 1.7, 1], [.72, .4, 1.3], [.9, .8, .9]]) { nuage(W * x, d.y0 * y, z, f); }   // Story : nuages dans la bande du haut
   const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = gd ? o.colonne(X0 + 30, X1 - 30, "Fredoka", 500, 42) : o.etapes(X0 + 30, X1 - 30, d.small ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42, undefined, [lg.w - 10, lg.h + 4]), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 34 - hL, hP = 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
     z2 = d.rest ? o.taille(d.rest, d.small ? 32 : 38, 14, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : 250)) : 0, yM = gd ? M : Math.max(H * .15, y + z2 * 1.5 + 44), hM = gd ? H - 2 * M : yL - hP + 14 - yM, xM = gd ? X1 + 34 : M, wM = W - M - xM;
   let yP = yM;   // hauteur du bandeau des marcheurs
@@ -250,7 +247,7 @@ export async function pop(c, d, choix, aide) {
   const LH = e.z * 2.3, hL = e.n * LH + (gd || d.rest ? 44 : 62), yL = H - hL, hT = gd ? yL : Math.min(H * .165, H / 3 - hL), yT = yL - hT, cX = gd ? X1 : 0, cH = gd ? H : yT;
   // ---- carte
   c.save(); c.beginPath(); c.rect(cX, d.y0, WF - cX, cH - d.y0); c.clip();
-  const k = await o.carte(cX, d.y0, WF - cX, cH - d.y0, [.2, 78], 4, 38, -d.y0); lg.a(W - 30 - lg.w, H - 22 - lg.h); k.pris.push([W, 0, WF, cH]); if (gd) k.pris.push(lg.b); k.aplats(A.sol, A.mer, [N, 3.2]);
+  const k = await o.carte(cX, d.y0, WF - cX, cH - d.y0, [.2, 78], 4, 38, -d.y0); lg.a(W - Math.max(30, d.cote) - lg.w, H - 22 - lg.h); k.pris.push([W, 0, WF, cH]); if (gd) k.pris.push(lg.b); k.aplats(A.sol, A.mer, [N, 3.2]);
   o.trame(cX, d.y0, WF, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
   o.trame(cX, d.y0, WF, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
   c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20 - Math.ceil(-d.y0 / 88) * 88; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < WF; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
@@ -273,8 +270,7 @@ export async function pop(c, d, choix, aide) {
     if (d.rest || gd) { const xg = gd ? 44 : x + w + 58, wr = XT - xg - (gd ? 52 : 40), txt = [[d.rest.toUpperCase(), 48, 1], [d.names, 25], [d.dates, 23], [d.dist, 23]].filter(l => l[0]), red = Math.min(1, (hT - 78) / txt.reduce((a, l) => a + l[1] * 1.22, 0)), lig = txt.map(([t, m, b]) => { const q = z => b ? `${z}px ${BA}` : tx(z); return [t, o.taille(t, m * red, 10, q, wr - 44), q]; }), hh = lig.reduce((a, l) => a + l[1] * 1.22, 0) + 34, y0 = gd ? y + (hT - y - hh) / 2 : (hT - hh) / 2; c.fillStyle = N; c.fillRect(xg + 8, y0 + 9, wr, hh); c.fillStyle = "#FFFFFF"; c.fillRect(xg, y0, wr, hh); c.strokeStyle = N; c.lineWidth = 6; c.strokeRect(xg, y0, wr, hh); let yy = y0 + 12; for (const [t, z, q] of lig) { yy += z * 1.18; o.t(t, xg + 22, yy - z * .18, q(z), N); } } }
   c.restore();
   // ---- étapes
-  c.fillStyle = "#FFFFFF"; c.fillRect(0, yL, X1, d.y0 ? d.YB + 8 - yL : hL);
-  if (d.y0) { const y = d.YB + 8; c.fillStyle = A.haut; c.fillRect(0, y, WF, d.HF - y); o.trame(0, y, WF, d.HF, 15, A.hautP, (a, b) => clamp((b - y) / (d.HF - y) * .75, 0, .6)); c.fillStyle = N; c.fillRect(0, y - LG / 2, WF, LG); }   // Story
+  c.fillStyle = "#FFFFFF"; c.fillRect(0, yL, X1, hL);
   o.liste.forEach((s, i) => { const x = e.xs[Math.floor(i / e.n)], y = yL + 24 + (i % e.n) * LH; if (!d.day) o.t(String(s.n), x + 14, y + e.z * 1.45, `${e.z * 1.5}px ${LU}`, A.etoile, { al: "center", bords: [] }); o.t(s.name, x + 42, y + e.z * .86, tx(e.z), N); o.t(o.sous(s), x + 42, y + e.z * 1.76, tx(e.z * .84), "#44444A"); });
   if (!d.rest && !gd) o.t(d.join(d.names, d.dates, d.dist), 44, H - 17, tx(17), N);
   c.strokeStyle = N; c.lineWidth = LG; for (const y of gd ? [yL] : [yT, yL]) { c.beginPath(); c.moveTo(0, y); c.lineTo(X1, y); c.stroke(); } if (gd) { c.beginPath(); c.moveTo(X1, 0); c.lineTo(X1, H); c.stroke(); }
