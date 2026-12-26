@@ -23,9 +23,16 @@ PAGES = [
        ("Peut-on mettre une citation de Stevenson ?","Oui. Quand le site reconnaît ce chemin, il propose des citations, par exemple un extrait de <i>Travels with a Donkey in the Cévennes</i> (1879). Vous pouvez aussi écrire votre propre phrase.")]),
  dict(file="affiche-chemin-de-compostelle.html", key="gr65", img="gr65-compostelle", hero="recit", nom="chemin de Compostelle", court="Chemin de Compostelle",
   title="Affiche du chemin de Compostelle à personnaliser",
-  desc="Créez l'affiche de votre chemin de Compostelle, en entier ou par tronçon : étapes, dates, prénoms. Exemple du Puy-en-Velay à Conques, 206 km en 10 jours. À imprimer.",
+  desc="Créez l'affiche de votre chemin de Compostelle, en entier ou par tronçon : étapes, dates, prénoms. Exemple du Puy-en-Velay à Conques, 206 km en 10 jours. À garder ou à offrir.",
   lead="Une semaine jusqu'à Conques ou plusieurs mois jusqu'à Saint-Jacques : l'affiche reprend la partie que vous avez marchée, étape par étape.",
   start="Le Puy-en-Velay", total="206 km en 10 jours",
+  cadeau="""<section id="cadeau">
+  <h2>Un cadeau pour un pèlerin de Compostelle</h2>
+  <p>Avant le départ, beaucoup de pèlerins surveillent le poids de leur sac. Au retour, c'est différent : une affiche de son chemin trouve sa place au mur. Pour la préparer sans lui en parler, il vous faut :</p>
+  <ul class="ch-steps"><li>sa ville de départ et sa ville d'arrivée ;</li><li>ses dates, même approximatives ;</li><li>son prénom, et ceux des personnes qui ont marché avec lui.</li></ul>
+  <p>Le site propose un découpage en étapes. S'il vous a envoyé des photos ou des messages en route, ils vous aideront à corriger les villages où il a dormi. Vous pouvez aussi ajouter une phrase ou une photo.</p>
+  <p>Vous recevez un fichier à faire imprimer : comptez le délai de l'imprimeur, et celui du cadre.</p>
+</section>""",
   intro="Cet exemple couvre le début de la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
   stages=[("Saint-Privat-d'Allier","23,6"),("Saugues","19,8"),("Chanaleilles","14,1"),("Saint-Alban-sur-Limagnole","18,5"),("La Chaze-de-Peyre","20,1"),("Nasbinals","21,0"),("Saint-Chély-d'Aubrac","16,5"),("Espalion","24,8"),("Golinhac","26,9"),("Conques","20,9")],
   faq=[("Je marche une semaine par an. Puis-je faire une seule affiche ?","Oui, avec vos traces GPX : vous déposez les fichiers de chaque année et le site les met bout à bout. Sans GPX, vous pouvez faire une affiche par tronçon, avec son départ et son arrivée."),
@@ -123,6 +130,7 @@ def page(p):
   <p>Vous pouvez changer de style à tout moment, avec les couleurs, le format et les textes.</p>
 </section>
 <section data-avis="{p['key']}" hidden></section>
+{p.get('cadeau','')}
 <section class="ch-faq">
   <h2>Questions sur cette affiche</h2>
   {questions(p['faq'] + [PRIX])}
