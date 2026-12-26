@@ -130,6 +130,7 @@ def page(p):
 <section class="ch-end">
   <a class="h-cta" href="{go}">Créer mon affiche</a>
   <p>Autres chemins : {others} · <a href="affiche-trace-gpx.html">votre trace GPX</a></p>
+  <p><a href="souvenir-de-randonnee.html">Cinq idées pour garder ou offrir un souvenir de rando</a></p>
 </section>""")
 for p in PAGES:
     km = sum(float(k.replace(",", ".")) for _, k in p["stages"])
@@ -186,6 +187,57 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
   <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
   <p>Vous avez suivi un chemin connu ? {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)}</p>
 </section>""", cta="./#gpx")
+
+# ---------------------------------------------------------------- souvenir et cadeau (26/12) : on compare, sans prétendre que l'affiche est le seul choix
+sv_lead = "Une fois les chaussures rangées, que garder du chemin ? Cinq idées pour une grande marche, un voyage à vélo ou une course, avec ce que chacune raconte et le temps qu'elle demande."
+sv_faq = [
+ ("Comment garder un souvenir de Compostelle ?", "Beaucoup de choses se complètent : la credencial et ses tampons pour les lieux de passage, un carnet pour les rencontres, une affiche pour voir le chemin entier. <a href=\"affiche-chemin-de-compostelle.html\">Voir l'affiche du chemin de Compostelle</a>."),
+ ("Je n'ai pas enregistré ma trace. Est-ce trop tard ?", "Non. Si vous avez suivi un chemin balisé, votre départ, votre arrivée et vos dates suffisent : le site cherche le tracé et vous corrigez les étapes. Sinon, notez vos étapes, elles seront reliées en ligne droite."),
+ ("Peut-on mettre une photo sur l'affiche ?", "Oui. Vous pouvez en ajouter une petite, ou choisir un style construit autour de vos photos."),
+ PRIX]
+ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idées",
+ "Carnet, album photo, credencial encadrée, objet du chemin ou affiche du parcours : cinq idées pour garder ou offrir un souvenir de rando, de Compostelle ou de vélo.", sv_lead, f"""<header class="ch-hero">
+  <div>
+    <h1>Garder un souvenir de sa rando ou de son voyage à vélo</h1>
+    <p class="ch-lead">{sv_lead}</p>
+  </div>
+  <img src="exemples/{PAGES[1]['img']}.jpg?v={V}" alt="Affiche Chemin de Compostelle, style {STYLES['carte']}" width="560" height="747" fetchpriority="high">
+</header>
+<section>
+  <h2>Les cinq idées en un coup d'œil</h2>
+  <table><thead><tr><th scope="col">Souvenir</th><th scope="col">Ce qu'il garde</th><th scope="col">À faire</th></tr></thead><tbody>
+  <tr><td>Le carnet</td><td>Les rencontres, les pensées</td><td>En chemin</td></tr>
+  <tr><td>L'album photo</td><td>Les visages, les paysages</td><td>Au retour</td></tr>
+  <tr><td>La credencial encadrée</td><td>Les lieux de passage</td><td>En chemin</td></tr>
+  <tr><td>L'objet du chemin</td><td>Un moment précis</td><td>En chemin</td></tr>
+  <tr><td>L'affiche du parcours</td><td>Le trajet entier</td><td>Au retour</td></tr></tbody></table>
+</section>
+<section>
+  <h2>Ce que chacune raconte</h2>
+  <h3>Le carnet de route</h3><p>Trois lignes chaque soir suffisent : le temps, une phrase entendue, ce que vous avez mangé. C'est le plus personnel, mais il s'écrit sur place. Au retour, les détails s'effacent vite.</p>
+  <h3>L'album photo</h3><p>Il raconte bien les gens et la lumière. Le plus long est le tri. Une méthode simple : trois photos par jour, dans l'ordre du chemin, avec le nom du village.</p>
+  <h3>La credencial et la Compostela</h3><p>Sur les chemins de Saint-Jacques, la <a href="https://www.chemins-compostelle.com/la-credencial/" rel="noopener">credencial</a> est le carnet que l'on fait tamponner à chaque étape. Dépliée dans un cadre, elle devient un beau souvenir. Placez-la loin du soleil direct, car les encres peuvent pâlir.</p>
+  <h3>L'objet du chemin</h3><p>La coquille accrochée au sac, une carte annotée, un dossard de course. Un seul objet bien choisi raconte plus qu'une boîte pleine.</p>
+  <h3>L'affiche du parcours</h3><p>Elle montre ce que les photos ne montrent pas : la ligne entière, les étapes et le relief. Elle dit moins les émotions, à moins d'y ajouter une phrase ou une photo. C'est ce que nous faisons ici : vous donnez un départ, une arrivée et des dates, ou votre <a href="affiche-trace-gpx.html">trace GPX</a>, et vous recevez un fichier à imprimer.</p>
+</section>
+<section>
+  <h2>L'offrir à quelqu'un qui revient</h2>
+  <p>L'affiche se prépare aussi pour un proche, après un premier Compostelle, une traversée ou une course. Il vous faut peu de choses :</p>
+  <ol class="ch-steps">
+    <li><b>Le départ et l'arrivée.</b> Une carte postale ou un message envoyé en route les donne souvent.</li>
+    <li><b>Les dates.</b> Le premier et le dernier jour suffisent pour proposer des étapes.</li>
+    <li><b>Les prénoms</b> et, si vous l'avez, une phrase dite pendant le voyage.</li>
+  </ol>
+  <p>Vous recevez un fichier, pas un colis : prévoyez le délai de l'imprimeur et du cadre. Pour un cadeau pressé, un format A4 ou une carte postale s'imprime plus facilement.</p>
+</section>
+<section class="ch-faq">
+  <h2>Questions fréquentes</h2>
+  {questions(sv_faq)}
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./">Créer une affiche</a>
+  <p>Voir des exemples : {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)} · <a href="affiche-trace-gpx.html">Trace GPX</a></p>
+</section>""", avis=False)
 
 # ---------------------------------------------------------------- à propos : aucun nom de personne (demande du 26/12)
 ap_lead = "MY TRACK Editions est un site français qui transforme un parcours à pied, à vélo ou en trail en affiche à imprimer."
