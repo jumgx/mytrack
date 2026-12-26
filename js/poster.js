@@ -5,6 +5,7 @@
 import { DESIGN, COLORS, FONTS, TILES, LAYOUT, layoutFor, fitFrame } from "./config.js";
 import { drawPicto, PICTO_IDS } from "./pictos.js";
 import { creditText, printBand, screenBand, loadBand, drawCredits, drawLogo } from "./credits.js";
+import { loadFonts } from "./polices.js";
 
 // Mise en page en cours : portrait ou paysage, taille des textes, rando à la journée. Choisie par mettreEnPage() au début de chaque partie synchrone du dessin
 // (deux affiches peuvent se calculer en même temps, l'aperçu et le fichier HD par exemple).
@@ -17,11 +18,7 @@ const R = 6378137, HALF = Math.PI * R;
 const merc = (lat, lon) => [R * lon * Math.PI / 180, R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
 
 // ------------------------------------------------------------------ polices
-let fontsReady = null;
-export function loadFonts() {
-  if (!fontsReady) fontsReady = Promise.all(FONTS.toLoad.map(f => document.fonts.load(f).catch(() => null)));
-  return fontsReady;
-}
+export const posterFonts = () => loadFonts(FONTS.sheet, FONTS.toLoad);
 const font = (weight, size, family, italic = false) =>
   `${italic ? "italic " : ""}${weight} ${size}px "${family}"`;
 
@@ -67,18 +64,6 @@ function wrap(ctx, text, maxW) {
   return out;
 }
 
-// ------------------------------------------------------------------ logo MY TRACK Editions (filigrane ; celui des affiches est dans js/credits.js)
-let logoReady = null;
-export function loadLogo() {
-  if (!logoReady) logoReady = new Promise(resolve => {
-    const img = new Image();
-    // PNG plutôt que SVG : un SVG dessiné dans un canvas peut le rendre non exportable sur certains navigateurs
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img); img.onerror = () => resolve(null);
-    img.src = new URL("../assets/logo-affiche.png", import.meta.url).href;
-  });
-  return logoReady;
-}
 // ------------------------------------------------------------------ tuiles
 const tileCache = new Map();
 function loadTile(url) {
@@ -108,7 +93,7 @@ async function loadAll(urls, onProgress) {
 }
 
 // ------------------------------------------------------------------ géométrie de la carte
-export function mapFrame(model) {
+function mapFrame(model) {
   mettreEnPage(model);
   const M = L.map;
   const pts = model.track.map(p => p[4] ? [...merc(p[0], p[1]), true] : merc(p[0], p[1]));   // true : la trace reprend après un vide
@@ -206,7 +191,7 @@ export function renderInsta(canvas, model, h) {
   return renderPoster(canvas, model, { wMm, hMm: h * mm, wPx: w, hPx: h, margin: 0, plein: true, haut, cote: haut ? 0 : 38 }, { band: "screen" });
 }
 async function renderCarte(canvas, model, page, { onProgress } = {}) {
-  await loadFonts();
+  await posterFonts();
   canvas.width = page.wPx; canvas.height = page.hPx;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image trop grande pour ce navigateur");

@@ -1,6 +1,6 @@
 // Interface : accueil → quatre infos → première version à affiner.
 
-import { FORMATS, PALETTES, DEFAULTS, LAYOUT, fitFrame, paletteFor, formatOf, sizeOf, STYLES, MASQUES, stylesPour, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
+import { V, FORMATS, PALETTES, LAYOUT, fitFrame, paletteFor, formatOf, sizeOf, STYLES, MASQUES, stylesPour, DUO_MIN, contraste, styleOf, styleColor, TEXT_SIZE, textSizeOf } from "./config.js";
 import * as telecharger from "./telecharger.js";
 import { loadSalon, drawSalon } from "./salon.js";
 import { createZoom } from "./zoom.js";
@@ -8,13 +8,13 @@ import { parseGpx, distKm, withKm, rawPoint, sift, thin } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces, placesAround } from "./sources.js";
 import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, findStep, straightLine, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
-import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
+import { renderPoster, designToLatLon, posterFonts, drawIcon, photoBox } from "./poster.js";
 import { legende } from "./photos.js";
 import { lireExif } from "./exif.js";
 import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
-import { creditText } from "./credits.js";
+import { creditText, loadLogo } from "./credits.js";
 import { trackScreen } from "./mesure.js";
 import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
 import { setupMail } from "./connexion.js";
@@ -116,7 +116,9 @@ function route() {
   if ((s === "editeur" || s === "telecharger") && !state.route?.points?.length && !(s === "editeur" && state.route) || s === "assemblage" && !asm.list.length) s = "accueil";
   show(s);
 }
+const startAccount = () => { history.init().catch(() => { /* l'historique restera local */ }); };
 function show(s, { keep = false } = {}) {
+  if (s !== "accueil") startAccount();
   const stay = s === "accueil" && !$("accueil").hidden && $("home-form").contains($("form-infos"));   // lien interne à l'accueil : on garde la saisie
   for (const id of SCREENS) $(id).hidden = id !== s;
   if (s === "editeur") {
@@ -142,8 +144,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=92";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=92")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + V;
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json" + V)).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -155,7 +157,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=92`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg${V}`) {
   const focus = box.contains(document.activeElement), list = stylesPour(cur);
   if ([...box.children].map(b => b.dataset.k).join() !== Object.keys(list).join()) {
     box.innerHTML = "";
@@ -204,8 +206,9 @@ function chooseTrail(k) {
 function trailChips(box, on, choose) {
   if (!box.children.length) for (const k of TRAILS) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.textContent = trailOf(k).short;
-    b.addEventListener("click", () => choose(k)); box.appendChild(b);
+    box.appendChild(b);
   }
+  box.onclick = e => { const b = e.target.closest("button"); if (b) choose(b.dataset.k); };
   for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.k === on);
 }
 const setSrc = (im, u) => { if (im.getAttribute("src") !== u) im.src = u; };
@@ -232,7 +235,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=92`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg${V}`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -530,6 +533,7 @@ let prepStatus = () => {};
 function prepare(id) {
   const dk = detect.key, key = id + "#" + dk, { a, b, routes } = detect;
   const route = routes.find(r => String(r.id) === String(id));
+  posterFonts();   // d'avance : l'affiche va être dessinée
   if (!prepCache.has(key)) {
     const job = (async () => {
       const r = route?.legs ? await loadChain(route, t => prepStatus(t)) : await loadOrientedRoute(id, a, b, t => prepStatus(t));
@@ -953,7 +957,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=92`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg${V}`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1756,7 +1760,7 @@ function checkProject(p) {
 async function openShared(read) {
   const home = () => { window.history.replaceState(null, "", "#accueil"); show("accueil"); };
   let p;
-  show("accueil");
+  show("accueil"); startAccount();
   try {
     p = await read();
     if (p && !checkProject(p)) throw new Error("contenu illisible");
@@ -1926,7 +1930,7 @@ async function withPhoto(model) {
   const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
   model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
   await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=92`; let p = exImgs.get(u);
+    const u = `assets/photos/${k}.jpg${V}`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
     try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
@@ -2131,7 +2135,7 @@ async function renderPreview() {
 // Passer à true pour le remettre.
 const WATERMARK = false;
 async function watermark(c) {
-  const logo = await loadLogo(); if (!logo) return;
+  const logo = await loadLogo("logo-affiche"); if (!logo) return;
   const ctx = c.getContext("2d"), w = c.width * 0.34, h = w * logo.height / logo.width;
   ctx.save();
   ctx.globalAlpha = 0.13;
@@ -2318,7 +2322,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=92")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + V)).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2682,11 +2686,11 @@ function setup() {
 
 setup(); setupCounters(); countVisit();
 (async () => {
-  loadFonts();
   await loadStoredPhoto();
   history.onChange(() => { renderAccounts(); updKeep(); if (!$("telecharger").hidden) renderLink(); if (!$("mes-cartes").hidden) renderCards(); if (!$("compteurs").hidden) renderCounters(); if (!$("avis-recus").hidden) renderReviews(); });
   renderAccounts();
-  history.init().catch(() => { /* l'historique restera local */ });
+  // le compte n'est pas utile à l'accueil : il attend que la page soit affichée (show() et l'ouverture d'un lien n'attendent pas)
+  if (document.readyState === "complete") startAccount(); else addEventListener("load", startAccount, { once: true });
   let p = null;
   try { p = JSON.parse(localStorage.getItem(STORE)); } catch { p = null; }
   let k = null;

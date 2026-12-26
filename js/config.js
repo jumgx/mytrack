@@ -44,11 +44,15 @@ export const COLORS = {
   regionLabel: "rgba(47,74,44,0.42)",
 };
 
+// Numéro de version de la page, « ?v=93 » : à mettre derrière l'adresse de tout fichier demandé par le code (outils/version.py)
+export const V = new URL(import.meta.url).search;
+
 export const FONTS = {
   title: "Oswald",
   body: "IBM Plex Sans Condensed",
   quote: "Cormorant Garamond",
-  // Chargées par index.html (Google Fonts). Ajouter ici toute nouvelle police.
+  // Demandées au premier dessin (js/polices.js). Ajouter toute nouvelle police aux deux listes.
+  sheet: "https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block",
   toLoad: [
     "500 78px Oswald", "600 19px Oswald", "400 20px Oswald",
     "400 15px 'IBM Plex Sans Condensed'", "500 15px 'IBM Plex Sans Condensed'", "600 15px 'IBM Plex Sans Condensed'",
@@ -116,7 +120,7 @@ export const LAYOUT = {
 };
 // En paysage (1587 × 1123 px de maquette) : carte et profil à gauche ; titre, chiffres et citation dans une colonne
 // à droite ; frise des étapes sur toute la largeur.
-export const LAYOUT_PAYSAGE = {
+const LAYOUT_PAYSAGE = {
   ...LAYOUT,
   map:      { x: 44, y: 44, w: 1040, h: 752, padTop: 66, padBottom: 66, padSide: 140, fade: 60 },
   profile:  { x: 72, y: 800, w: 984, h: 136, top: 34 },

@@ -13,7 +13,7 @@ const TESSON_ROUTE = {
   source: "Dicocitations, source vérifiée dans l'édition des Équateurs",
 };
 
-export const VOIES = [
+const VOIES = [
   {
     id: "stevenson", label: "Chemin de Stevenson", icon: "ane",
     match: /\bGR\s*®?\s*70\b|stevenson/i,
@@ -67,7 +67,7 @@ export const DEFAULT_ICON = "sentier";
 
 // Citations proposées pour tous les chemins
 const anonyme = text => ({ text, author: "Anonyme", source: "Dicton de marcheurs, sans auteur connu" });
-export const GENERAL_QUOTES = [
+const GENERAL_QUOTES = [
   TESSON_GEO, TESSON_ROUTE,
   anonyme("Le Chemin commence à la porte de ta maison."),
   anonyme("La fin du Chemin est le début d'un autre."),

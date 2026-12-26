@@ -5,7 +5,7 @@ import * as history from "./history.js";
 
 // Exemple 2 de la recommandation de la CNIL (2022) : 14 caractères avec majuscule, minuscule et chiffre, sans caractère
 // spécial obligatoire. Mêmes valeurs dans la console Firebase (Authentication → Paramètres → Règles de mot de passe), qui les fait respecter.
-export const MIN_PASSWORD = 14;
+const MIN_PASSWORD = 14;
 const RULES = [
   [`${MIN_PASSWORD} caractères ou plus`, p => p.length >= MIN_PASSWORD],
   ["une majuscule", p => /[A-Z]/.test(p)],
@@ -16,7 +16,7 @@ const RULES = [
     return p.length > 0 && new Set(p).size >= 6 && !(name.length >= 4 && p.toLowerCase().includes(name));
   }],
 ];
-export const passwordGaps = (p, mail = "") => RULES.filter(([, ok]) => !ok(p, mail)).map(([label]) => label);
+const passwordGaps = (p, mail = "") => RULES.filter(([, ok]) => !ok(p, mail)).map(([label]) => label);
 
 const boxes = [];
 let onDone = () => {};
@@ -35,7 +35,7 @@ export function setupMail({ done, created }) {
   const back = () => { if (document.visibilityState === "visible" && history.pendingEmail()) check(boxes.find(visible)); };
   document.addEventListener("visibilitychange", back); window.addEventListener("focus", back);
 }
-export function renderMail() {
+function renderMail() {
   for (const b of boxes) {
     const wait = history.pendingEmail();
     if (wait ? b.mode !== "attente" || b.mail !== wait : b.mode === "attente" || (history.currentUser() && b.mode)) { b.mode = wait ? "attente" : ""; if (wait) b.mail = wait; draw(b); }

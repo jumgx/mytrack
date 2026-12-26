@@ -36,7 +36,7 @@ const SOURCES = {
   whatsapp: ["WhatsApp", /(^|\.)(whatsapp\.com|wa\.me)$/], email: ["E-mail", /^(mail|outlook)\./],
   chemins: ["Pages du site (chemins, avis…)", null], partage: ["Affiches partagées (lien ou message)", null], direct: ["Accès direct ou origine inconnue", null], autre: ["Autres sites", null],
 };
-export function sourceOf(ref = document.referrer, url = location.href) {
+function sourceOf(ref = document.referrer, url = location.href) {
   const u = new URL(url), utm = (u.searchParams.get("utm_source") || "").toLowerCase();
   if (/^#[sp]=/.test(u.hash) || u.searchParams.get("de") === "message") return "partage";   // lien d'affiche, ou adresse du message de partage
   const family = host => ["ia", "email", ...Object.keys(SOURCES)].find(k => SOURCES[k][1]?.test(host)) || "autre";

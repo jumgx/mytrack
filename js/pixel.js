@@ -2,14 +2,12 @@
 // agrandie ensuite sans lissage : chaque pixel de l'affiche fait donc la même taille, texte compris.
 // Vrai : le relief (terrasses et sommets), le tracé, le profil, les étapes. Décor : arbres, nuages, maisons, marcheurs.
 
+import { loadFonts } from "./polices.js";
+
 const N = 360;
 const FONTS = "https://fonts.googleapis.com/css2?family=Tiny5&family=Micro+5&family=Press+Start+2P&display=block";
-let sheet = null;
-async function fonts(sample) {
-  sheet ??= new Promise(res => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = FONTS; l.onload = res; l.onerror = () => { sheet = null; res(); }; document.head.appendChild(l); });
-  await sheet;
-  await Promise.all(["8px Tiny5", '11px "Micro 5"', '8px "Press Start 2P"'].map(f => document.fonts.load(f, sample + sample.toUpperCase() + "0123456789 AZaz").catch(() => null)));
-}
+// aussi pour le style « Blocs »
+export const pixelFonts = sample => loadFonts(FONTS, ["8px Tiny5", '11px "Micro 5"', '8px "Press Start 2P"'], sample + sample.toUpperCase() + "0123456789 AZaz");
 
 // sol : du plus bas au plus haut (moins de 1 500 m) ; alpage, roche, neige : au-dessus de 1 500, 2 200 et 2 900 m
 const BASE = {
@@ -20,7 +18,7 @@ const BASE = {
   fond: "#262457", cadre: "#FFF4D6", titre: "#FFD34E", texte: "#FFF4D6", doux: "#AEB6EC", num: "#FF7A5C", tente: "#4FA3F0", tenteB: "#2458A8", ane: "#8E8798", aneB: "#5F586E",
   sol: ["#A8DB6A", "#8FCE5E", "#77BF55", "#61AF4F", "#4F9E4C", "#418C4A", "#377A48"], alpage: ["#B9C46A", "#CDBB78"], falaise: 0.62,
 };
-export const PIXELS = {
+const PIXELS = {
   ete: BASE,
   automne: { ...BASE, sol: ["#E9C767", "#E0B457", "#D69F4B", "#C98A43", "#B8763D", "#A5653A", "#925638"], alpage: ["#B99A5E", "#C6AE7C"], feuille: "#D9542B", feuilleB: "#96302B", feuilleH: "#F79A3C", herbe: "#D9A441", herbeB: "#A8702F", ciel: ["#F2A56E", "#F7BF8A", "#FBDDB0"], nuage: "#FFF3DF", nuageB: "#F9D9B6", mer: "#2F7C9E", mer2: "#5CA9C2", fond: "#4A1F33", doux: "#E9B9A0", num: "#FFB03B", chemin: "#FFF3C9", cheminB: "#5B2A26" },
   hiver: { ...BASE, sol: ["#F4FAFF", "#E6F2FC", "#D6E8F8", "#C5DDF3", "#B4D0EC", "#A3C2E3", "#93B3D8"], alpage: ["#DCE6F2", "#CFDCEB"], feuille: "#8FB4CF", feuilleB: "#56799B", feuilleH: "#FFFFFF", sapinH: "#FFFFFF", sapin: "#2F6F78", sapinB: "#1D4657", herbe: "#FFFFFF", herbeB: "#B9D3EA", ciel: ["#8D9BDB", "#AEBBEA", "#D3DCF6"], chemin: "#F2643D", cheminB: "#7A2430", mer: "#39649E", mer2: "#6C93C6", sable: "#DCE9F5", falaise: .7, fond: "#1C2D55" },
@@ -46,7 +44,7 @@ const CHEMISES = ["#E2473B", "#2F7FD6", "#F2B632", "#37A05B", "#9B56C9", "#F07BA
 
 export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
   const A = PIXELS[choix] || BASE, L = Math.round, z = Math.min(d.W, d.H) / (N * (d.small ? .8 : 1)), W = Math.ceil(d.WF / z), H = Math.ceil(d.H / z), RD = Math.max(0, Math.ceil((d.WF - d.W) / z));   // RD : place des crédits, à droite
-  await fonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "Départ ÉÈÀÇœŒ’'"].join(""));
+  await pixelFonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "Départ ÉÈÀÇœŒ’'"].join(""));
   const buf = new Uint8ClampedArray(W * H * 4), memo = {};
   const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], clamp = (v, a, b) => Math.max(a, Math.min(b, v));

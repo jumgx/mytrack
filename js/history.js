@@ -15,13 +15,13 @@ export const LINK_HOURS = 72;
 const MAX_DOC = 300_000, MAX_SHARE = 150_000;   // caractères par affiche ; mêmes valeurs dans firestore.rules
 const slots = letter => Array.from({ length: 20 }, (_, i) => letter + String(i + 1).padStart(2, "0"));
 const CARD_SLOTS = slots("c"), LINK_SLOTS = slots("l");
-let fb = null;                      // { auth, db, fs, authMod }
+let fb = null;                      // { app, auth, authMod }
 let user = null;
 let waiting = null;                 // compte à mot de passe dont l'adresse n'est pas confirmée : traité comme « pas connecté »
 let status = "loading";             // loading → ready (compte connu ou non) | failed (Firebase injoignable) | off
 const listeners = new Set();
 
-export const cloudAvailable = () => !!firebaseConfig.apiKey;
+const cloudAvailable = () => !!firebaseConfig.apiKey;
 export const currentUser = () => user;
 export const pendingEmail = () => waiting?.email || "";
 export const authStatus = () => status;
@@ -39,17 +39,23 @@ export const settled = () => status !== "loading" ? Promise.resolve() : new Prom
   const done = () => { if (status !== "loading") { listeners.delete(done); ok(); } };
   listeners.add(done); setTimeout(() => { listeners.delete(done); ok(); }, 5000);
 });
+const CDN = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 async function connect() {
-  const cdn = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
-  const [appMod, authMod, fs] = await Promise.all([
-    import(`${cdn}/firebase-app.js`), import(`${cdn}/firebase-auth.js`), import(`${cdn}/firebase-firestore.js`),
-  ]);
+  const [appMod, authMod] = await Promise.all([import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`)]);
   const app = appMod.initializeApp(firebaseConfig);
-  fb = { auth: authMod.getAuth(app), db: fs.getFirestore(app), fs, authMod };
+  fb = { app, auth: authMod.getAuth(app), authMod };
   authMod.onAuthStateChanged(fb.auth, async u => {
     await adopt(); if (fb.auth.currentUser?.uid !== u?.uid) return;   // compte changé entre-temps
     status = "ready"; emit(); if (user) sweepLinks().catch(() => { /* réessayé à la prochaine visite */ });
   });
+}
+
+// Base de données en ligne : le plus gros fichier du service, chargé seulement pour un compte connecté ou un lien de partage.
+let store = null;
+function cloud() {
+  if (!fb) return Promise.reject(new Error("le service en ligne n'est pas disponible."));
+  return store ||= inTime(import(`${CDN}/firebase-firestore.js`).catch(() => { throw new Error("le service en ligne n'a pas pu être chargé. Vérifiez votre connexion internet, puis réessayez."); }))
+    .then(fs => ({ fs, db: fs.getFirestore(fb.app) })).catch(e => { store = null; throw e; });
 }
 
 // Compte à mot de passe seul : l'adresse doit être confirmée avant d'enregistrer en ligne (les règles Firestore l'exigent aussi).
@@ -168,7 +174,7 @@ async function confirmWithGoogle(authMod, u) {
 // Renvoie false si la personne a refermé la fenêtre. Le compte part en dernier : si l'effacement s'arrête
 // en route, elle reste connectée et peut recommencer.
 export async function deleteAccount(onStart, password = "") {
-  const { authMod, auth, fs, db } = fb, u = auth.currentUser;
+  const { authMod, auth } = fb, u = auth.currentUser;
   if (!u) throw new Error("vous n'êtes plus connecté.");
   auth.languageCode = "fr";
   if (passwordOnly(u)) {
@@ -176,6 +182,7 @@ export async function deleteAccount(onStart, password = "") {
     catch (e) { throw e.message === WRONG ? new Error("mot de passe incorrect.") : e; }
   } else if (!await confirmWithGoogle(authMod, u)) return false;
   onStart?.();
+  const { fs, db } = await cloud();
   // chaque lien part avec son affiche partagée, comme l'exigent les règles ; un lot par lien, car les règles limitent les vérifications par lot
   for (const l of await myLinks(u.uid)) {
     const batch = fs.writeBatch(db);
@@ -210,7 +217,7 @@ function compactProject(project, max = MAX_DOC) {
 const inTime = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("pas de réponse du serveur. Vérifiez votre connexion internet, puis réessayez.")), 15000))]);
 
 // Plus de place : la page demande quelle carte supprimer. `items` : les cartes déjà enregistrées.
-export class FullError extends Error {
+class FullError extends Error {
   constructor(items) { super(`vous avez déjà ${items.length} cartes, le maximum est de ${MAX_CARDS}.`); this.code = "full"; this.items = items; }
 }
 const FIELDS = { title: 500, participants: 500, dates: 500, format: 200, output: 20, size: 100, fileName: 500 };
@@ -236,7 +243,7 @@ export async function addEntry(entry, replaces = [], same = false) {
   return id;
 }
 async function cloudAdd(rec, gone = []) {
-  const { fs, db } = fb, col = fs.collection(db, "users", user.uid, "exports"), data = { ...rec, createdAt: fs.serverTimestamp() };
+  const { fs, db } = await cloud(), col = fs.collection(db, "users", user.uid, "exports"), data = { ...rec, createdAt: fs.serverTimestamp() };
   const own = gone.find(id => CARD_SLOTS.includes(id));
   return inTime(fs.runTransaction(db, async tx => {
     let id = own;
@@ -267,7 +274,7 @@ export async function importLocal() {
 
 export async function list() {
   if (fb && user) {
-    const { fs, db } = fb;
+    const { fs, db } = await cloud();
     const q = fs.query(fs.collection(db, "users", user.uid, "exports"), fs.orderBy("date", "desc"), fs.limit(200));
     const snap = await inTime(fs.getDocs(q));
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -277,7 +284,7 @@ export async function list() {
 
 // Compteurs anonymes (js/compteurs.js) depuis un jour donné ; les règles ne laissent lire que la propriétaire.
 export async function readCounters(day) {
-  const { fs, db } = fb;
+  const { fs, db } = await cloud();
   const snap = await inTime(fs.getDocs(fs.query(fs.collection(db, "compteurs"), fs.where(fs.documentId(), ">=", day))));
   return snap.docs.map(d => ({ id: d.id, n: d.data().n || 0 }));
 }
@@ -285,11 +292,11 @@ export async function readCounters(day) {
 // Avis (page #avis-recus) : les règles ne laissent lister et décider que la propriétaire.
 const KEPT = 365 * 864e5;   // un avis refusé est effacé au bout de 12 mois, à l'ouverture de la page (confidentialite.html)
 const reviewsWith = async statut => {
-  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.query(fs.collection(db, "avis"), fs.where("statut", "==", statut))));
+  const { fs, db } = await cloud(), snap = await inTime(fs.getDocs(fs.query(fs.collection(db, "avis"), fs.where("statut", "==", statut))));
   return snap.docs.map(d => { const v = d.data(), t = v.createdAt.toMillis(); return { ...v, id: d.id, t, d: new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), a: v.apres }; }).sort((x, y) => y.t - x.t);
 };
 export async function readReviews() {
-  const [attente, publie, refuse] = await Promise.all(["attente", "publie", "refuse"].map(reviewsWith)), { fs, db } = fb;
+  const [attente, publie, refuse] = await Promise.all(["attente", "publie", "refuse"].map(reviewsWith)), { fs, db } = await cloud();
   const old = refuse.filter(a => Date.now() - a.t > KEPT);
   for (const a of old) fs.deleteDoc(fs.doc(db, "avis", a.id)).catch(() => { /* réessayé à la prochaine ouverture */ });
   // l'adresse e-mail ne sert qu'à répondre : effacée au bout de 12 mois
@@ -299,7 +306,7 @@ export async function readReviews() {
 // Change l'état d'un avis et réécrit dans la même opération la liste publique (vitrine/avis), sans les codes des avis.
 // `change` : { statut, motif } ou { reponse, reponseLe }.
 export async function changeReview(id, change) {
-  const { fs, db } = fb, ref = fs.doc(db, "avis", id), [published, snap] = await Promise.all([reviewsWith("publie"), inTime(fs.getDoc(ref))]);
+  const { fs, db } = await cloud(), ref = fs.doc(db, "avis", id), [published, snap] = await Promise.all([reviewsWith("publie"), inTime(fs.getDoc(ref))]);
   const list = published.filter(a => a.id !== id);
   const v = { ...snap.data(), ...change };
   if (v.statut === "publie") { const d = new Date(v.createdAt.toMillis()).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); list.push({ ...v, d, a: v.apres }); }
@@ -325,7 +332,7 @@ export function cardName(entry) { try { return cleanName(parsed(entry)[NAME]); }
 export async function rename(id, name) {
   const lost = () => new Error("cette carte n'existe plus. Rechargez la page.");
   if (fb && user) {
-    const { fs, db } = fb, ref = fs.doc(db, "users", user.uid, "exports", id);
+    const { fs, db } = await cloud(), ref = fs.doc(db, "users", user.uid, "exports", id);
     if (!CARD_SLOTS.includes(id)) {
       const old = (await list()).find(e => e.id === id);
       if (!old) throw lost();
@@ -346,7 +353,7 @@ export async function rename(id, name) {
 }
 
 export async function remove(id) {
-  if (fb && user) { const { fs, db } = fb; await inTime(fs.deleteDoc(fs.doc(db, "users", user.uid, "exports", id))); return; }
+  if (fb && user) { const { fs, db } = await cloud(); await inTime(fs.deleteDoc(fs.doc(db, "users", user.uid, "exports", id))); return; }
   localStorage.setItem(LOCAL, JSON.stringify(localList().filter(e => e.id !== id)));
 }
 
@@ -362,11 +369,11 @@ function newCode() {   // 10 signes tirés au hasard, sans biais : impossible à
 }
 const endOf = d => (d.data({ serverTimestamps: "estimate" }).createdAt?.toMillis() || 0) + LINK_HOURS * 36e5;
 async function myLinks(uid = user.uid) {
-  const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.collection(db, "users", uid, "links")));
+  const { fs, db } = await cloud(), snap = await inTime(fs.getDocs(fs.collection(db, "users", uid, "links")));
   return snap.docs.map(d => ({ slot: d.id, code: d.data().code, end: endOf(d) }));
 }
 export async function createShare(project, image = null) {
-  const { fs, db } = fb, json = compactProject(project, MAX_SHARE), links = await myLinks(), now = Date.now();
+  const { fs, db } = await cloud(), json = compactProject(project, MAX_SHARE), links = await myLinks(), now = Date.now();
   const free = LINK_SLOTS.find(s => !links.some(l => l.slot === s)), old = free ? null : links.find(l => l.end <= now);
   if (!free && !old) throw new Error(`vous avez déjà ${LINK_SLOTS.length} liens valables. Le prochain se libère le ${dateTime(Math.min(...links.map(l => l.end)))}.`);
   const slot = free || old.slot, code = newCode(), createdAt = fs.serverTimestamp();
@@ -388,8 +395,7 @@ export const dateTime = t => new Date(t).toLocaleString("fr-FR", { weekday: "lon
 // Renvoie l'affiche, ou null si le lien a expiré ou n'existe pas (les règles ne font pas la différence).
 export async function readShare(code) {
   await init();
-  if (!fb) throw new Error("le service en ligne n'est pas disponible.");
-  const { fs, db } = fb, ref = fs.doc(db, "shares", code);
+  const { fs, db } = await cloud(), ref = fs.doc(db, "shares", code);
   try { const d = await inTime(fs.getDoc(ref)); return d.exists() ? JSON.parse(d.data().project) : null; }
   catch (e) {
     if (e.code !== "permission-denied") throw e;
@@ -398,7 +404,7 @@ export async function readShare(code) {
   }
 }
 async function sweepLinks() {
-  const { fs, db } = fb, old = (await myLinks()).filter(l => l.end <= Date.now());
+  const { fs, db } = await cloud(), old = (await myLinks()).filter(l => l.end <= Date.now());
   if (!old.length) return;
   const batch = fs.writeBatch(db);
   for (const l of old) { batch.delete(fs.doc(db, "shares", l.code)); batch.delete(fs.doc(db, "users", user.uid, "links", l.slot)); }

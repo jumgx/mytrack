@@ -9,10 +9,22 @@ Options -Indexes
 SetEnvIfNoCase Host ^preprod\. PREPROD
 <IfModule mod_headers.c>
   Header always set X-Robots-Tag "noindex, nofollow" env=PREPROD
-  # Les pages sont revérifiées à chaque visite ; les autres fichiers portent un numéro de version (?v=).
+  # Les pages sont revérifiées à chaque visite.
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # Le reste est gardé un jour par le navigateur, et 30 jours si l'adresse porte un numéro de version (?v=, changé par outils/version.py).
+  # Pas « immutable » : le bouton Recharger doit pouvoir réparer un fichier pris au milieu d'une mise en ligne.
+  # Préprod : 15 minutes, pour voir les essais tout de suite.
+  <FilesMatch "\.(js|css|jpg|png|svg|json|woff2)$">
+    Header set Cache-Control "max-age=86400"
+    Header set Cache-Control "max-age=2592000" env=VERSION
+    Header set Cache-Control "max-age=900" env=PREPROD
+  </FilesMatch>
+</IfModule>
+# Le délai d'OVH (15 minutes) contredirait ceux-ci.
+<IfModule mod_expires.c>
+  ExpiresActive Off
 </IfModule>
 
 # GitHub appelle ce fichier pour mettre la préprod à jour (hebergement/maj-preprod.php). Il n'existe pas en prod.
@@ -22,6 +34,10 @@ SetEnvIfNoCase Host ^preprod\. PREPROD
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # Adresse avec un numéro de version : voir Cache-Control plus haut
+  RewriteCond %{QUERY_STRING} ^v=\d+$
+  RewriteRule ^ - [E=VERSION:1]
 
   # Le dossier de Git et les fichiers internes ne sont pas servis.
   RewriteRule ^(\.git|hebergement|outils)(/|$) - [R=404,L]

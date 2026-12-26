@@ -2,7 +2,7 @@
 // (JPG léger). Papier, PNG, version légère, fonds perdus, styles et exemplaires : dans le volet « Papier, PNG et réglages avancés ».
 // app : fonctions et état de l'éditeur, fournis par js/app.js (voir setupDownload là-bas).
 
-import { FORMATS, PRINT_TIPS, STYLES, stylesPour, MASQUES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
+import { V, FORMATS, PRINT_TIPS, STYLES, stylesPour, MASQUES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
 import { buildModel } from "./model.js";
 import { renderPoster, renderInsta } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
@@ -241,6 +241,14 @@ async function encode(canvas, type, dpi, q) {
 }
 const status = (t, err = false) => { $("export-status").textContent = t; $("export-status").classList.toggle("err", err); };
 
+// jsPDF (lib/) : chargé en ouvrant l'écran Télécharger
+let pdfLib = null;
+const loadPdf = () => pdfLib ||= new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "lib/jspdf.umd.min.js" + V;
+  s.onload = () => ok(window.jspdf.jsPDF); s.onerror = () => { pdfLib = null; s.remove(); no(new Error("L'outil qui écrit les PDF n'a pas pu être chargé. Vérifiez votre connexion internet, puis réessayez.")); };
+  document.head.append(s);
+});
+
 async function exportHD() {
   const btn = $("btn-export");
   if (job) { job.stop = true; btn.disabled = true; btn.textContent = "Arrêt après le style en cours…"; return; }
@@ -278,6 +286,7 @@ async function produce(snap, { f, styles, total, plan, output, dpi, copies, all 
   const k = dpi / 25.4, pdfOut = output === "pdf", type = output === "png" ? "image/png" : "image/jpeg", ext = output === "png" ? "png" : "jpg";
   const notes = new Map(), failed = [], pdfImages = [], pages = [];
   const base = app.fileName(dpi, snap, all ? null : styles[0]) + (copies > 1 ? `-x${copies}` : "") + (plan.exact || !plan.cut ? "" : `-sur-${plan.name}`);
+  const jsPDF = pdfOut && await loadPdf();
   const zip = !pdfOut && plan.pages > 1 ? newZip() : null, whole = plan.n === 1 && !plan.cut;   // whole : l'image est l'affiche elle-même
   let sheet = null, cells = null, pos = 0, missing = 0, model = null, count = 0, last = null;
   const addPage = async (canvas, name) => { const b = await encode(canvas, type, dpi, .92); if (zip) zip.add(name + "." + ext, b); else pages.push(b); };
@@ -320,7 +329,7 @@ async function produce(snap, { f, styles, total, plan, output, dpi, copies, all 
   const pro = whole && snap.bleed, P = pro ? proPlan(plan) : plan;
   for (let i = 0; i < Math.ceil(n / P.n); i++) {
     const cs = pro ? P.cells : cellsOn(P, i, n, f);
-    pdf = pdfPage(window.jspdf.jsPDF, pdf, P, cs, items.slice(i * P.n, i * P.n + cs.length), pro ? "" : `Imprimer sur ${P.name} à 100 %, sans ajuster à la page. Couper aux traits : ${f.label}.`);
+    pdf = pdfPage(jsPDF, pdf, P, cs, items.slice(i * P.n, i * P.n + cs.length), pro ? "" : `Imprimer sur ${P.name} à 100 %, sans ajuster à la page. Couper aux traits : ${f.label}.`);
   }
   pdf.setProperties({ title: [model.title, model.participants, f.label].filter(Boolean).join(", "), creator: "MY TRACK Editions" });
   return { ...done, blob: pdf.output("blob"), name: base + ".pdf" };
@@ -421,7 +430,7 @@ async function copyText() {
 
 // ------------------------------------------------------------------ entrée et sortie de l'écran
 export const setMode = m => { mode = m; render(); };
-export function enter() { on = true; customOpen = false; paper = pageNo = 0; if (!job) reset(); app.proposeA4(); render(); }
+export function enter() { loadPdf().catch(() => { /* nouvel essai au téléchargement */ }); on = true; customOpen = false; paper = pageNo = 0; if (!job) reset(); app.proposeA4(); render(); }
 export function leave() { on = false; stageId++; }
 export function setup(api) {
   app = api;
