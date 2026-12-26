@@ -18,7 +18,7 @@ const pause = () => new Promise(r => setTimeout(r, 20));   // laisse la page res
 const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 const TOO_BIG = "Image trop grande pour ce navigateur";
 
-let low = true;   // basse définition tant que la personne n'a pas choisi la HD (Julie, 25/12)
+let low = true;   // basse définition tant que la personne n'a pas choisi la HD (25/12)
 let app, on = false, mode = "print", all = false, copies = 1, paper = 0, pageNo = 0, job = null, done = false;
 
 // ------------------------------------------------------------------ poids estimés

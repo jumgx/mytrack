@@ -90,7 +90,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 
 /* éditeur */
 .editor{display:flex;flex-direction:column;min-height:100vh}
-/* barre : l'affiche à gauche, les actions à droite (maquette validée par Julie, 23/12) */
+/* barre : l'affiche à gauche, les actions à droite (maquette validée le 23/12) */
 .ed-bar{flex:none;position:sticky;top:0;z-index:6;display:flex;align-items:center;height:60px;padding:0 6px;background:var(--surface);border-bottom:1px solid var(--line2)}
 .ed-bar svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ed-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
@@ -310,7 +310,7 @@ html.scrolled .bar{height:60px;margin-bottom:36px}html.scrolled .bar .brand img{
 .minimap p{margin:0}
 .gpx-alt{margin:0}.gpx-alt .link{color:var(--trail-text);cursor:pointer;text-decoration:underline}
 @media (max-width:759px){.minimap.empty{display:none}}
-/* temps de chargement : voile vert transparent, logo animé sur un disque blanc (Julie, 21/12) */
+/* temps de chargement : voile vert transparent, logo animé sur un disque blanc (21/12) */
 #gen-wait:not([hidden]){position:fixed;inset:0;z-index:50;justify-content:center;gap:8px;padding:24px;background:rgba(31,132,67,.86);backdrop-filter:blur(3px);color:#fff;animation:fadein .25s ease both}
 body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul logo à la fois */
 #gen-wait .wait-step{color:rgba(255,255,255,.85)}
@@ -345,7 +345,7 @@ body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul
 #pick-desc{margin:4px 0 0}
 @media (min-width:560px){.pick-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;overflow:visible}.pick-row .style-card{width:auto;padding:4px 4px 7px;font-size:11px}}
 
-/* étape 1 sur ordinateur (Julie, 22/12) : infos à gauche, styles et bouton à droite, le tout visible sans défiler ;
+/* étape 1 sur ordinateur (22/12) : infos à gauche, styles et bouton à droite, le tout visible sans défiler ;
    la hauteur des vignettes suit celle de la fenêtre */
 #form-infos .col{display:contents}#form-infos .gpx-alt{order:1}#found-map{display:none}
 @media (min-width:980px){
@@ -468,7 +468,7 @@ body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul
 .link-row[hidden],.share-link .signin[hidden]{display:none}
 .ask-buttons .pill:disabled{background:var(--line2);border-color:var(--line2);color:var(--muted);cursor:default}
 
-/* ------------------------------------------------ accueil (maquette validée par Julie, 22/12) : la saisie dès l'arrivée,
+/* ------------------------------------------------ accueil (maquette validée le 22/12) : la saisie dès l'arrivée,
    à côté d'une vraie affiche ; le mur prend la couleur du style */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #accueil{font-size:16px;line-height:1.5}
@@ -641,7 +641,7 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 [data-st=direct] #found-label{display:none}
 .stage-edit .e-after{align-self:flex-start}
 
-/* ------------------------------------------------ télécharger : imprimer ou partager (maquette validée par Julie, 24/12) */
+/* ------------------------------------------------ télécharger : imprimer ou partager (maquette validée le 24/12) */
 .dl{min-height:100vh;background:var(--grey)}
 .dl-bar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 10px;padding:8px 14px 10px;background:var(--surface);border-bottom:1px solid var(--line2)}
 .dl-bar h1{margin:0;font-size:18px;font-weight:700}.dl-bar .h-seg{grid-column:1/-1;margin:0}
