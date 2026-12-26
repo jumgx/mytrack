@@ -39,12 +39,11 @@ const SOURCES = {
 export function sourceOf(ref = document.referrer, url = location.href) {
   const u = new URL(url), utm = (u.searchParams.get("utm_source") || "").toLowerCase();
   if (/^#[sp]=/.test(u.hash) || u.searchParams.get("de") === "message") return "partage";   // lien d'affiche, ou adresse du message de partage
-  if (utm) return Object.hasOwn(SOURCES, utm) ? utm : "autre";
+  const family = host => ["ia", "email", ...Object.keys(SOURCES)].find(k => SOURCES[k][1]?.test(host)) || "autre";
+  if (utm) return Object.hasOwn(SOURCES, utm) ? utm : family(utm);   // ChatGPT ajoute utm_source=chatgpt.com à ses liens
   if (!ref) return "direct";
   let host = ""; try { host = new URL(ref).hostname; } catch { return "autre"; }
-  if (host === u.hostname) return "chemins";
-  const hit = k => SOURCES[k][1]?.test(host);
-  return hit("ia") ? "ia" : hit("email") ? "email" : Object.keys(SOURCES).find(hit) || "autre";
+  return host === u.hostname ? "chemins" : family(host);
 }
 // Page rechargée ou retour en arrière : la provenance affichée par le navigateur est l'ancienne, on ne la recompte pas.
 const fresh = () => (performance.getEntriesByType("navigation")[0]?.type || "navigate") === "navigate";

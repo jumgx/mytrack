@@ -17,7 +17,7 @@ if (location.hostname === "jumgx.github.io") {
   if (!cards || /^#[sp]=/.test(location.hash)) location.replace("https://mytrackeditions.com/" + location.search + location.hash);
 }
 </script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"MY TRACK Editions","url":"https://mytrackeditions.com/","inLanguage":"fr"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mytrackeditions.com/#site","name":"MY TRACK Editions","url":"https://mytrackeditions.com/","inLanguage":"fr","publisher":{"@id":"https://mytrackeditions.com/#editeur"}},{"@type":"Organization","@id":"https://mytrackeditions.com/#editeur","name":"MY TRACK Editions","alternateName":"MyTrack Editions","url":"https://mytrackeditions.com/","logo":"https://mytrackeditions.com/assets/logo.svg","email":"hello@mytrackeditions.com","description":"Site français qui crée des affiches personnalisées de randonnée, de vélo et de trail à partir d'un chemin balisé ou d'une trace GPX."}]}</script>
 <meta property="og:url" content="https://mytrackeditions.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MY TRACK Editions">
@@ -34,8 +34,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=68">
-<link rel="stylesheet" href="css/avis.css?v=68">
+<link rel="stylesheet" href="css/app.css?v=69">
+<link rel="stylesheet" href="css/avis.css?v=69">
 </head>
 <body>
 <script>
@@ -51,12 +51,57 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   </nav>
   <header class="h-hero">
     <div class="h-left">
-      <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) -->
-      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on" data-t="Votre parcours, en une affiche."></span></span></h1>
+      <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) ; les plus longues sont aussi ici pour réserver la hauteur -->
+      <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on" data-t="Votre parcours, en une affiche."></span><span data-t="Vos jambes ont fait le travail. Vos murs méritent la preuve."></span><span data-t="Votre montre a enregistré l'effort. Le papier garde l'émotion."></span><span data-t="Les photos restent dans le cloud. Le chemin, lui, s'encadre."></span></span></h1>
       <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. À vélo ou en trail, importez votre trace GPX. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
       <div class="h-card">
         <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
-        <div id="home-form"></div>
+        <!-- un seul formulaire pour l'accueil et la page #infos, écrit ici pour que la page ne bouge pas au chargement -->
+        <div id="home-form">
+    <form class="sheet home" id="form-infos" autocomplete="off" novalidate onsubmit="return false">
+      <div class="col">
+      <div class="group">
+        <label class="row-field"><svg viewBox="0 0 24 24" class="ic blue" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span>Départ</span><input id="in-from" placeholder="Ville, village, gîte…" required></label>
+        <label class="row-field"><svg viewBox="0 0 24 24" class="ic dark" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span>Arrivée</span><input id="in-to" placeholder="Ville, village, gîte…" required></label>
+      </div>
+      <div class="found" aria-live="polite">
+        <p class="label" id="found-label">On a trouvé</p>
+        <div class="found-route">
+          <div class="badge"><svg class="still" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc3"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc3)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg></div>
+          <canvas id="found-map" width="240" height="240" aria-hidden="true"></canvas><div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
+        </div>
+        <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
+        <div class="found-fix" hidden><button type="button" class="pill primary small" id="btn-manual">Saisir mes étapes</button><label class="pill ghost-b small" for="file-gpx">Importer mes GPX</label><span class="muted small">Un fichier par jour, c'est possible.</span></div>
+        <div class="manual" id="manual" hidden>
+          <ol id="manual-list"></ol>
+          <button type="button" class="link" id="manual-add">+ Ajouter une étape</button>
+          <p class="muted small">Les distances seront à vol d'oiseau. Vous pourrez ensuite taper vos vrais km.</p>
+        </div>
+        <div class="three">
+          <div><b id="found-days">—</b><span>jours</span></div>
+          <div><b id="found-km">—</b><span>km</span></div>
+          <div><b id="found-perday">—</b><span>km / jour</span></div>
+        </div>
+      </div>
+      <div class="two">
+        <label class="field"><span>Premier jour<i> de marche</i><em> (facultatif, un jour par étape)</em></span><input type="date" id="in-start" required></label>
+        <label class="field last-day"><span>Dernier jour<i> de marche</i></span><input type="date" id="in-end" required></label>
+      </div>
+      <p class="muted small center gpx-alt">Vous avez vos traces&nbsp;? <label class="link" for="file-gpx">Importer des GPX</label><input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></p>
+      </div>
+      <div class="col">
+      <div class="pick">
+        <p class="label" id="pick-label">Style de l'affiche</p>
+        <div class="pick-row" id="pick-styles" role="radiogroup" aria-labelledby="pick-label"></div>
+        <p class="muted small" id="pick-desc" aria-live="polite"></p>
+      </div>
+      <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
+      <button type="submit" class="big primary" id="btn-generate">Créer mon affiche</button>
+      <p class="status center" id="gen-status" role="status"></p>
+      <p class="home-only">Sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
+      </div>
+    </form>
+        </div>
         <div id="home-gpx" hidden>
           <div class="drop" id="gpx-drop">
             <h2>Déposez vos fichiers GPX</h2>
@@ -71,7 +116,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=68" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=69" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>quinze</span> styles</p>
@@ -83,7 +128,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-head"><h2 id="gal-title">Un seul chemin, <span data-nb-styles>quinze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
-      <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>.</p>
+      <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>. Vous avez votre propre trace&nbsp;? Voyez <a href="affiche-trace-gpx.html">l'affiche à partir d'un fichier GPX</a>.</p>
     </div></section>
 
     <section class="h-auto" id="comment"><div class="h-w">
@@ -117,6 +162,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Saisissez vos étapes&nbsp;: on les relie en ligne droite, sans suivre de chemin. Ou importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Et pour le vélo, le trail ou un road trip&nbsp;?</summary><p>À vélo ou en trail, importez votre trace GPX&nbsp;: l'affiche reprend votre parcours réel. Pour un road trip, saisissez vos étapes, reliées en ligne droite, ou importez une trace&nbsp;: le site ne cherche pas encore les routes. Les textes proposés parlent surtout de marche, et vous pouvez les réécrire.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
+        <details><summary>Combien ça coûte&nbsp;?</summary><p>Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
         <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites et sites d'où elles viennent, affiches commencées, enregistrées, téléchargées et partagées, comptes créés. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie. Si vous l'acceptez, et seulement dans ce cas, Google Analytics mesure aussi votre visite avec des cookies. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p></details>
       </div>
@@ -134,12 +180,12 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
 
     <section class="h-end" data-wall><div class="h-w">
       <div>
-        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on" data-t="Vos pas ont une histoire. Affichez-la."></span></span></h2>
+        <h2><span class="vh">Vos pas ont une histoire. Affichez-la.</span><span class="hooks" data-hooks="fin" aria-hidden="true"><span class="on" data-t="Vos pas ont une histoire. Affichez-la."></span><span data-t="Vos jambes ont fait le travail. Vos murs méritent la preuve."></span><span data-t="Votre montre a enregistré l'effort. Le papier garde l'émotion."></span><span data-t="Les photos restent dans le cloud. Le chemin, lui, s'encadre."></span></span></h2>
         <a class="h-cta" href="#infos" data-start>Créer mon affiche</a>
       </div>
       <div class="h-trio"><img data-ex="crete" alt="" loading="lazy" decoding="async"><img data-ex="horizons" alt="" loading="lazy" decoding="async"><img data-ex="mosaique" alt="" loading="lazy" decoding="async"></div>
     </div></section>
-    <p class="foot">Version Beta. Imaginé en France with Love&nbsp;❤️ <button type="button" class="hooks-pause" id="hooks-pause" aria-pressed="false">Arrêter les phrases qui défilent</button><br><a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+    <p class="foot">Version Beta. Imaginé en France with Love&nbsp;❤️ <button type="button" class="hooks-pause" id="hooks-pause" aria-pressed="false">Arrêter les phrases qui défilent</button><br><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
     <div class="h-bar"><a class="h-cta" href="#infos" data-start>Créer mon affiche</a></div>
   </div>
 </section>
@@ -156,7 +202,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   </header>
   <div class="chips" id="examples-styles" role="radiogroup" aria-label="Style des exemples"></div>
   <div class="examples" id="examples-list"></div>
-  <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.<br><a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+  <p class="foot">Marcheurs et dates fictifs. Tracés, villages et régions réels, issus d'OpenStreetMap.<br><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
 </section>
 
 <!-- =============================================================== COMPTEURS (page de la propriétaire, sans lien sur le site) -->
@@ -227,7 +273,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <div class="sheet" id="cards-list" aria-live="polite"></div>
     <p class="center" id="account-del" hidden><button type="button" class="link-danger">Supprimer mon compte</button></p>
   </div>
-  <p class="foot"><a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+  <p class="foot"><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
 </section>
 
 <!-- =============================================================== 2. LES QUATRE INFOS -->
@@ -241,50 +287,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <p class="lead">Quatre infos suffisent. On s'occupe du reste.</p>
   </header>
   <div class="infos" id="infos-form">
-    <!-- un seul formulaire pour l'accueil et cette page : js/app.js le déplace (placeForm) -->
-    <form class="sheet" id="form-infos" autocomplete="off" novalidate>
-      <div class="col">
-      <div class="group">
-        <label class="row-field"><svg viewBox="0 0 24 24" class="ic blue" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span>Départ</span><input id="in-from" placeholder="Ville, village, gîte…" required></label>
-        <label class="row-field"><svg viewBox="0 0 24 24" class="ic dark" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span>Arrivée</span><input id="in-to" placeholder="Ville, village, gîte…" required></label>
-      </div>
-      <div class="found" aria-live="polite">
-        <p class="label" id="found-label">On a trouvé</p>
-        <div class="found-route">
-          <div class="badge"><svg class="still" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-6 5-2 8-8s5-4 8-8"/></svg><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc3"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc3)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg></div>
-          <canvas id="found-map" width="240" height="240" aria-hidden="true"></canvas><div><b id="found-name">—</b><span class="muted" id="found-sub">Saisissez le départ et l'arrivée</span></div>
-        </div>
-        <select id="found-choice" hidden aria-label="Choisir le chemin"></select>
-        <div class="found-fix" hidden><button type="button" class="pill primary small" id="btn-manual">Saisir mes étapes</button><label class="pill ghost-b small" for="file-gpx">Importer mes GPX</label><span class="muted small">Un fichier par jour, c'est possible.</span></div>
-        <div class="manual" id="manual" hidden>
-          <ol id="manual-list"></ol>
-          <button type="button" class="link" id="manual-add">+ Ajouter une étape</button>
-          <p class="muted small">Les distances seront à vol d'oiseau. Vous pourrez ensuite taper vos vrais km.</p>
-        </div>
-        <div class="three">
-          <div><b id="found-days">—</b><span>jours</span></div>
-          <div><b id="found-km">—</b><span>km</span></div>
-          <div><b id="found-perday">—</b><span>km / jour</span></div>
-        </div>
-      </div>
-      <div class="two">
-        <label class="field"><span>Premier jour<i> de marche</i><em> (facultatif, un jour par étape)</em></span><input type="date" id="in-start" required></label>
-        <label class="field last-day"><span>Dernier jour<i> de marche</i></span><input type="date" id="in-end" required></label>
-      </div>
-      <p class="muted small center gpx-alt">Vous avez vos traces&nbsp;? <label class="link" for="file-gpx">Importer des GPX</label><input type="file" id="file-gpx" accept=".gpx,application/gpx+xml" multiple hidden></p>
-      </div>
-      <div class="col">
-      <div class="pick">
-        <p class="label" id="pick-label">Style de l'affiche</p>
-        <div class="pick-row" id="pick-styles" role="radiogroup" aria-labelledby="pick-label"></div>
-        <p class="muted small" id="pick-desc" aria-live="polite"></p>
-      </div>
-      <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
-      <button type="submit" class="big primary" id="btn-generate">Générer ma première version</button>
-      <p class="status center" id="gen-status" role="status">Vous pourrez tout modifier ensuite : étapes, textes, couleurs, format.</p>
-      <p class="home-only">Sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
-      </div>
-    </form>
+    <!-- le formulaire est écrit sur l'accueil ; js/app.js le déplace ici pour « Modifier les quatre infos » (placeForm) -->
     <aside class="side">
       <div class="sheet minimap" id="minimap">
         <canvas id="minimap-canvas" width="680" height="680" aria-label="Aperçu du tracé"></canvas>
@@ -292,7 +295,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       </div>
     </aside>
   </div>
-  <p class="foot"><a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+  <p class="foot"><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
 </section>
 
 <!-- =============================================================== ASSEMBLAGE DE TRACES GPX -->
@@ -676,37 +679,37 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=68",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=68",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=68",
-  "./js/bd.js": "./js/bd.js?v=68",
-  "./js/blocs.js": "./js/blocs.js?v=68",
-  "./js/compteurs.js": "./js/compteurs.js?v=68",
-  "./js/config.js": "./js/config.js?v=68",
-  "./js/credits.js": "./js/credits.js?v=68",
-  "./js/envoi.js": "./js/envoi.js?v=68",
-  "./js/exif.js": "./js/exif.js?v=68",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=68",
-  "./js/generate.js": "./js/generate.js?v=68",
-  "./js/gpx.js": "./js/gpx.js?v=68",
-  "./js/history.js": "./js/history.js?v=68",
-  "./js/mesure.js": "./js/mesure.js?v=68",
-  "./js/model.js": "./js/model.js?v=68",
-  "./js/photos.js": "./js/photos.js?v=68",
-  "./js/pictos.js": "./js/pictos.js?v=68",
-  "./js/pixel.js": "./js/pixel.js?v=68",
-  "./js/poster.js": "./js/poster.js?v=68",
-  "./js/print.js": "./js/print.js?v=68",
-  "./js/recit.js": "./js/recit.js?v=68",
-  "./js/relief.js": "./js/relief.js?v=68",
-  "./js/salon.js": "./js/salon.js?v=68",
-  "./js/sources.js": "./js/sources.js?v=68",
-  "./js/styles.js": "./js/styles.js?v=68",
-  "./js/telecharger.js": "./js/telecharger.js?v=68",
-  "./js/traces.js": "./js/traces.js?v=68",
-  "./js/voies.js": "./js/voies.js?v=68",
-  "./js/zip.js": "./js/zip.js?v=68",
-  "./js/zoom.js": "./js/zoom.js?v=68"
+  "./js/avis.js": "./js/avis.js?v=69",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=69",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=69",
+  "./js/bd.js": "./js/bd.js?v=69",
+  "./js/blocs.js": "./js/blocs.js?v=69",
+  "./js/compteurs.js": "./js/compteurs.js?v=69",
+  "./js/config.js": "./js/config.js?v=69",
+  "./js/credits.js": "./js/credits.js?v=69",
+  "./js/envoi.js": "./js/envoi.js?v=69",
+  "./js/exif.js": "./js/exif.js?v=69",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=69",
+  "./js/generate.js": "./js/generate.js?v=69",
+  "./js/gpx.js": "./js/gpx.js?v=69",
+  "./js/history.js": "./js/history.js?v=69",
+  "./js/mesure.js": "./js/mesure.js?v=69",
+  "./js/model.js": "./js/model.js?v=69",
+  "./js/photos.js": "./js/photos.js?v=69",
+  "./js/pictos.js": "./js/pictos.js?v=69",
+  "./js/pixel.js": "./js/pixel.js?v=69",
+  "./js/poster.js": "./js/poster.js?v=69",
+  "./js/print.js": "./js/print.js?v=69",
+  "./js/recit.js": "./js/recit.js?v=69",
+  "./js/relief.js": "./js/relief.js?v=69",
+  "./js/salon.js": "./js/salon.js?v=69",
+  "./js/sources.js": "./js/sources.js?v=69",
+  "./js/styles.js": "./js/styles.js?v=69",
+  "./js/telecharger.js": "./js/telecharger.js?v=69",
+  "./js/traces.js": "./js/traces.js?v=69",
+  "./js/voies.js": "./js/voies.js?v=69",
+  "./js/zip.js": "./js/zip.js?v=69",
+  "./js/zoom.js": "./js/zoom.js?v=69"
 } }
 </script>
 <script>
@@ -716,6 +719,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=68"></script>
+<script type="module" src="js/app.js?v=69"></script>
 </body>
 </html>

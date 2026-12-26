@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Écrit les pages « affiche-….html » (une par grand chemin), lisibles sans JavaScript par les moteurs et les IA.
+"""Écrit les pages « affiche-….html » (une par grand chemin, une pour les traces GPX) et « a-propos.html », lisibles sans JavaScript par les moteurs et les IA.
 Depuis la racine du dépôt : python3 outils/pages_chemins.py
 Les étapes et les km sont ceux des affiches d'exemple (exemples/). Adresse officielle : SITE, vide tant que le .com ne répond pas."""
 import html, os, re
@@ -44,31 +44,25 @@ PAGES = [
        ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le sous-titre.")]),
 ]
 e = html.escape
-def page(p):
-    def im(s):   # « carte » est l'image principale de l'exemple ; une image qui manque arrête tout
-        f = f"exemples/{p['img']}.jpg" if s == "carte" else f"exemples/styles/{p['img']}-{s}.jpg"
-        assert os.path.exists(f), f
-        return f"{f}?v={V}"
-    go = f"./#essayer-{p['key']}"
-    url = SITE + p["file"]
+PRIX = ("Combien ça coûte ?", "Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.")
+def questions(faq): return "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)
+# Gabarit commun : en-tête, pied et mesures. `avis` ajoute les avis publiés.
+def ecrire(file, title, desc, lead, body, avis=True, cta="./"):
+    url = SITE + file
     head = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n<script>if (location.hostname === "jumgx.github.io") location.replace("{url}");</script>\n' if SITE else ""
     base = SITE or "https://jumgx.github.io/mytrack/"
-    rows = "".join(f"<tr><td>{i}</td><td>{e(n, False)}</td><td>{k} km</td></tr>" for i, (n, k) in enumerate(p["stages"], 1))
-    cards = "".join(f'<figure><img src="{im(s)}" alt="Affiche {e(p["court"])}, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in STYLES)
-    faq = "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in p["faq"])
-    others = " · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES if o is not p)
     out = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{p['title']} · MY TRACK Editions</title>
-<meta name="description" content="{e(p['desc'])}">
+<title>{title} · MY TRACK Editions</title>
+<meta name="description" content="{e(desc)}">
 {head}<meta property="og:type" content="website">
 <meta property="og:site_name" content="MY TRACK Editions">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:title" content="{p['title']}">
-<meta property="og:description" content="{e(p['lead'])}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{e(lead)}">
 <meta property="og:image" content="{base}assets/partage-affiches.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -78,17 +72,37 @@ def page(p):
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css?v={V}">
 <link rel="stylesheet" href="css/chemins.css?v={V}">
-<link rel="stylesheet" href="css/avis.css?v={V}">
+""" + (f"""<link rel="stylesheet" href="css/avis.css?v={V}">
 <script type="importmap">{{ "imports": {{ "./js/firebase-config.js": "./js/firebase-config.js?v={V}" }} }}</script>
-</head>
+""" if avis else "") + f"""</head>
 <body>
 <!-- page écrite par outils/pages_chemins.py : modifier le script, pas ce fichier -->
 <nav class="bar">
   <a class="brand" href="./"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions, accueil" width="275" height="80"></a>
-  <div class="bar-links"><a href="./">Créer mon affiche ›</a></div>
+  <div class="bar-links"><a href="{cta}">Créer mon affiche ›</a></div>
 </nav>
 <main class="ch">
-<header class="ch-hero">
+{body}
+</main>
+<p class="foot"><a href="./">Accueil</a> · <a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+<script type="module" src="js/mesure.js?v={V}"></script>
+""" + (f'<script type="module" src="js/avis-publies.js?v={V}"></script>\n' if avis else "") + """</body>
+</html>
+"""
+    # espaces insécables devant la ponctuation double, dans le texte seulement
+    h, b = out.split("<body>")
+    b = re.sub(r"(>[^<]*)", lambda m: re.sub(r" ([?:;!»])", "\u00a0\\1", m.group(1)), b)
+    open(file, "w", encoding="utf-8").write(h + "<body>" + b)
+def page(p):
+    def im(s):   # « carte » est l'image principale de l'exemple ; une image qui manque arrête tout
+        f = f"exemples/{p['img']}.jpg" if s == "carte" else f"exemples/styles/{p['img']}-{s}.jpg"
+        assert os.path.exists(f), f
+        return f"{f}?v={V}"
+    go = f"./#essayer-{p['key']}"
+    rows = "".join(f"<tr><td>{i}</td><td>{e(n, False)}</td><td>{k} km</td></tr>" for i, (n, k) in enumerate(p["stages"], 1))
+    cards = "".join(f'<figure><img src="{im(s)}" alt="Affiche {e(p["court"])}, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in STYLES)
+    others = " · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES if o is not p)
+    ecrire(p["file"], p["title"], p["desc"], p["lead"], f"""<header class="ch-hero">
   <div>
     <h1>L'affiche de votre {p['nom']}</h1>
     <p class="ch-lead">{p['lead']}</p>
@@ -111,27 +125,105 @@ def page(p):
 <section data-avis="{p['key']}" hidden></section>
 <section class="ch-faq">
   <h2>Questions sur cette affiche</h2>
-  {faq}
+  {questions(p['faq'] + [PRIX])}
 </section>
 <section class="ch-end">
   <a class="h-cta" href="{go}">Créer mon affiche</a>
-  <p>Autres chemins : {others} · <a href="./">le vôtre</a></p>
-</section>
-</main>
-<p class="foot"><a href="./">Accueil</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
-<script type="module" src="js/mesure.js?v={V}"></script>
-<script type="module" src="js/avis-publies.js?v={V}"></script>
-</body>
-</html>
-"""
-    # espaces insécables devant la ponctuation double, dans le texte seulement
-    h, b = out.split("<body>")
-    b = re.sub(r"(>[^<]*)", lambda m: re.sub(r" ([?:;!»])", "\u00a0\\1", m.group(1)), b)
-    open(p["file"], "w", encoding="utf-8").write(h + "<body>" + b)
+  <p>Autres chemins : {others} · <a href="affiche-trace-gpx.html">votre trace GPX</a></p>
+</section>""")
 for p in PAGES:
     km = sum(float(k.replace(",", ".")) for _, k in p["stages"])
     assert abs(km - int(p["total"].split()[0])) < 1, (p["file"], km)
     page(p); print(p["file"], round(km, 1), "km, titre", len(p["title"]) + 20, "car., description", len(p["desc"]))
+# ---------------------------------------------------------------- traces GPX (exemple à vélo : itinéraire d'OpenStreetMap, cinq fichiers importés dans le site)
+G = lambda s: f"exemples/gpx/canal-du-midi-{s}.jpg?v={V}"
+ETAPES = [("Castelnaudary","60,9"),("Carcassonne","41,4"),("Homps","40,6"),("Béziers","62,2"),("Sète","51,6")]
+gpx_lead = "À vélo, en trail ou à pied, votre montre ou votre compteur a déjà tout noté. Déposez le fichier : l'affiche reprend le tracé, la distance et le relief de votre sortie."
+gpx_faq = [
+ ("Puis-je réunir plusieurs fichiers GPX sur une seule affiche ?", "Oui. Le site range les traces par date et les met bout à bout. Vous choisissez une étape par jour, une étape par sortie ou un seul trait. S'il manque un morceau entre deux traces, vous décidez de le relier ou de laisser un blanc."),
+ ("Où trouver mon fichier GPX sur Strava ?", "Sur le site de Strava, depuis un ordinateur, car <a href=\"https://support.strava.com/en-us/articles/15401919-exporting-your-data-and-bulk-export\" rel=\"noopener\">l'export n'existe pas dans l'application</a>. Ouvrez votre activité, cliquez sur le menu « … », puis sur l'export GPX."),
+ ("Et sur Komoot ?", "Dans votre profil, ouvrez l'activité terminée puis choisissez de télécharger le fichier GPX, <a href=\"https://support.komoot.com/hc/en-us/articles/10115477099674-Export-and-import-Routes-and-Activities\" rel=\"noopener\">sur le site ou dans l'application</a>."),
+ ("Mon fichier GPX est-il envoyé quelque part ?", "Le fichier est lu dans votre navigateur. Le tracé n'est gardé en ligne que si vous enregistrez l'affiche dans votre compte ou créez un lien de partage. Pour dessiner la carte et trouver le nom des villages, le navigateur interroge des services de cartographie sur la zone parcourue. Le détail est dans la <a href=\"confidentialite.html\">politique de confidentialité</a>."),
+ ("Peut-on afficher mon temps ou mon numéro de dossard ?", "Il n'y a pas encore de champ pour cela. Vous pouvez les écrire dans le sous-titre de l'affiche."),
+ ("Et si je n'ai pas de trace GPX ?", "Pour un chemin balisé, donnez votre départ et votre arrivée : le site cherche l'itinéraire. Pour un road trip, saisissez vos étapes, elles sont reliées en ligne droite."),
+ ("Où faire imprimer l'affiche ?", "Vous téléchargez un fichier PDF, JPG ou PNG, de la carte postale au A1, ou à la taille de votre cadre. Le site indique des imprimeurs adaptés au format choisi."),
+ PRIX]
+ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
+ "Transformez une trace GPX de vélo, de trail ou de rando en affiche : tracé, étapes, distance et relief. Un ou plusieurs fichiers, Strava ou Komoot. À imprimer.", gpx_lead, f"""<header class="ch-hero">
+  <div>
+    <h1>Votre trace GPX devient une affiche</h1>
+    <p class="ch-lead">{gpx_lead}</p>
+    <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
+    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+  </div>
+  <img src="{G("crete")}" alt="Affiche du canal du Midi à vélo, de Toulouse à Sète, style {STYLES["crete"]}" width="560" height="747" fetchpriority="high">
+</header>
+<section>
+  <h2>De la trace au mur, en trois temps</h2>
+  <ol class="ch-steps">
+    <li><b>Déposez vos fichiers.</b> Un seul pour une course ou une sortie, plusieurs pour un voyage.</li>
+    <li><b>Vérifiez les étapes.</b> Le site propose les villages de départ et d'arrivée. Vous corrigez ce que vous voulez.</li>
+    <li><b>Choisissez le style et le format.</b> Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.</li>
+  </ol>
+</section>
+<section>
+  <h2>Un exemple à vélo : le canal du Midi</h2>
+  <p>Cinq fichiers GPX, un par jour, de Toulouse à Sète. Le site les a mis bout à bout et a retrouvé le nom des villes.</p>
+  <table><caption>Départ : Toulouse. Total : 257 km en 5 jours.</caption><thead><tr><th scope="col">Jour</th><th scope="col">Arrivée</th><th scope="col">Distance</th></tr></thead><tbody>{"".join(f"<tr><td>{i}</td><td>{n}</td><td>{k} km</td></tr>" for i, (n, k) in enumerate(ETAPES, 1))}</tbody></table>
+  <p class="muted small">Tracé de l'itinéraire cyclable d'OpenStreetMap (© contributeurs OpenStreetMap). Les cyclistes et les dates sont fictifs. Cette liste sert à montrer une affiche, pas à préparer un voyage.</p>
+</section>
+<section>
+  <h2>La même trace, dans quatre autres styles</h2>
+  <div class="ch-grid">{"".join(f'<figure><img src="{G(s)}" alt="Affiche du canal du Midi à vélo, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in ("carte", "frontiere", "minimal", "horizons"))}</div>
+  <p>Le site propose {N} styles. Certains textes parlent surtout de marche : vous pouvez les réécrire ou choisir un style sans texte.</p>
+</section>
+<section data-avis="gpx" hidden></section>
+<section class="ch-faq">
+  <h2>Questions sur les traces GPX</h2>
+  {questions(gpx_faq)}
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
+  <p>Vous avez suivi un chemin connu ? {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)}</p>
+</section>""", cta="./#gpx")
+
+# ---------------------------------------------------------------- à propos : aucun nom de personne (demande du 26/12)
+ap_lead = "MY TRACK Editions est un site français qui transforme un parcours à pied, à vélo ou en trail en affiche à imprimer."
+ecrire("a-propos.html", "À propos",
+ "MY TRACK Editions, site français d'affiches personnalisées de rando, de vélo et de trail : ce que fait le site, d'où viennent les cartes et comment nous écrire.", ap_lead, f"""<header class="ch-top">
+  <h1>À propos</h1>
+  <p class="ch-lead">{ap_lead}</p>
+</header>
+<section>
+  <h2>Pourquoi ce site</h2>
+  <p>Après une grande marche ou un voyage à vélo, il reste des photos dans un téléphone et une trace dans une application. L'idée est d'en faire un objet : une affiche avec le vrai tracé, vos étapes, vos dates et vos prénoms.</p>
+  <p>La première affiche dessinée racontait un chemin de Stevenson. Le site connaît aujourd'hui de nombreux chemins balisés, lit les traces GPX et propose {N} styles.</p>
+</section>
+<section>
+  <h2>Ce que fait le site, et ce qu'il ne fait pas</h2>
+  <ul class="ch-steps">
+    <li>Il retrouve un chemin balisé entre un départ et une arrivée, ou reprend votre trace GPX.</li>
+    <li>Il propose des étapes, que vous corrigez, puis dessine l'affiche.</li>
+    <li>Il vous donne un fichier PDF, JPG ou PNG. Il n'imprime pas et n'expédie rien.</li>
+    <li>Il ne sert pas à préparer une randonnée : pour cela, prenez un topo-guide et une carte à jour.</li>
+  </ul>
+</section>
+<section>
+  <h2>D'où viennent les cartes</h2>
+  <p>Les tracés des chemins balisés et les villages viennent surtout d'<a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, une carte libre écrite par ses contributeurs. Les sources du fond de carte et du relief sont écrites en bas des affiches qui les utilisent. Les distances et les dénivelés sont calculés : ils peuvent différer de ceux d'un topo-guide.</p>
+</section>
+<section>
+  <h2>Où en est le site</h2>
+  <p>Il a ouvert en décembre 2026 et il est en version Beta : il change souvent, au fil des retours. {PRIX[1]}</p>
+</section>
+<section>
+  <h2>Nous écrire</h2>
+  <p>Une erreur sur un chemin, une idée, une question d'association, de gîte ou de blog : <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> ou la page <a href="contact.html">Votre avis</a>. L'hébergeur et le statut du site sont dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./">Créer mon affiche</a>
+  <p>Voir des exemples : {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)} · <a href="affiche-trace-gpx.html">Trace GPX</a></p>
+</section>""", avis=False)
 # le nombre écrit en lettres sur l'accueil (index.html) suit aussi
 s = open("index.html", encoding="utf-8").read()
 s, n = re.subn(r"(<span data-nb-styles>)[^<]*(</span>)", rf"\g<1>{LETTRES}\g<2>", s)

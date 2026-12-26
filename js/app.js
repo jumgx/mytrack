@@ -107,6 +107,7 @@ function route() {
     const k = s.slice(8); show("accueil"); homeMode("chemin");
     loadExamples().then(() => { if (TRAILS.includes(k) && location.hash === "#" + s) chooseTrail(k); }).catch(() => { /* formulaire vide */ }); return;
   }
+  if (s === "gpx") { show("accueil"); homeMode("gpx"); return; }   // depuis la page « affiche-trace-gpx.html »
   if (s === "modifier") { show("infos", { keep: true }); return; }
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
@@ -140,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=68";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=68")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=69";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=69")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -153,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=68`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=69`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -205,6 +206,11 @@ function trailChips(box, on, choose) {
   for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.k === on);
 }
 const setSrc = (im, u) => { if (im.getAttribute("src") !== u) im.src = u; };
+// Bas de l'accueil : l'image n'est demandée qu'à l'approche de l'écran (loading="lazy" les prend toutes d'un coup quand le réseau est lent)
+const near = window.IntersectionObserver && new IntersectionObserver(l => {
+  for (const { target: im, isIntersecting } of l) if (isIntersecting) { near.unobserve(im); im._near = true; setSrc(im, im._src); }
+}, { rootMargin: "500px 0px" });
+function laterSrc(im, u) { im._src = u; if (im._near || !near) setSrc(im, u); else near.observe(im); }
 async function renderHome() {
   try { await loadExamples(); } catch { return; }   // sans les exemples, le formulaire marche quand même
   const ex = trailOf(trail), k = picked.style, big = STYLES[k].photos && !trailPicked ? trailOf("gr65") : ex;   // styles faits de photos : Compostelle d'abord (26/12)
@@ -218,7 +224,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=68" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/mini/${s}.jpg?v=69" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -235,8 +241,8 @@ async function renderHome() {
     }
     grid.insertAdjacentHTML("beforeend", `<a href="#infos" data-start><span>Et votre chemin&nbsp;?</span>Créer mon affiche</a>`);
   }
-  for (const b of grid.querySelectorAll("button")) setSrc(b.querySelector("img"), exImage(ex, b.dataset.k));
-  for (const im of document.querySelectorAll("#accueil [data-ex]")) setSrc(im, exImage(ex, im.dataset.ex));
+  for (const b of grid.querySelectorAll("button")) laterSrc(b.querySelector("img"), exImage(ex, b.dataset.k));
+  for (const im of document.querySelectorAll("#accueil [data-ex]")) laterSrc(im, exImage(ex, im.dataset.ex));
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   $("how-from").textContent = ex.from; $("how-to").textContent = ex.to;
   $("how-start").textContent = day(ex.start); $("how-end").textContent = day(ex.end);
@@ -289,6 +295,7 @@ function setupHooks() {
     for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
     // écrites par le CSS (data-t) : le titre lu par les moteurs reste une seule phrase
     // toutes les phrases sont empilées dans la même case : la plus longue fixe la hauteur, rien ne bouge autour
+    while (box.children.length > 1) box.lastChild.remove();   // phrases écrites dans le HTML pour réserver la hauteur
     for (const t of rest) { const s = document.createElement("span"); s.dataset.t = t; box.appendChild(s); }
     return { box, k: 0 };
   });
@@ -939,7 +946,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=68`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=69`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -2274,7 +2281,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=68")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=69")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
