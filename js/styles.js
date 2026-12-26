@@ -11,6 +11,7 @@ import { loadRelief } from "./relief.js";
 import { pixel } from "./pixel.js";
 import { manga, kawaii, pop } from "./bd.js";
 import { blocs } from "./blocs.js";
+import { partir, pleine } from "./photos.js";
 
 // ================================================================== textes, dans les trois langues
 const elide = n => /^[AEIOUYÉÈÊÀÂÎÔÛŒ]/i.test(n);
@@ -50,6 +51,7 @@ async function loadStyleFonts(sample) {
   const t = [...new Set(sample + "0123456789 km,.")].join("");
   await Promise.all(["500", "600", "700"].map(w => `${w} 20px "Barlow Condensed"`)
     .concat(["Archivo", "Schibsted Grotesk", "Bricolage Grotesque", "Familjen Grotesk", "IBM Plex Sans Condensed"].map(f => `${f[0] === "I" ? 400 : 600} 20px "${f}"`))
+    .concat(['400 20px "Young Serif"', '500 20px "Big Shoulders Display"', '700 20px "Big Shoulders Display"', '800 20px "Big Shoulders Display"'])
     .map(f => document.fonts.load(f, t).catch(() => null)));
 }
 
@@ -493,14 +495,14 @@ async function cahier(c, d, choice) {
 
 // Noms des étapes sur la carte, sans chevaucher le chemin ni les autres noms (minimaliste, mosaïque).
 // it : [{ s : étape, p : point }] ; halo : couleur sous les lettres ; r : rayon des repères ; pris : places déjà occupées
-function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite = [] }) {
+function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite = [], gras = 600 }) {
   const { W } = d, pris = it.map(({ p }) => [p[0] - r - 2, p[1] - r - 2, 2 * r + 4, 2 * r + 4]).concat(evite.map(b => [b[0], b[1], b[2] - b[0], b[3] - b[1]])), R0 = r + 13;
   const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > bas - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of P) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
   d.handFirst(it, o => o.s).forEach(({ s, p }) => {
     if (!s.name) return;
     const sub = d.day ? s.gps || "" : "", zs = S * .72, h = S + (sub ? zs * 1.25 : 0);
     c.font = `400 ${zs}px ${F}`; const ws = sub ? c.measureText(sub).width : 0;
-    c.font = `600 ${S}px ${F}`; const w = Math.max(ws, c.measureText(s.name).width); let b = null;
+    c.font = `${gras} ${S}px ${F}`; const w = Math.max(ws, c.measureText(s.name).width); let b = null;
     // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
     const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
     const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
@@ -517,7 +519,7 @@ function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite =
       txt(c, t, xt, y, font, INK, al);
     };
     if (fond) { c.fillStyle = halo; c.globalAlpha = .85; c.fillRect(b.x - 4, b.y - 1, w + 8, h + 3); c.globalAlpha = 1; }
-    ecrire(s.name, b.y + S * .84, `600 ${S}px ${F}`); if (sub) ecrire(sub, b.y + S + zs * .95, `400 ${zs}px ${F}`);
+    ecrire(s.name, b.y + S * .84, `${gras} ${S}px ${F}`); if (sub) ecrire(sub, b.y + S + zs * .95, `400 ${zs}px ${F}`);
   });
   return pris;
 }
@@ -910,13 +912,14 @@ async function recit(c, d, choice) {
 
 // ================================================================== entrée
 // marge de droite de chaque style (px de maquette), blanc déjà libre en bas, où se logent les mentions, et coin du logo (Julie, 24/12)
-const MARGES = { recit: [46, "bd", 6], frontiere: [30, "bd", 12], horizons: [40, "bd", 11], cahier: [40, "bd", 12], mosaique: [34, "bd", 12], crete: [46, "hg", 12], minimal: [34, "hg", 12], pixel: [20, "hg", 6], blocs: [28, "bd", 8], manga: [38, "bd", 24], kawaii: [40, "bd", 14], pop: [10, "bd", 11] };
+const MARGES = { recit: [46, "bd", 6], frontiere: [30, "bd", 12], partir: [48, "bd", 4], pleine: [60, "bd", 4], horizons: [40, "bd", 11], cahier: [40, "bd", 12], mosaique: [34, "bd", 12], crete: [46, "hg", 12], minimal: [34, "hg", 12], pixel: [20, "hg", 6], blocs: [28, "bd", 8], manga: [38, "bd", 24], kawaii: [40, "bd", 14], pop: [10, "bd", 11] };
 // place du logo : x, y, w, h ; b : boîte avec un peu d'air. Les styles peuvent le déplacer (d.poserLogo).
 function logoBox(coin, W, H, MG, [w, h]) {
   const M = Math.max(30, MG), lg = { w, h }; lg.a = (x, y) => { lg.x = x; lg.y = y; lg.b = [x - 14, y - 12, x + w + 14, y + h + 12]; return lg; };
   return coin === "hg" ? lg.a(34, 32) : lg.a(W - M - w, H - 26 - h);
 }
-const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, cadrer, picto: picto(d) }),
+const OUTILS = { fit, line, txt, fitTxt, fitSize, poserNoms, nord, boucler };
+const DRAW = { partir: (c, d) => partir(c, d, OUTILS), pleine: (c, d) => pleine(c, d, OUTILS), recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, cadrer, picto: picto(d) }),
   ...Object.fromEntries(Object.entries({ manga, kawaii, pop, blocs }).map(([k, g]) => [k, (c, d, choix) => g(c, d, choix, { fit, picto: picto(d) })])) };
 
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
@@ -935,11 +938,12 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
   const d = prepare(model, { W, H, S, k, WF, HF, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
+  d.mm = mm;
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, WF, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
   const y1 = Math.floor(H * k) - 1;
   if (blanc) { c.fillStyle = "#fff"; c.fillRect(0, y1, page.wPx, page.hPx - y1); c.fillStyle = "#0E0E12"; c.fillRect(page.wPx / 3 - 3 * k, y1 - 6 * k, page.wPx, 6 * k); }
-  else if (y1 < page.hPx - 1 && !["cahier", "kawaii"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
+  else if (y1 < page.hPx - 1 && !["cahier", "kawaii", "partir", "pleine"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
   return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, logo: { ...r.logo, x: d.lg.x * k, y: d.lg.y * k, w: d.lg.w * k }, turn: !!r.turn, sides: r.sides };
 }

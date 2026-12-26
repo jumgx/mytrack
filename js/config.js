@@ -191,6 +191,7 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // ---------------------------------------------------------------- styles d'affiche
 // « carte » : l'affiche d'origine (js/poster.js). Les autres sont dessinés par js/styles.js.
 // colors : palettes au choix ; free : couleur libre possible ; photo : le style peut recevoir la photo.
+// photos : photos propres au style, une par place (js/photos.js)
 // names : les noms des étapes sont écrits sur la carte, et le côté de l'étiquette se règle (stage.side, stage.dy)
 // mono : le style a ses propres palettes en noir et blanc ; story : texte du récit ; quote, picto : citation et pictogramme affichés
 // turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
@@ -200,6 +201,8 @@ export const STYLES = {
     colors: { ...Object.fromEntries([["Orange", "#E8590C"], ["Bleu", "#2447E0"], ["Vert", "#0B7A43"], ["Framboise", "#C81E78"], ["Violet", "#7C33C4"], ["Noir", "#14150F"]].map(([label, c]) => [c, { label, c: [c] }])), villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
   frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true, mono: true,
     colors: { bleu: { label: "Bleu et rose", c: ["#1F2FBF", "#FF9DB5"] }, rouge: { label: "Rouge et bleu pâle", c: ["#BF1F0C", "#C9E8F6"] }, vert: { label: "Vert et lilas", c: ["#0B5240", "#D8B9FF"] }, noir: { label: "Noir et jaune", c: ["#17150F", "#FFD21F"] } } },
+  partir:    { label: "Partir, arriver", desc: "Deux de vos photos, celle du départ et celle de l'arrivée. Le chemin passe entre les deux.", photos: ["depart", "arrivee"], names: true },
+  pleine:    { label: "Pleine page", desc: "Une de vos photos sur toute la feuille, et le chemin dans le ciel.", photos: ["pleine"] },
   horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape. En plusieurs couleurs, ou d'une seule.", free: "une seule couleur",
     colors: { multi: { label: "Plusieurs couleurs", c: ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#0C5A43"] }, ...Object.fromEntries([["Bleu", "#2B4C9B"], ["Vert", "#1F7A6C"], ["Terre", "#B4472A"], ["Rose", "#D9668A"], ["Ocre", "#D9982B"], ["Violet", "#6B4BB5"], ["Gris", "#5F6670"]].map(([label, c]) => [c, { label, c: [c] }])) } },
   cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", free: "encre",
@@ -254,4 +257,4 @@ export const RELIEF = {
   credit: "EU-DEM Copernicus (UE), USGS, NOAA",
 };
 // polices de ces styles, chargées seulement quand on en choisit un
-export const STYLE_FONTS = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Schibsted+Grotesk:wght@400..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Barlow+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@400..700&display=block";
+export const STYLE_FONTS = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Schibsted+Grotesk:wght@400..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Barlow+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@400..700&family=Young+Serif&family=Big+Shoulders+Display:wght@400..900&display=block";

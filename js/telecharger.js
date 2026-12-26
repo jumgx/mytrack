@@ -29,6 +29,8 @@ const WEIGHTS = {
   carte: [[.26, .32, 1.17], [.48, .61, 2.29], [1.44, 1.82, 7.69], [3.03, 3.90, 17.64]],
   recit: [[.37, .43, .41], [.73, .86, .73], [1.76, 2.06, 1.54], [2.84, 3.31, 2.72]],
   frontiere: [[.14, .16, .15], [.27, .32, .26], [.61, .72, .64], [1.17, 1.37, 1.37]],
+  partir: [[.28, .35, 1.89], [.53, .68, 4.09], [1.45, 1.89, 13.54], [3.04, 4.08, 33.36]],   // avec de vraies photos : le poids dépend surtout d'elles
+  pleine: [[.16, .21, 1.50], [.30, .41, 3.29], [.84, 1.18, 10.56], [1.77, 2.58, 25.50]],
   horizons: [[.16, .20, .22], [.28, .33, .34], [.67, .80, .90], [1.34, 1.59, 1.80]],
   cahier: [[.25, .30, .30], [.43, .52, .41], [1.14, 1.33, 1.09], [2.50, 2.91, 2.45]],
   mosaique: [[.20, .26, .39], [.34, .43, .55], [.81, 1.00, 1.59], [1.56, 1.89, 1.85]],
@@ -305,7 +307,7 @@ const proPlan = p => ({ ...p, W: p.W + 2 * PRO, H: p.H + 2 * PRO, cut: true, cel
 // ------------------------------------------------------------------ images légères à partager
 const SHARE = { mail: ["E-mail et messages", "Image entière", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
 // Mo mesurés sur la rando Stevenson pour l'image entière ; les deux autres formats pèsent environ 0,6 et 0,75 fois autant (dernier nombre ci-dessus)
-const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
+const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, partir: .35, pleine: .19, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
 const SHARE_PX = 1200, FRAME = "#f6f5f1";   // petit côté de l'image entière ; fond du cadre des publications
 let shareKind = "mail", shareRun = 0, shareFiles = null, shareUrls = [], sharePage = 0, shareKey = "";
 const shareSize = k => { const f = sizeOf(app.state), r = SHARE_PX / Math.min(f.w, f.h); return k === "mail" ? [Math.round(f.w * r), Math.round(f.h * r)] : [SHARE[k][2], SHARE[k][3]]; };

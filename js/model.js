@@ -239,7 +239,7 @@ export function buildModel(state) {
     }
   }
 
-  const joined = { frontiere: "La frontière", recit: "Le récit" }[styleOf(state.style)];
+  const joined = { frontiere: "La frontière", recit: "Le récit", partir: "Partir, arriver" }[styleOf(state.style)];
   if (joined && track.some(p => p[4])) warnings.push(`Vous avez laissé un vide entre deux traces. « ${joined} » a besoin d'une ligne continue : le vide y est relié en ligne droite, sans compter dans les km.`);
 
   const lastDate = stops.at(-1)?.date || start;

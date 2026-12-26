@@ -33,8 +33,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=64">
-<link rel="stylesheet" href="css/avis.css?v=64">
+<link rel="stylesheet" href="css/app.css?v=65">
+<link rel="stylesheet" href="css/avis.css?v=65">
 </head>
 <body>
 <script>
@@ -70,16 +70,16 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=64" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=65" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
-        <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>treize</span> styles</p>
+        <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>quinze</span> styles</p>
       </div>
     </div>
   </header>
   <div class="h-rest">
     <section class="h-styles" id="styles-galerie" aria-labelledby="gal-title"><div class="h-w">
-      <div class="h-head"><h2 id="gal-title">Un seul chemin, <span data-nb-styles>treize</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
+      <div class="h-head"><h2 id="gal-title">Un seul chemin, <span data-nb-styles>quinze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
       <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>.</p>
@@ -150,7 +150,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <div class="bar-links"><a class="muted wide" href="#infos">Créer mon affiche ›</a><div class="acct"></div></div>
   </nav>
   <header class="hero compact">
-    <h1>Cinq chemins, <span data-nb-styles>treize</span> styles.</h1>
+    <h1>Cinq chemins, <span data-nb-styles>quinze</span> styles.</h1>
     <p class="lead">Choisissez un style pour le voir sur les cinq chemins, puis ouvrez l'exemple de votre choix et modifiez-le à votre guise.</p>
   </header>
   <div class="chips" id="examples-styles" role="radiogroup" aria-label="Style des exemples"></div>
@@ -357,7 +357,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
 
 <div class="wall" id="compare" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title">
   <div class="wall-inner">
-    <div class="wall-bar"><h2 id="compare-title">Votre chemin dans les <span data-nb-styles>treize</span> styles</h2><button type="button" class="pill ghost-b small" id="compare-close">Fermer</button></div>
+    <div class="wall-bar"><h2 id="compare-title">Votre chemin dans les <span data-nb-styles>quinze</span> styles</h2><button type="button" class="pill ghost-b small" id="compare-close">Fermer</button></div>
     <div class="gal-grid" id="compare-grid"></div>
   </div>
 </div>
@@ -527,6 +527,8 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
 
       <div class="pane" data-pane="photo" hidden>
         <p class="muted small" id="style-photo-note" hidden>Le style choisi n'affiche pas la photo. Elle apparaît dans les styles « Carte », « La ligne de crête » et « Minimaliste ».</p>
+        <div id="photo-slots" hidden></div>
+        <div id="photo-corner">
         <p class="strong">Photo <small class="muted">(facultative)</small></p>
         <p class="muted small">Elle se place toute seule dans un coin libre de la carte. La photo reste dans ce navigateur : elle n'est pas enregistrée dans votre compte.</p>
         <label class="pill ghost-b small file-btn">Choisir une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
@@ -543,6 +545,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
             <button type="button" class="pill ghost-b small" id="photo-remove">Retirer la photo</button>
           </div>
           <p class="status" id="photo-status"></p>
+        </div>
         </div>
       </div>
 
@@ -672,35 +675,37 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=64",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=64",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=64",
-  "./js/bd.js": "./js/bd.js?v=64",
-  "./js/blocs.js": "./js/blocs.js?v=64",
-  "./js/compteurs.js": "./js/compteurs.js?v=64",
-  "./js/config.js": "./js/config.js?v=64",
-  "./js/credits.js": "./js/credits.js?v=64",
-  "./js/envoi.js": "./js/envoi.js?v=64",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=64",
-  "./js/generate.js": "./js/generate.js?v=64",
-  "./js/gpx.js": "./js/gpx.js?v=64",
-  "./js/history.js": "./js/history.js?v=64",
-  "./js/mesure.js": "./js/mesure.js?v=64",
-  "./js/model.js": "./js/model.js?v=64",
-  "./js/pictos.js": "./js/pictos.js?v=64",
-  "./js/pixel.js": "./js/pixel.js?v=64",
-  "./js/poster.js": "./js/poster.js?v=64",
-  "./js/print.js": "./js/print.js?v=64",
-  "./js/recit.js": "./js/recit.js?v=64",
-  "./js/relief.js": "./js/relief.js?v=64",
-  "./js/salon.js": "./js/salon.js?v=64",
-  "./js/sources.js": "./js/sources.js?v=64",
-  "./js/styles.js": "./js/styles.js?v=64",
-  "./js/telecharger.js": "./js/telecharger.js?v=64",
-  "./js/traces.js": "./js/traces.js?v=64",
-  "./js/voies.js": "./js/voies.js?v=64",
-  "./js/zip.js": "./js/zip.js?v=64",
-  "./js/zoom.js": "./js/zoom.js?v=64"
+  "./js/avis.js": "./js/avis.js?v=65",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=65",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=65",
+  "./js/bd.js": "./js/bd.js?v=65",
+  "./js/blocs.js": "./js/blocs.js?v=65",
+  "./js/compteurs.js": "./js/compteurs.js?v=65",
+  "./js/config.js": "./js/config.js?v=65",
+  "./js/credits.js": "./js/credits.js?v=65",
+  "./js/envoi.js": "./js/envoi.js?v=65",
+  "./js/exif.js": "./js/exif.js?v=65",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=65",
+  "./js/generate.js": "./js/generate.js?v=65",
+  "./js/gpx.js": "./js/gpx.js?v=65",
+  "./js/history.js": "./js/history.js?v=65",
+  "./js/mesure.js": "./js/mesure.js?v=65",
+  "./js/model.js": "./js/model.js?v=65",
+  "./js/photos.js": "./js/photos.js?v=65",
+  "./js/pictos.js": "./js/pictos.js?v=65",
+  "./js/pixel.js": "./js/pixel.js?v=65",
+  "./js/poster.js": "./js/poster.js?v=65",
+  "./js/print.js": "./js/print.js?v=65",
+  "./js/recit.js": "./js/recit.js?v=65",
+  "./js/relief.js": "./js/relief.js?v=65",
+  "./js/salon.js": "./js/salon.js?v=65",
+  "./js/sources.js": "./js/sources.js?v=65",
+  "./js/styles.js": "./js/styles.js?v=65",
+  "./js/telecharger.js": "./js/telecharger.js?v=65",
+  "./js/traces.js": "./js/traces.js?v=65",
+  "./js/voies.js": "./js/voies.js?v=65",
+  "./js/zip.js": "./js/zip.js?v=65",
+  "./js/zoom.js": "./js/zoom.js?v=65"
 } }
 </script>
 <script>
@@ -710,6 +715,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=64"></script>
+<script type="module" src="js/app.js?v=65"></script>
 </body>
 </html>

@@ -244,6 +244,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .example .look{display:flex;align-items:center;gap:8px;font-size:13px}.example .look .dot{width:12px;height:12px;border-radius:50%;background:var(--ex,#111);flex:none}
 
 /* photo */
+.slot{padding:14px 0 6px;border-top:1px solid var(--line)}.slot-top{display:flex;align-items:center;gap:12px;margin:8px 0}.slot-top img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}.slot-top .buttons{margin:0}.slot .file-btn{display:inline-flex;align-items:center}.slot input[type=range]{accent-color:var(--trail-btn)}.sr-file{position:absolute;opacity:0;width:1px;height:1px}.file-btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 .file-btn{display:inline-block;cursor:pointer}
 .seg.small{margin:12px 0}
 .quality{margin:12px 0;font-size:13px;border-radius:12px;padding:10px 12px;background:#fff}
