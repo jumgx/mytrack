@@ -134,7 +134,7 @@ async function isClosed(id, a) {
 //  - Saint-Jean-Pied-de-Port : GR 65 (Le Puy), voies de Vézelay et de Tours → Camino Francés (relation 2163573)
 //  - Arzúa : Camino del Norte et Camino Primitivo rejoignent le Camino Francés
 //  - Irun / Hendaye : voies du littoral français → Camino del Norte (relation 19001007, départ d'Irun)
-export const JUNCTIONS = [
+const JUNCTIONS = [
   { name: "Saint-Jean-Pied-de-Port", lat: 43.1631, lon: -1.2376 },
   { name: "Arzúa", lat: 42.9265, lon: -8.1636 },
   { name: "Irun", lat: 43.3390, lon: -1.7890 },
@@ -318,7 +318,6 @@ export function splitStages(places, totalKm, days, endPlace) {
   return stages;
 }
 
-// Tout enchaîner
 // Régions naturelles traversées (à défaut, départements, provinces…), placées à côté du tracé, au milieu de chaque traversée
 // a, b : départ et arrivée ({ lat, lon }) ; seul le tronçon parcouru compte
 export async function autoRegions(points, a, b) {
@@ -380,18 +379,3 @@ export async function autoRegions(points, a, b) {
   });
 }
 
-export async function generateDraft({ from, to, startDate, endDate }, onStatus = () => {}) {
-  onStatus("Localisation du départ et de l'arrivée…");
-  const a = await findPlace(from), b = await findPlace(to);
-  onStatus("Recherche du chemin…");
-  const routes = await commonRoutes(a, b);
-  if (!routes.length) throw new Error("Aucun GR ou chemin balisé ne relie ces deux lieux dans OpenStreetMap. Vérifiez les noms, ou importez votre tracé GPX.");
-  const route = await loadOrientedRoute(routes[0].id, a, b, onStatus);
-  const { places, totalKm } = await placesForTrack(route.points, a, b, onStatus);
-  const d0 = new Date(startDate), d1 = new Date(endDate);
-  const days = Math.max(1, Math.round((d1 - d0) / 864e5) + 1);
-  return {
-    a: { ...a, name: from.trim() }, b: { ...b, name: to.trim() }, routes, route, places, totalKm, days,
-    stages: splitStages(places, totalKm, days, { ...b, name: to.trim() }),
-  };
-}

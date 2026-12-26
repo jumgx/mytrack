@@ -1,6 +1,8 @@
 // L'aperçu au mur : l'affiche encadrée, à sa taille réelle, dans la photo d'un salon (assets/salon.jpg).
 // Toutes les mesures sont en cm, dans le plan du mur ; l'origine est le coin haut gauche de la photo.
-const PHOTO = new URL("../assets/salon.jpg", import.meta.url).href;
+import { V } from "./config.js";
+
+const PHOTO = new URL("../assets/salon.jpg" + V, import.meta.url).href;
 // Échelle estimée d'après le canapé (environ 2,20 m, un peu en avant du mur) : la photo montre 3,60 m de mur.
 const ROOM = { w: 360, sofaTop: 0.48, centre: 0.5 };
 const FRAME = 2;            // largeur de la baguette
@@ -17,7 +19,7 @@ export function loadSalon() {
 
 // Partie de la pièce à montrer pour une affiche de w × h cm dans une vue de proportions « ratio » (largeur / hauteur).
 // Sur un écran étroit, on se rapproche ; pour une très grande affiche, le mur est prolongé vers le haut (y négatif).
-export function frameView({ w, h, frame, ratio, roomH }) {
+function frameView({ w, h, frame, ratio, roomH }) {
   const e = frame ? FRAME : 0, sofa = roomH * ROOM.sofaTop, cx = ROOM.w * ROOM.centre;
   const bottom = sofa - Math.max(GAP + e, EYE - h / 2), top = bottom - h;
   const need = { top: top - e - AIR, w: w + 2 * e + 2 * AIR };

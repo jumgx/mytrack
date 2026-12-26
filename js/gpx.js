@@ -72,7 +72,7 @@ export function thin(points, step, pins = []) {
 }
 
 // Point (lat, lon, ele) à un km donné, par interpolation.
-export function pointAtKm(track, km) {
+function pointAtKm(track, km) {
   if (km <= 0) return track[0];
   const last = track[track.length - 1];
   if (km >= last[3]) return last;

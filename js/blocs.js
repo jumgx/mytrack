@@ -1,13 +1,8 @@
 // Style « Blocs » : le vrai relief construit en cubes, comme dans un jeu de construction. Textures et objets dessinés ici.
 // Vrai : le relief (exagéré), le tracé, les étapes. Décor : arbres, maisons, minerais, nuages, personnages.
 
-const FONTS = "https://fonts.googleapis.com/css2?family=Tiny5&family=Micro+5&family=Press+Start+2P&display=block";
-let sheet = null;
-async function fonts(sample) {
-  sheet ??= new Promise(res => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = FONTS; l.onload = res; l.onerror = () => { sheet = null; res(); }; document.head.appendChild(l); });
-  await sheet;
-  await Promise.all(["8px Tiny5", '11px "Micro 5"', '8px "Press Start 2P"'].map(f => document.fonts.load(f, sample + sample.toUpperCase() + "0123456789 AZaz").catch(() => null)));
-}
+import { pixelFonts } from "./pixel.js";
+
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TEMPS = {
@@ -25,7 +20,7 @@ const OC = { v: "#4FA341", n: "#5B3A22", r: "#D93A32", R: "#FF8A7A", j: "#FFCF4A
 
 export async function blocs(c, d, choix, { fit, picto }) {
   const A = TEMPS[choix] || TEMPS.jour, { W, H, WF, lg } = d, ane = picto === "ane";
-  await fonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "ÉÈÀÇŒ"].join(""));
+  await pixelFonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "ÉÈÀÇŒ"].join(""));
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ton = (h, k) => `rgb(${rgb(h).map(v => Math.round(clamp(v * k, 0, 255))).join(",")})`;
   // ---- textures de 8 × 8 pixels, en trois éclairages : dessus, face sud, face est
   const T = {}, tex = (nom, f) => { T[nom] = [1, .8, .6].map(k => { const o = new OffscreenCanvas(8, 8), g = o.getContext("2d"); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = ton(f(x, y), k * A.jourK); g.fillRect(x, y, 1, 1); } return o; }); };

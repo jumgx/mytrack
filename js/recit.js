@@ -92,7 +92,7 @@ function melange(a, seed) {
 const pioche = (a, seed) => { let q = []; return () => (q.length ? q : q = melange(a, seed)).pop(); };
 
 // Longueur visée : le texte remplit la feuille une fois, dans un corps confortable
-export function storyBudget(state) {
+function storyBudget(state) {
   const f = sizeOf(state), w = Math.min(f.w, f.h), ratio = Math.max(f.w, f.h) / w;
   return 2350 * (ratio / 1.414) / textSizeOf(state.textSize?.recit) ** 2 / (w < 130 ? 1.7 : 1);
 }

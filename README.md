@@ -60,7 +60,9 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).
 - `js/voies.js` : les grandes voies, leurs pictogrammes et les citations proposées (avec leur source).
 - Mentions légales et confidentialité : `mentions-legales.html` et `confidentialite.html` (pages simples, avec pour seul script `js/mesure.js`, style dans `css/legal.css`). Les champs surlignés `[ENTRE CROCHETS]` sont à remplir avant la mise en ligne. Un nouveau service tiers ou une nouvelle donnée enregistrée doit y être ajouté.
-- Après chaque modification, augmentez le numéro `?v=` dans `index.html` (carte des modules en bas de page) : sinon un navigateur peut mélanger anciens et nouveaux fichiers pendant une dizaine de minutes.
+- `js/polices.js` : polices des affiches, demandées au premier dessin. Celles du site (Inter, Montserrat) sont dans `assets/polices/`.
+- **Avant chaque envoi : `python3 outils/version.py`.** Il change `?v=` dans toutes les pages et récrit les listes de modules d'`index.html` (un nouveau fichier de `js/` y entre tout seul). Sans lui, les navigateurs gardent l'ancien fichier jusqu'à 30 jours (`.htaccess`). Dans le code, l'adresse d'une image ou d'un fichier se termine par `V` (`js/config.js`).
+- **Rapidité** : l'accueil ne charge ni jsPDF (chargé avec l'écran Télécharger), ni Firestore (compte connecté ou lien de partage), ni les polices d'affiche. La connexion attend que la page soit affichée. À garder : tout ce qui ne sert pas à l'accueil se charge au moment utile.
 - `exemples/` : quatre projets d'exemple fictifs (GR 65, GR 70, GR 71C, Tour du Mont-Blanc) et `index.json` pour l'accueil et la page « Exemples » (forme du tracé, km, jours, étapes, coordonnées des deux bouts). La page « Exemples » (`#exemples`) n'est plus liée depuis l'accueil.
 
 ## Héberger sur GitHub Pages
@@ -119,7 +121,7 @@ Dans la console Google Analytics : « Mesures améliorées » (Flux de données)
 ## Licences des bibliothèques
 
 - [jsPDF](https://github.com/parallax/jsPDF) (MIT), copiée dans `lib/`.
-- Polices Oswald, IBM Plex Sans Condensed, Cormorant Garamond et celles des styles illustrés (Tiny5, Micro 5, Press Start 2P, Dela Gothic One, Mochiy Pop One, Fredoka, Bangers, Comic Neue) (SIL Open Font License), Luckiest Guy (Apache 2.0), chargées depuis Google Fonts.
+- Polices Oswald, IBM Plex Sans Condensed, Cormorant Garamond et celles des styles illustrés (Tiny5, Micro 5, Press Start 2P, Dela Gothic One, Mochiy Pop One, Fredoka, Bangers, Comic Neue) (SIL Open Font License), Luckiest Guy (Apache 2.0), chargées depuis Google Fonts. Inter et Montserrat (SIL Open Font License), copiées dans `assets/polices/`.
 
 ## Fonctions de l'éditeur
 

@@ -3,7 +3,8 @@
 // Elles restent en place quand plusieurs affiches sont imprimées sur la même feuille puis découpées.
 // Le même code sert aux images à partager, où les tailles sont comptées pour un écran de téléphone.
 
-import { TILES, RELIEF, styleOf, contraste } from "./config.js";
+import { TILES, RELIEF, FONTS, V, styleOf, contraste } from "./config.js";
+import { loadFonts } from "./polices.js";
 
 const PT = 25.4 / 72, FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif', LEAD = 1.1;
 const OSM = "openstreetmap.org/copyright";   // adresse que la fondation OpenStreetMap demande d'écrire sur les cartes imprimées
@@ -62,9 +63,9 @@ function moyenne(c, x, y, w, h, a, b) {
 }
 
 const logos = {};
-const loadLogo = name => logos[name] ||= new Promise(ok => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { delete logos[name]; ok(null); }; i.src = new URL(`../assets/${name}.png`, import.meta.url).href; });
+export const loadLogo = name => logos[name] ||= new Promise(ok => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { delete logos[name]; ok(null); }; i.src = new URL(`../assets/${name}.png${V}`, import.meta.url).href; });
 export async function loadBand() {   // tout ce qu'il faut avant de mesurer et de dessiner
-  const [ink, white, uni] = await Promise.all([loadLogo("logo-affiche"), loadLogo("logo-affiche-blanc"), loadLogo("logo-affiche-uni"), document.fonts.load(`400 20px "IBM Plex Sans Condensed"`).catch(() => null)]);
+  const [ink, white, uni] = await Promise.all([loadLogo("logo-affiche"), loadLogo("logo-affiche-blanc"), loadLogo("logo-affiche-uni"), loadFonts(FONTS.sheet, [`400 20px "IBM Plex Sans Condensed"`])]);
   return { ink, white, uni };
 }
 

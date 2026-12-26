@@ -3,7 +3,7 @@
 import { BLEED_MM } from "./config.js";
 
 // Feuilles A proposées, en mm, de la plus courante à la plus grande (24/12 : A4 d'abord, puis A3)
-export const SHEETS = [["A4", 210, 297], ["A3", 297, 420], ["A2", 420, 594], ["A1", 594, 841], ["A0", 841, 1189]];
+const SHEETS = [["A4", 210, 297], ["A3", 297, 420], ["A2", 420, 594], ["A1", 594, 841], ["A0", 841, 1189]];
 const MARGIN = 5;   // bord que les imprimantes laissent souvent blanc
 const EPS = 1e-6;
 
@@ -57,7 +57,7 @@ function room(c, cells) {
   return { l: side({ x: c.x - B, y: c.y, w: B, h: c.h }), r: side({ x: c.x + c.w, y: c.y, w: B, h: c.h }), t: side({ x: c.x, y: c.y - B, w: c.w, h: B }), b: side({ x: c.x, y: c.y + c.h, w: c.w, h: B }) };
 }
 // Traits de coupe, hors du fond perdu : [x1, y1, x2, y2] en mm
-export function cutMarks(plan, cells) {
+function cutMarks(plan, cells) {
   const out = [], G = BLEED_MM + .2, LEN = 5;
   if (!plan.cut) return out;
   const free = (x, y) => x > 0 && y > 0 && x < plan.W && y < plan.H && !cells.some(d => x > d.x - .5 && x < d.x + d.w + .5 && y > d.y - .5 && y < d.y + d.h + .5);

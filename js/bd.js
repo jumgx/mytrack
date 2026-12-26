@@ -1,13 +1,11 @@
 // Styles « Manga », « Kawaii » et « Pop » : trois façons de dessiner la même carte.
 // Vrai : le tracé, les étapes, le relief, l'emplacement des sommets, le profil. Décor : arbres, visages, nuages, personnages.
 
+import { loadFonts } from "./polices.js";
+
 const FONTS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Fredoka:wght@400..700&family=Bangers&family=Luckiest+Guy&family=Comic+Neue:wght@400;700&display=block";
-let sheet = null;
-async function fonts(sample) {
-  sheet ??= new Promise(res => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = FONTS; l.onload = res; l.onerror = () => { sheet = null; res(); }; document.head.appendChild(l); });
-  await sheet;
-  await Promise.all(['20px "Dela Gothic One"', '20px "Mochiy Pop One"', '600 20px Fredoka', '400 20px Fredoka', "20px Bangers", '20px "Luckiest Guy"', '700 20px "Comic Neue"'].map(f => document.fonts.load(f, sample + sample.toUpperCase() + "0123456789 AZaz旅ザッ完").catch(() => null)));
-}
+const fonts = sample => loadFonts(FONTS, ['20px "Dela Gothic One"', '20px "Mochiy Pop One"', '600 20px Fredoka', '400 20px Fredoka', "20px Bangers", '20px "Luckiest Guy"', '700 20px "Comic Neue"'],
+  sample + sample.toUpperCase() + "0123456789 AZaz旅ザッ完");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 

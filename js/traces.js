@@ -2,7 +2,7 @@
 // Une trace : { id, name, file, time (ISO ou null), day ("2026-06-03" ou ""), points, km }
 import { distKm, withKm, GAP } from "./gpx.js";
 
-export const GAP_KM = 0.5;    // en dessous, deux traces se touchent
+const GAP_KM = 0.5;    // en dessous, deux traces se touchent
 const JOIN_KM = 20;           // au-delà, un vide est plutôt un transfert (train, voiture) : laissé vide au départ
 const MAX_POINTS = 40000;     // au-delà, l'affiche ne tient plus dans la mémoire du navigateur
 

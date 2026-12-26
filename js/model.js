@@ -48,10 +48,9 @@ const nf = n => Math.round(n).toLocaleString(T.locale, { useGrouping: true }).re
 // Chaque étape peut forcer son choix (stage.onMap = true / false, case « Carte »).
 // Les styles autres que « Carte » ont la place de nommer jusqu'à 15 étapes ; au-delà, même règle.
 export const maxNamed = (format, style = "carte", n = Infinity) => format === "carte-postale" ? 8 : style !== "carte" && n <= 15 ? 15 : 12;
-export const MANY_STAGES = 12;
 const TYPE_RANK = { city: 4, town: 3, village: 2, hamlet: 1 };
-export const placeScore = s => s.lat == null ? -1 : (TYPE_RANK[s.type] || 0) * 10 + Math.log10((+s.pop || 0) + 1) + (s.wd ? 1 : 0);
-export function pickNamed(stops, max) {
+const placeScore = s => s.lat == null ? -1 : (TYPE_RANK[s.type] || 0) * 10 + Math.log10((+s.pop || 0) + 1) + (s.wd ? 1 : 0);
+function pickNamed(stops, max) {
   const n = stops.length, keep = new Set();
   if (n <= max) { stops.forEach((_, k) => keep.add(k)); return keep; }
   keep.add(n - 1);

@@ -120,9 +120,6 @@ def ecrire(file, title, desc, lead, body, avis=True, cta="./", css=""):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f6f5f1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css?v={V}">
 <link rel="stylesheet" href="css/chemins.css?v={V}">
 {css}""" + (f"""<link rel="stylesheet" href="css/avis.css?v={V}">

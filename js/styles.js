@@ -12,11 +12,11 @@ import { pixel } from "./pixel.js";
 import { manga, kawaii, pop } from "./bd.js";
 import { blocs } from "./blocs.js";
 import { partir, pleine } from "./photos.js";
+import { loadFonts } from "./polices.js";
 
 // ================================================================== textes, dans les trois langues
 const elide = n => /^[AEIOUYÉÈÊÀÂÎÔÛŒ]/i.test(n);
 const deFr = n => /^Le /.test(n) ? "du " + n.slice(3) : /^Les /.test(n) ? "des " + n.slice(4) : elide(n) ? "d'" + n : "de " + n;
-const auFr = n => /^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux " + n.slice(4) : "à " + n;
 const TXT = {
   fr: {
     locale: "fr-FR", day: "Jour", start: "Départ", by: "par", from: n => "départ " + deFr(n), climb: v => `${v} de montée`, top: v => `${v} au plus haut`,
@@ -39,21 +39,9 @@ const TXT = {
 };
 
 // ================================================================== polices
-let sheet = null;
-async function loadStyleFonts(sample) {
-  if (!sheet) sheet = new Promise(res => {
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = STYLE_FONTS;
-    l.onload = () => res(); l.onerror = () => { sheet = null; l.remove(); res(); };
-    document.head.appendChild(l);
-  });
-  await sheet;
-  // le texte de l'affiche sert d'échantillon : toutes les lettres accentuées utiles sont chargées
-  const t = [...new Set(sample + "0123456789 km,.")].join("");
-  await Promise.all(["500", "600", "700"].map(w => `${w} 20px "Barlow Condensed"`)
-    .concat(["Archivo", "Schibsted Grotesk", "Bricolage Grotesque", "Familjen Grotesk", "IBM Plex Sans Condensed"].map(f => `${f[0] === "I" ? 400 : 600} 20px "${f}"`))
-    .concat(['400 20px "Young Serif"', '500 20px "Big Shoulders Display"', '700 20px "Big Shoulders Display"', '800 20px "Big Shoulders Display"'])
-    .map(f => document.fonts.load(f, t).catch(() => null)));
-}
+const STYLE_FACES = ['500 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"', "600 20px Archivo", '600 20px "Schibsted Grotesk"', '600 20px "Bricolage Grotesque"',
+  '600 20px "Familjen Grotesk"', '400 20px "IBM Plex Sans Condensed"', '400 20px "Young Serif"', '500 20px "Big Shoulders Display"', '700 20px "Big Shoulders Display"', '800 20px "Big Shoulders Display"'];
+const loadStyleFonts = sample => loadFonts(STYLE_FONTS, STYLE_FACES, [...new Set(sample + "0123456789 km,.")].join(""));
 
 // ================================================================== outils
 const merc = (la, lo) => [(lo + 180) / 360, (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2];

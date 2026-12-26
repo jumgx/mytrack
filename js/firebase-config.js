@@ -13,7 +13,7 @@ const prod = {
 // des utilisateurs ni les compteurs. Tant que apiKey est vide, la préprod garde les cartes dans le navigateur.
 const preprod = { apiKey: "", authDomain: "", projectId: "", appId: "" };
 
-export const isPreprod = /^preprod\./.test(location.hostname);
+const isPreprod = /^preprod\./.test(location.hostname);
 export const firebaseConfig = isPreprod ? preprod : prod;
 
 // Version du SDK Firebase chargée depuis le CDN de Google
