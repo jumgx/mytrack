@@ -2,9 +2,9 @@
 // (JPG léger). Papier, PNG, version légère, fonds perdus, styles et exemplaires : dans le volet « Papier, PNG et réglages avancés ».
 // app : fonctions et état de l'éditeur, fournis par js/app.js (voir setupDownload là-bas).
 
-import { FORMATS, PRINT_TIPS, STYLES, stylesPour, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
+import { FORMATS, PRINT_TIPS, STYLES, stylesPour, MASQUES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
 import { buildModel } from "./model.js";
-import { renderPoster } from "./poster.js";
+import { renderPoster, renderStory } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
 import { plansFor, cellsOn, pdfPage, startSheet, putOnSheet, markSheet, setJpegDpi, setPngDpi } from "./print.js";
 import { newZip, crc32 } from "./zip.js";
@@ -342,9 +342,10 @@ const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new 
 async function shareImage(kind, style, snap, f) {
   const model = await app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
   if (kind === "mail") { await renderPoster(c, model, app.pageLayout(snap, SHARE_PX / Math.min(f.w, f.h)), { band: "screen" }); return c; }
+  // Story : l'affiche est recomposée en 9:16 et remplit l'image, toujours debout (js/poster.js). Les styles masqués gardent l'affiche entière sur fond papier.
+  if (kind === "story" && !MASQUES.includes(style)) { await renderStory(c, await app.withPhoto(buildModel({ ...snap, style, orient: "portrait" }))); return c; }
   // affiche entière, jamais rognée, sur un fond papier ; elle porte ses crédits et son logo, à la taille de l'écran.
-  // Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.
-  const off = document.createElement("canvas"), safe = kind === "story" ? 250 : 24, side = 24, r = Math.min((W - 2 * side) / f.w, (H - 2 * safe) / f.h);
+  const off = document.createElement("canvas"), safe = kind === "story" ? 270 : 24, side = 24, r = Math.min((W - 2 * side) / f.w, (H - 2 * safe) / f.h);
   await renderPoster(off, model, app.pageLayout(snap, r), { band: "screen", screenW: W / r });
   c.width = W; c.height = H; const g = c.getContext("2d"); g.fillStyle = FRAME; g.fillRect(0, 0, W, H);
   g.drawImage(off, Math.round((W - off.width) / 2), Math.round((H - off.height) / 2));

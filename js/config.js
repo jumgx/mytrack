@@ -149,9 +149,10 @@ export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
 
 // Cadre du style « Carte » dans une feuille de w × h mm : toute la largeur, et la carte s'étire pour remplir la hauteur.
 // bas : hauteur (mm) des mentions, sous le cadre. x, y, k (mm par px de maquette), frameH (px de maquette)
-export function fitFrame({ w, h, landscape, bas = 0 }) {
+// libre : Story, dont la partie utile est plus carrée qu'une affiche ; la carte se réduit davantage
+export function fitFrame({ w, h, landscape, bas = 0, libre = false }) {
   const DW = landscape ? DESIGN.height : DESIGN.width, DH = landscape ? DESIGN.width : DESIGN.height, H = h - bas;
-  const frameH = Math.max(DH - UNDER - SHRINK, Math.min(DH + STRETCH, H * DW / w)), k = Math.min(w / DW, H / frameH);
+  const frameH = Math.max(DH - UNDER - SHRINK * (libre ? 4 : 1), Math.min(DH + STRETCH, H * DW / w)), k = Math.min(w / DW, H / frameH);
   return { x: (w - DW * k) / 2, y: (H - frameH * k) / 2, k, frameH };
 }
 

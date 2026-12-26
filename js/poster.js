@@ -149,12 +149,13 @@ export function designToLatLon(model, px, py) {
   return [(2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, x / R * 180 / Math.PI];
 }
 
-function tileJobs(frame, k, mapOut, layer) {
+function tileJobs(frame, k, mapOut, layer, V = [0, 0, L.map.w, L.map.h]) {
+  // V : partie de la carte à couvrir, en px de maquette depuis son coin
   // mapOut : rectangle de la carte en pixels de sortie ; k : px de sortie par px de maquette
   const mppOut = frame.mpp / k;
   const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut))));
   const ts = 2 * HALF / 2 ** z;
-  const [wx0, wy0] = frame.fromPx(0, 0), [wx1, wy1] = frame.fromPx(L.map.w, L.map.h);
+  const [wx0, wy0] = frame.fromPx(V[0], V[1]), [wx1, wy1] = frame.fromPx(V[0] + V[2], V[1] + V[3]);
   const x0 = Math.floor((wx0 + HALF) / ts), x1 = Math.floor((wx1 + HALF) / ts);
   const y0 = Math.floor((HALF - wy0) / ts), y1 = Math.floor((HALF - wy1) / ts);
   const n = 2 ** z, jobs = [];
@@ -174,24 +175,34 @@ function tileJobs(frame, k, mapOut, layer) {
 // cadre de l'affiche, pour situer un clic sur l'aperçu (k = px de sortie par px de maquette).
 // L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas, le logo dans un coin laissé libre par chaque style.
 // band "screen" : crédits à la taille d'un écran de téléphone, où l'image fait screenW mm de large.
+// page.libre = [haut, bas] (mm) : bandes que le décor remplit mais où rien d'important n'est écrit (Story, voir js/styles.js).
 export async function renderPoster(canvas, model, page, { onProgress, band = true, screenW = page.wMm } = {}) {
   const logos = await loadBand();
   const probe = document.createElement("canvas").getContext("2d"), text = creditText(model), k = page.wPx / page.wMm;
   const m = band === "screen" ? screenBand(probe, text, screenW, page.wMm) : printBand(probe, text, page.wMm, page.hMm);
-  const carte = !model.style || model.style === "carte";
+  const carte = !model.style || model.style === "carte", [T, B] = page.libre || [0, 0];
   if (carte) {
-    const f = fitFrame({ w: page.wMm, h: page.hMm, landscape: model.landscape, bas: m.bas }), z = f.k * (model.textScale || 1);
-    model.frameH = f.frameH; page.poster = { x: f.x * k, y: f.y * k, k: f.k * k };
+    const f = fitFrame({ w: page.wMm, h: page.hMm - T - B, landscape: model.landscape, bas: m.bas, libre: !!page.libre }), z = f.k * (model.textScale || 1);
+    model.frameH = f.frameH; page.poster = { x: f.x * k, y: (T + f.y) * k, k: f.k * k };
     model.coin = [m.logo / z, m.logoH / z];   // place du logo dans la carte, en px de maquette
   }
   // autres styles que « Carte » : module chargé seulement quand on en choisit un
-  const info = carte ? await renderCarte(canvas, model, page, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, { ...page, set poster(p) { page.poster = p; }, get poster() { return page.poster; }, bas: m.bas, logo: [m.logo, m.logoH] }, { onProgress });
+  const info = carte ? await renderCarte(canvas, model, page, { onProgress }) : await (await import("./styles.js")).renderStyle(canvas, model, { ...page, set poster(p) { page.poster = p; }, get poster() { return page.poster; }, bas: m.bas + B, logo: [m.logo, m.logoH] }, { onProgress });
   if (canvas.height === page.hPx) {
     const c = canvas.getContext("2d");
-    drawCredits(c, m, { w: page.wPx, h: page.hPx, k, text: creditText(model, !!info.relief) });
+    drawCredits(c, m, { w: page.wPx, h: Math.round(page.hPx - B * k), k, text: creditText(model, !!info.relief) });
     if (info.logo) drawLogo(c, logos, { ...info.logo, mono: !!model.mono });
   }
   return info;
+}
+// Story Instagram, 1080 × 1920 : l'affiche est recomposée pour remplir l'image. En haut et en bas, 14 % (270 px) ne portent que du décor :
+// l'appli y pose le nom du compte et la barre de réponse. model.landscape doit être faux.
+// Les styles qui ont de la place écrivent un peu plus gros : l'image se regarde sur un téléphone.
+export function renderStory(canvas, model) {
+  if (["minimal", "partir", "pleine"].includes(model.style)) model.textScale = Math.max(1.17, model.textScale || 1);
+  else if (model.style !== "recit" && model.style !== "frontiere" && model.style !== "pop") model.textScale = Math.min(1, model.textScale || 1);   // ailleurs, des textes agrandis feraient disparaître des noms d'étapes
+  const w = 1080, h = 1920, wMm = 210, mm = wMm / w, libre = Math.round(h * .14 + 1) * mm;
+  return renderPoster(canvas, model, { wMm, hMm: h * mm, wPx: w, hPx: h, margin: 0, libre: [libre, libre] }, { band: "screen" });
 }
 async function renderCarte(canvas, model, page, { onProgress } = {}) {
   await loadFonts();
@@ -209,8 +220,10 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
 
   // ---------------- carte
   const frame = mapFrame(model);
-  const mapOut = { x: OX + L.map.x * k, y: OY + L.map.y * k, w: L.map.w * k, h: L.map.h * k };
-  const base = tileJobs(frame, k, mapOut, TILES.base), relief = tileJobs(frame, k, mapOut, TILES.relief);
+  const coin = { x: OX + L.map.x * k, y: OY + L.map.y * k }, story = !!page.libre;
+  // Story : le fond de carte couvre toute l'image, et un voile blanc porte les textes
+  const mapOut = story ? { x: 0, y: 0, w: page.wPx, h: page.hPx } : { ...coin, w: L.map.w * k, h: L.map.h * k }, V = story ? [-coin.x / k, -coin.y / k, page.wPx / k, page.hPx / k] : undefined;
+  const base = tileJobs(frame, k, coin, TILES.base, V), relief = tileJobs(frame, k, coin, TILES.relief, V);
   const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
   const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
   const missing = imgs.filter(i => !i).length;
@@ -251,6 +264,11 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
     if (hasFilter) ctx.filter = "none";
   }
   ctx.restore();
+  if (story) {   // blanc sous la carte, jusqu'aux mentions comprises ; la carte revient en dessous
+    const y = coin.y + (L.map.h - L.map.fade) * k, y2 = page.hPx - page.libre[1] * page.wPx / page.wMm, g = ctx.createLinearGradient(0, y, 0, page.hPx), p = v => (v - y) / (page.hPx - y), F = L.map.fade * k;
+    for (const [v, a] of [[y, 0], [y + F * .55, .75], [y + F, 1], [y2 + 6 * k, 1], [y2 + (page.hPx - y2) * .55, .3], [page.hPx, 0]]) g.addColorStop(Math.min(1, p(v)), `rgba(255,255,255,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0, y, page.wPx, page.hPx - y);
+  }
 
   // ---------------- surimpressions de la carte (en px de maquette)
   design();
@@ -372,9 +390,11 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   drawCompass(ctx, comp);
 
   // fondu bas de carte
+  if (!story) {
   const g = ctx.createLinearGradient(0, L.map.h - L.map.fade, 0, L.map.h);
   g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.55, "rgba(255,255,255,0.75)"); g.addColorStop(1, "#fff");
   ctx.fillStyle = g; ctx.fillRect(0, L.map.h - L.map.fade, L.map.w, L.map.fade);
+  }
   ctx.restore();
 
   // ---------------- citation

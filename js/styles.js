@@ -133,7 +133,7 @@ function nord(c, x, y, rot, col, F) {
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
   const num = (n, k = 0) => n.toLocaleString(T.locale, { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: true }).replace(/\u202f/g, "\u00a0");
-  const d = { ...model, T, num, W: page.W, H: page.H, WF: page.WF, HF: page.HF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
+  const d = { ...model, T, num, y0: page.y0, YB: page.YB, W: page.W, H: page.H, WF: page.WF, HF: page.HF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
   const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
@@ -235,9 +235,9 @@ async function frontiere(c, d, duo) {
   // le bas du chemin reste à gauche du logo
   if (!d.loop) { const b = fit(P0, ...box), xb = b(P0[0][1] < P0.at(-1)[1] ? P0.at(-1) : P0[0])[0]; box[0] -= clamp(xb - lg.x + 34, 0, W * .14); }
   const f = fit(P0, ...box), P = P0.map(f);
-  c.fillStyle = B; c.fillRect(0, 0, WF, H); c.fillStyle = A;
-  const n = P[0][1] < P.at(-1)[1] ? P : [...P].reverse(), xe = n.at(-1)[0], all = d.loop ? [...P, P[0]] : [[n[0][0], 0], ...n, [xe, H]];
-  if (d.loop) line(c, P); else line(c, [[0, 0], ...all, [0, H]]);
+  c.fillStyle = B; c.fillRect(0, d.y0, WF, H - d.y0); c.fillStyle = A;
+  const n = P[0][1] < P.at(-1)[1] ? P : [...P].reverse(), xe = n.at(-1)[0], all = d.loop ? [...P, P[0]] : [[n[0][0], d.y0], ...n, [xe, H]];
+  if (d.loop) line(c, P); else line(c, [[0, d.y0], ...all, [0, H]]);
   c.closePath(); c.fill();
   // bords gauche et droit de la frontière, ligne par ligne
   const HH = Math.ceil(H), mn = new Float64Array(HH).fill(1e9), mx = new Float64Array(HH).fill(-1e9);
@@ -358,7 +358,7 @@ function frontiereCouchee(c, d, A, B, NUM, raw) {
   const { W, H, T, WF, lg } = d, F = '"Archivo"', M = 44, GP = 24, big = S => `900 extra-condensed ${S}px ${F}`, FOOT = Math.max(108, H - lg.y + 14);
   const f = fit(raw, W * .075, H * .24, W * .85, H * .5), P = raw.map(f), n = P[0][0] < P.at(-1)[0] ? P : [...P].reverse();
   const all = [[0, n[0][1]], ...n, [WF, n.at(-1)[1]]];
-  c.fillStyle = B; c.fillRect(0, 0, WF, H); c.fillStyle = A; line(c, [[0, 0], ...all, [WF, 0]]); c.closePath(); c.fill();
+  c.fillStyle = B; c.fillRect(0, d.y0, WF, H - d.y0); c.fillStyle = A; line(c, [[0, d.y0], ...all, [WF, d.y0]]); c.closePath(); c.fill();
   // bords haut et bas de la frontière, colonne par colonne
   const WW = Math.ceil(WF), mn = new Float64Array(WW).fill(1e9), mx = new Float64Array(WW).fill(-1e9);
   for (let i = 1; i < all.length; i++) {
@@ -672,12 +672,12 @@ async function crete(c, d, ton) {
   const under = ML ? Math.max(276, 84 + ro * rh + 4) : 318 + ro * rh + 2;               // hauteur du récapitulatif, sous le profil
   const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
   const P0 = d.samp(0, d.totalKm, .08, 2), f = cadrer(P0, W * .1, ML ? 46 : 50, W * .8, C0 - (ML ? 84 : 106), lg.b), P = P0.map(f);
-  const ele = await d.under(f, 0, 0, WF, BM, 1 / d.k);
+  const ele = await d.under(f, 0, d.y0, WF, BM, 1 / d.k);
   d.fillEle(ele);
   // relief ombré, teinte selon l'altitude (au plus 2400 px de large, agrandi ensuite)
-  const q = Math.min(d.k, 2400 / WF), w = Math.round(WF * q), h = Math.round(BM * q), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const q = Math.min(d.k, 2400 / WF), w = Math.round(WF * q), h = Math.round((BM - d.y0) * q), cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const g = cv.getContext("2d"), im = g.createImageData(w, h), E = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) E[y * w + x] = Math.max(0, ele(...f.inv(x / q, y / q)) ?? 0);   // fond des mers à plat
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) E[y * w + x] = Math.max(0, ele(...f.inv(x / q, y / q + d.y0)) ?? 0);   // fond des mers à plat
   const so = E.filter((_, i) => i % 97 === 0).sort(), lo = so[Math.floor(so.length * .03)], hi = so[Math.floor(so.length * .97)], px = d.kmPer * 1000 / f.s / q, A = rgb(LO), B = rgb(HI), D = rgb(INK), SEA = rgb(SEA_);
   const z = Math.min(6, 2600 / (hi - lo + 1) + 1.2) * Math.max(1, Math.sqrt(px * q / 180)), s = Math.max(1, Math.round(q));   // petite échelle : pentes accentuées
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -686,7 +686,7 @@ async function crete(c, d, ton) {
     for (let p = 0; p < 3; p++) { let a = E[i] <= 0 ? SEA[p] : A[p] + (B[p] - A[p]) * t; a += (D[p] - a) * o; a += (255 - a) * v; im.data[i * 4 + p] = a; }
     im.data[i * 4 + 3] = 255;
   }
-  g.putImageData(im, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, 0, WF, BM);
+  g.putImageData(im, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, d.y0, WF, BM - d.y0);
   c.lineJoin = c.lineCap = "round"; line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke();
   const rond = (p, t, r) => { c.fillStyle = INK; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
   if (d.many) d.stops.filter(v => v.onMap === false).forEach(v => { const p = f(d.at(v.km)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); });
@@ -726,16 +726,16 @@ async function crete(c, d, ton) {
 // ================================================================== 6. MINIMALISTE : un fond au choix, une seule encre (claire ou foncée selon le fond)
 async function minimal(c, d, choice) {
   const { W, H, T, WF, lg } = d, fond = d.mono ? gris(choice) : choice, F = '"Familjen Grotesk"', INK = contraste(fond, "#FFFFFF") >= contraste(fond, "#1A1C19") ? "#FFFFFF" : "#1A1C19";
-  c.fillStyle = fond; c.fillRect(0, 0, WF, H);
+  c.fillStyle = fond; c.fillRect(0, d.y0, WF, H - d.y0);
   const LQ = d.large ? W - 120 : Math.min(W - 140, 820), Q = citation(c, d, F, 19, LQ), hq = Q ? Q.h + 22 : 0;   // la citation, sous les dates
   const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - (d.large ? 145 : 262) - hq, sx = d.small ? .2 : d.loop ? .18 : .24;   // en paysage : titre à gauche, marcheurs et dates à droite
   let f = d.large ? cadrer(P0, W * .17, 60, W * .66, BAS - 110, lg.b) : cadrer(P0, W * sx, 70, W * (1 - 2 * sx), BAS - 130, lg.b);
   // pas de traits de relief (22/12) ; seul le trait de côte est dessiné quand la mer borde le chemin (Corse…)
-  const g = 5, nx = Math.ceil(WF / g) + 1, ny = Math.ceil(H / g) + 1;
-  const grille = async () => { const ele = await d.under(f, 0, 0, WF + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g)); if (e != null) E[j * nx + i] = e; } return E; };
+  const g = 5, nx = Math.ceil(WF / g) + 1, ny = Math.ceil((H - d.y0) / g) + 1;
+  const grille = async () => { const ele = await d.under(f, 0, d.y0, WF + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g + d.y0)); if (e != null) E[j * nx + i] = e; } return E; };
   let E = await grille();
   const X = P0.map(p => f(p)), xs = X.map(p => p[0]), ys = X.map(p => p[1]), mm = (a, h) => a.reduce((x, y) => h(x, y)), bx = [mm(xs, Math.min) - 130, mm(xs, Math.max) + 130, mm(ys, Math.min) - 130, mm(ys, Math.max) + 130];
-  let m = 0, t = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i * g > bx[0] && i * g < bx[1] && j * g > bx[2] && j * g < bx[3]) { t++; if (E[j * nx + i] <= 0) m++; }
+  let m = 0, t = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i * g > bx[0] && i * g < bx[1] && j * g + d.y0 > bx[2] && j * g + d.y0 < bx[3]) { t++; if (E[j * nx + i] <= 0) m++; }
   if (m / t > .03) {
     f = d.large ? cadrer(P0, W * .25, 70, W * .5, BAS - 160, lg.b) : cadrer(P0, W * .24, 90, W * .52, BAS - 190, lg.b); E = (await grille()).map(v => v <= 0 ? -20 : Math.min(20, v + 5));
     // trait de côte (marching squares), mis bout à bout
@@ -743,14 +743,14 @@ async function minimal(c, d, choice) {
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const v = [E[j * nx + i], E[j * nx + i + 1], E[(j + 1) * nx + i + 1], E[(j + 1) * nx + i]].map(v => v - .01); if (v.some(isNaN)) continue;
       const co = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], Q = [];
-      for (let q = 0; q < 4; q++) { const a = v[q], b = v[(q + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), A = co[q], B = co[(q + 1) % 4]; Q.push([(A[0] + (B[0] - A[0]) * t) * g, (A[1] + (B[1] - A[1]) * t) * g]); } }
+      for (let q = 0; q < 4; q++) { const a = v[q], b = v[(q + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), A = co[q], B = co[(q + 1) % 4]; Q.push([(A[0] + (B[0] - A[0]) * t) * g, (A[1] + (B[1] - A[1]) * t) * g + d.y0]); } }
       for (let q = 0; q + 1 < Q.length; q += 2) add(Q[q], Q[q + 1]);
     }
     const vu = new Set(), Ls = [], suivre = k => { const l = []; while (k) { vu.add(k); l.push(k.split(",").map(Number)); k = (seg.get(k) || []).map(p => K(...p)).find(q => !vu.has(q)); } return l; };
     for (const [k, v] of seg) if (v.length === 1 && !vu.has(k)) Ls.push(suivre(k));
     for (const k of seg.keys()) if (!vu.has(k)) { const l = suivre(k); if (l.length > 2) l.push(l[0]); Ls.push(l); }
     const long = l => l.reduce((a, p, i) => i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
-    c.save(); c.beginPath(); c.rect(0, 0, WF, BAS - 20); c.clip(); c.strokeStyle = INK; c.globalAlpha = .6; c.lineWidth = 1.5; c.lineJoin = "round";
+    c.save(); c.beginPath(); c.rect(0, d.y0, WF, BAS - 20 - d.y0); c.clip(); c.strokeStyle = INK; c.globalAlpha = .6; c.lineWidth = 1.5; c.lineJoin = "round";
     Ls.filter(l => long(l) > 60).forEach(l => { for (let r = 0; r < 2; r++) l = l.map((p, i) => i && i < l.length - 1 ? [(l[i - 1][0] + 2 * p[0] + l[i + 1][0]) / 4, (l[i - 1][1] + 2 * p[1] + l[i + 1][1]) / 4] : p); line(c, l); c.stroke(); });
     c.restore();
     const gr = c.createLinearGradient(0, BAS - 170, 0, BAS - 20); gr.addColorStop(0, fond + "00"); gr.addColorStop(1, fond); c.fillStyle = gr; c.fillRect(0, BAS - 170, WF, 170);
@@ -791,7 +791,7 @@ async function recit(c, d, choice) {
   const { W, H, T, WF, lg } = d, F = '"Barlow Condensed"', INK = d.mono ? "#8A8A86" : "#14150F", M = 46, CORPS = 27;
   const libre = choice.startsWith("#"), ACC = d.mono ? "#111111" : libre ? choice : "#FF4B2B";   // titre, points et villes : la couleur choisie (22/12)
   const col = i => d.mono ? "#0A0A0A" : libre ? choice : i < 0 ? ACC : (choice === "villes" ? VILLES : ETAPES)[i % 12];
-  c.fillStyle = "#F7F8F4"; c.fillRect(0, 0, WF, H);
+  c.fillStyle = "#F7F8F4"; c.fillRect(0, d.y0, WF, (d.y0 ? d.HF : H) - d.y0);
   const up = t => String(t || "").replace(/[\u00a0\u202f]/g, " ").toLocaleUpperCase(T.locale);
 
   // ---- bas de page : pictogramme et titre, marcheurs, citation
@@ -890,7 +890,7 @@ async function recit(c, d, choice) {
       c.save(); c.translate(x0, 0); c.scale(sx, 1); let x = 0;
       L.forEach((m, i) => { if (i && !m.colle) x += ESP * z + sp; c.fillStyle = m.col; put(c, m.t, x, y, ls); x += m.w * z + ls * m.t.length; }); c.restore();
     };
-    const R = composer(m.s, m.l, { seg, stop: but }), { size, lh } = R;
+    const R = composer(m.s, m.l, { seg, stop: but }), { size, lh } = R; d.corps = size;
     for (const o of R.rates) d.issues.push(`« ${o.nom} » n'a pas trouvé de place au bord du chemin : décochez « Carte » pour une étape voisine ou changez la taille des textes.`);
     // repères sur le chemin, dans la couleur de l'étape
     const point = (p, r, v) => { c.fillStyle = v; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); };
@@ -907,6 +907,13 @@ async function recit(c, d, choice) {
     }
   }
   if (rot) nord(c, (yT + 10 < lg.y ? W - M : lg.x - 28) - 22, yT - 20, rot, INK, F);
+  // Story : le récit continue, en pâle, dans les bandes que l'appli recouvre
+  if (d.y0 && N) {
+    const z = d.corps, lh = z * 1.12; let k = 0; c.save(); c.globalAlpha = .16;
+    const rang = y => { let w = 0; const l = []; for (; ;) { const m = MOTS[k % N], g = m.colle || !l.length ? 0 : ESP; if (l.length && (w + g + m.w) * z > W - 2 * M) break; w += g + m.w; l.push(m); k++; } const sp = (W - 2 * M - w * z) / Math.max(1, l.filter((m, i) => i && !m.colle).length); let x = M; c.font = `700 ${z}px ${F}`; c.fillStyle = INK; l.forEach((m, i) => { if (i && !m.colle) x += ESP * z + sp; c.fillText(m.t, x, y); x += m.w * z; }); };
+    const n = Math.ceil(-d.y0 / lh); for (let j = n; j > 0; j--) rang(top - (j - 1) * lh - lh * .28); for (let y = d.YB + lh; y < d.HF + lh; y += lh) rang(y);
+    c.restore();
+  }
   return { turn };
 }
 
@@ -922,28 +929,31 @@ const OUTILS = { fit, line, txt, fitTxt, fitSize, poserNoms, nord, boucler };
 const DRAW = { partir: (c, d) => partir(c, d, OUTILS), pleine: (c, d) => pleine(c, d, OUTILS), recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, cadrer, picto: picto(d) }),
   ...Object.fromEntries(Object.entries({ manga, kawaii, pop, blocs }).map(([k, g]) => [k, (c, d, choix) => g(c, d, choix, { fit, picto: picto(d) })])) };
 
+const PLEIN_BAS = ["cahier", "kawaii", "partir", "pleine"];   // styles qui dessinent eux-mêmes jusqu'au bord du bas
+// page.libre = [haut, bas] (mm) : bandes de l'image que le décor remplit, mais où rien d'important n'est écrit (Story).
+// Le dessin garde son origine en haut de la partie sûre : y0 (négatif) est le haut de l'image, YB la fin de la partie sûre.
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
 export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   const key = styleOf(model.style), choice = model.mono && STYLES[key].mono ? (STYLES[key].colors[model.styleColor]?.light || key === "crete" && /^#/.test(model.styleColor) && contraste(model.styleColor, "#1C211E") > contraste(model.styleColor, "#FFFFFF") ? "monoclair" : "mono") : styleColor(key, model.styleColor);
   // petite feuille (carte postale) : maquette plus étroite, donc textes proportionnellement plus gros
   // taille des textes : même principe, réglé par la personne (state.textSize)
   // S : petit côté de la feuille, en px de maquette ; en paysage, c'est la hauteur
-  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, WF = page.wPx / k, HF = page.hPx / k, mm = page.wPx / page.wMm / k;
+  const wMm = Math.min(page.wMm || FORMATS.A3.w, page.hMm || Infinity), S = (wMm < 130 ? 860 : 1123) / (model.textScale || 1), k = Math.min(page.wPx, page.hPx) / S, WF = page.wPx / k, mm = page.wPx / page.wMm / k, HF = page.hPx / k - (page.libre?.[0] || 0) * mm;
   // le style se dessine au-dessus des mentions (H) ; son bas est prolongé jusqu'au bord de la feuille (HF)
-  const [MG, coin, MB] = MARGES[key], W = WF, blanc = key === "pop" && WF > HF, H = HF - Math.max(0, (page.bas || 0) * mm - (blanc ? 0 : MB));   // blanc : bande blanche sous la carte, trop chargée pour y écrire
-  page.poster = { x: 0, y: 0, k };
+  const [MG, coin, MB] = MARGES[key], T = (page.libre?.[0] || 0) * mm, B = (page.libre?.[1] || 0) * mm, W = WF, blanc = key === "pop" && WF > HF, H = HF - Math.max(0, (page.bas || 0) * mm - (blanc ? 0 : MB));   // blanc : bande blanche sous la carte, trop chargée pour y écrire
+  page.poster = { x: 0, y: T * k, k };
   await loadStyleFonts(([model.title, model.participants, model.datesText, model.start.name, model.story, model.quote?.text, model.quote?.author, ...model.stops.map(s => s.name + s.dayLabel)].join("") + "AZazÉéèàçñóíúáü’–«»“”°′″·→").toUpperCase() + [model.story, model.quote?.text, model.title].join(""));
   canvas.width = page.wPx; canvas.height = page.hPx;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Image trop grande pour ce navigateur");
-  c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
-  const d = prepare(model, { W, H, S, k, WF, HF, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
+  c.setTransform(k, 0, 0, k, 0, T * k); c.textBaseline = "alphabetic";
+  const d = prepare(model, { W, H, S, k, WF, HF, y0: -T, YB: HF - B, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
   d.mm = mm;
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, WF, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
-  const y1 = Math.floor(H * k) - 1;
+  const y1 = Math.floor((H + T) * k) - 1;
   if (blanc) { c.fillStyle = "#fff"; c.fillRect(0, y1, page.wPx, page.hPx - y1); c.fillStyle = "#0E0E12"; c.fillRect(page.wPx / 3 - 3 * k, y1 - 6 * k, page.wPx, 6 * k); }
-  else if (y1 < page.hPx - 1 && !["cahier", "kawaii", "partir", "pleine"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
-  return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, logo: { ...r.logo, x: d.lg.x * k, y: d.lg.y * k, w: d.lg.w * k }, turn: !!r.turn, sides: r.sides };
+  else if (y1 < page.hPx - 1 && ![...PLEIN_BAS, ...(T ? ["manga", "blocs", "pop", "recit"] : [])].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
+  return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, logo: { ...r.logo, x: d.lg.x * k, y: (d.lg.y + T) * k, w: d.lg.w * k }, turn: !!r.turn, sides: r.sides };
 }

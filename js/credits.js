@@ -72,6 +72,7 @@ const pret = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globa
 
 // Mentions en bas d'une affiche de w × h pixels ; k : pixels par unité de `band`.
 // L'image continue jusqu'au bord : elle est seulement adoucie sous le texte, qui passe du noir au blanc selon ce qu'il traverse.
+// h peut être au-dessus du bas de l'image (Story) : le fond adouci s'estompe alors aussi vers le bas.
 export function drawCredits(c, band, { w, h, k, text }) {
   c.save(); pret(c);
   const size = band.size * k, step = size * LEAD, pad = band.pad * k;
@@ -82,6 +83,7 @@ export function drawCredits(c, band, { w, h, k, text }) {
   if (!cols.every(v => v === cols[0])) {   // bord du haut estompé
     const t = document.createElement("canvas"); t.width = w; t.height = vh; const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(o, 0, 0, n, 1, 0, 0, w, vh);
     g.globalCompositeOperation = "destination-in"; const d = g.createLinearGradient(0, 0, 0, size * .5); d.addColorStop(0, "rgba(0,0,0,0)"); d.addColorStop(1, "#000"); g.fillStyle = d; g.fillRect(0, 0, w, vh);
+    if (h < c.canvas.height) { const e = g.createLinearGradient(0, vh - size * .5, 0, vh); e.addColorStop(0, "#000"); e.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = e; g.fillRect(0, 0, w, vh); }
     c.drawImage(t, 0, vy);
   }
   // noir ou blanc : on ne change que lorsque la couleur en cours ne se lit plus assez

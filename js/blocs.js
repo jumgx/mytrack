@@ -50,9 +50,11 @@ export async function blocs(c, d, choix, { fit, picto }) {
   const l = d.bouts || d.shown, M = 40, base = Math.min(l.length, d.large ? 4 : d.small && l.length <= 8 ? 2 : 3), libre = co => { const ro = Math.ceil(l.length / co); return (ro - (l.length - (co - 1) * ro)) * Math.min(56, H * .28 / ro) >= lg.h + 6 && (W - 2 * M - 36) / co > lg.w + 4; };
   const dedans = [base, base + 1].find(libre), cols = dedans || base, rows = Math.ceil(l.length / cols), LH = Math.min(56, H * .28 / rows), hI = rows * LH + 34, yI = H - hI - (dedans ? 26 : lg.h + 26), yX = yI - 62;
   dedans ? lg.a(W - M - 18 - lg.w, yI + hI - 20 - lg.h) : lg.a(W - M - lg.w, H - 12 - lg.h);
-  { const g = c.createLinearGradient(0, 0, 0, yX); g.addColorStop(0, A.ciel[0]); g.addColorStop(1, A.ciel[1]); c.fillStyle = g; c.fillRect(0, 0, WF, H); }
+  const YF = d.y0 ? d.HF : H;
+  { const g = c.createLinearGradient(0, d.y0, 0, yX); g.addColorStop(0, A.ciel[0]); g.addColorStop(1, A.ciel[1]); c.fillStyle = g; c.fillRect(0, d.y0, WF, H - d.y0); }
   c.fillStyle = A.astre; c.fillRect(W - 190, 208, 84, 84); c.globalAlpha = .35; c.fillRect(W - 206, 192, 116, 116); c.globalAlpha = 1;
   const nuage = (x, y, u, P) => { for (const [k, q] of [[8, .55], [0, .92]]) { c.globalAlpha = q; c.fillStyle = k ? ton(A.nuage, .86) : A.nuage; P.forEach((r, j) => [...r].forEach((v, i) => { if (v === "#") c.fillRect(x + i * u, y + j * u + k, u + .5, u + .5); })); } c.globalAlpha = 1; };
+  if (d.y0) { nuage(60, d.y0 * .72, 24, ["..###..", "#######.", ".#######"]); nuage(W * .62, d.y0 * .45, 28, [".####..", "#######"]); }   // Story
   nuage(-30, 235, 24, ["..###...", "#######.", ".#######"]); nuage(W * .56, 262, 20, [".####..", "#######"]); nuage(W - 130, yX - 180, 22, ["..####", "######", ".#####"]); nuage(-20, yX - 90, 22, [".###..", "######"]);
 
   // ---- terrain : une grille de cubes, tournée de 15° pour montrer deux faces (le nord reste vers le haut)
@@ -147,7 +149,7 @@ export async function blocs(c, d, choix, { fit, picto }) {
     const t = d.dist, U2 = Math.min(5, tient(t, 5, W - 2 * M - 20)); for (const [a, b] of [[-U2, 0], [U2, 0], [0, -U2], [0, U2]]) ecrire(t, W / 2 + a, y + 16 + b, U2, "#17161C", { al: "c" }); ecrire(t, W / 2, y + 16, U2, "#9CF26A", { al: "c" }); }
   // ---- inventaire : une case par étape
   const cadre = (x, y, w, hh, e, a, b, fd) => { c.fillStyle = a; c.fillRect(x, y, w, hh); c.fillStyle = b; c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w, y + hh); c.lineTo(x, y + hh); c.lineTo(x + e, y + hh - e); c.lineTo(x + w - e, y + e); c.fill(); c.fillStyle = fd; c.fillRect(x + e, y + e, w - 2 * e, hh - 2 * e); };
-  c.fillStyle = "#4F3825"; c.fillRect(0, yI - 6, WF, H - yI + 6); for (let y = yI - 6, j = 0; y < H; y += 6, j++) for (let x = 0, i = 0; x < WF; x += 6, i++) { const r = hash(i, j); if (r > .6) { c.fillStyle = r > .8 ? "#5C432E" : "#443020"; c.fillRect(x, y, 6, 6); } }
+  c.fillStyle = "#4F3825"; c.fillRect(0, yI - 6, WF, YF - yI + 6); for (let y = yI - 6, j = 0; y < YF; y += 6, j++) for (let x = 0, i = 0; x < WF; x += 6, i++) { const r = hash(i, j); if (r > .6) { c.fillStyle = r > .8 ? "#5C432E" : "#443020"; c.fillRect(x, y, 6, 6); } }
   c.fillStyle = "#17161C"; c.fillRect(M - 5, yI + 1, W - 2 * M + 10, hI - 2); cadre(M, yI + 6, W - 2 * M, hI - 12, 6, "#FFFFFF", "#6A6A6E", "#C9C9CC");
   const x0 = M + 22, wc = (W - 2 * M - 36) / cols, CA = LH - 10; let u1 = 2.55; for (const q of l) u1 = Math.min(u1, tient(q.name, u1, wc - CA - 18), tient(q.sub || d.info(q), u1 / .88, wc - CA - 18) * .88 + .3);
   l.forEach((q, i) => { const x = x0 + Math.floor(i / rows) * wc, y = yI + 19 + (i % rows) * LH; cadre(x, y, CA, CA, 4, "#55555A", "#FFFFFF", "#8F8F94"); const g = OBJ[i % OBJ.length], v = 4; g.forEach((r, b) => [...r].forEach((k, a) => { if (k !== ".") { c.fillStyle = OC[k]; c.fillRect(x + 6 + a * v, y + 6 + b * v, v + .3, v + .3); } })); if (!d.day) { for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3], [-3, 3], [3, -3], [-3, -3]]) ecrire(`${q.n}`, x + CA - 3 + a, y + CA - 6 + b, 3, "#1E1E24", { al: "r" }); ecrire(`${q.n}`, x + CA - 3, y + CA - 6, 3, "#FFFFFF", { al: "r" }); } ecrire(q.name, x + CA + 10, y + 20, u1, "#26262B"); ecrire(q.sub || d.info(q), x + CA + 10, y + 39, u1 * .88, "#55555C"); });
