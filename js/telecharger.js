@@ -1,7 +1,7 @@
 // Écran « Télécharger l'affiche » : imprimer (taille, papier, plusieurs affiches par feuille) ou partager (images légères).
 // app : fonctions et état de l'éditeur, fournis par js/app.js (voir setupDownload là-bas).
 
-import { FORMATS, PRINT_TIPS, STYLES, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
+import { FORMATS, PRINT_TIPS, STYLES, stylesPour, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
 import { buildModel } from "./model.js";
 import { renderPoster } from "./poster.js";
 import { creditPt, creditText } from "./credits.js";
@@ -10,7 +10,7 @@ import { newZip, crc32 } from "./zip.js";
 import * as avis from "./avis.js";
 
 const $ = id => document.getElementById(id), NB = "\u00a0";
-const ALL = Object.keys(STYLES);
+const tous = () => Object.keys(stylesPour(styleOf(app.state.style)));   // les styles proposés, et celui de l'affiche
 const num = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toString().replace(".", ",");
 const pl = (n, m) => `${n}${NB}${m}${n > 1 ? "s" : ""}`;
 const cm = (w, h) => `${num(w / 10)}${NB}×${NB}${num(h / 10)}${NB}cm`;
@@ -52,7 +52,7 @@ const mo = v => v < .1 ? `${Math.max(10, Math.round(v * 100) * 10)}${NB}ko` : `$
 // ------------------------------------------------------------------ réglages courants
 // nom public du chemin (OpenStreetMap), proposé avec l'avis ; jamais le titre ni le nom d'un fichier GPX
 const trailName = () => app.state.route?.source === "wmt" ? app.state.route.name || "" : "";
-const kinds = () => all ? ALL : [styleOf(app.state.style)];
+const kinds = () => all ? tous() : [styleOf(app.state.style)];
 // Basse définition, une seule affiche : l'image seule d'abord, plutôt qu'une feuille plus grande avec du blanc autour
 const papers = (f, total) => { const p = plansFor(f, total); return low && total === 1 ? p.sort((a, b) => (b.exact ? 1 : 0) - (a.exact ? 1 : 0)) : p; };
 function current() {
@@ -104,7 +104,7 @@ export function render() {
   if (mode === "print") renderPrint(); else renderShare();
 }
 function renderScope(box) {
-  radios(box, [{ key: "un", on: !all, html: `Ce style${NB}: ${STYLES[styleOf(app.state.style)].label}` }, { key: "tous", on: all, html: `Les ${ALL.length} styles` }],
+  radios(box, [{ key: "un", on: !all, html: `Ce style${NB}: ${STYLES[styleOf(app.state.style)].label}` }, { key: "tous", on: all, html: `Les ${tous().length} styles` }],
     k => { all = k === "tous"; paper = pageNo = 0; reset(); render(); });
 }
 function renderPrint() {
@@ -341,7 +341,7 @@ function showShare() {
 // que tout de suite après un clic.
 async function prepare() {
   const snap = structuredClone(app.state), f = sizeOf(snap), key = JSON.stringify([shareKind, all, { ...app.copy(), output: 0, bleed: 0 }, app.elevPending(), app.photoKey()]), go = $("btn-share-save"), direct = canShareFiles();
-  const word = all ? `les ${ALL.length} images` : "l'image", ready = () => { const kb = shareFiles.reduce((t, x) => t + x.size, 0) / 1e6; $("share-kinds").querySelector("[aria-checked=true] .w").textContent = "JPG, " + mo(kb); go.disabled = $("btn-share-go").disabled = false; go.textContent = `Télécharger ${shareFiles.length > 1 ? `les ${shareFiles.length}` : "l'image"}, ${mo(kb)}`; };
+  const word = all ? `les ${tous().length} images` : "l'image", ready = () => { const kb = shareFiles.reduce((t, x) => t + x.size, 0) / 1e6; $("share-kinds").querySelector("[aria-checked=true] .w").textContent = "JPG, " + mo(kb); go.disabled = $("btn-share-go").disabled = false; go.textContent = `Télécharger ${shareFiles.length > 1 ? `les ${shareFiles.length}` : "l'image"}, ${mo(kb)}`; };
   $("btn-share-go").hidden = !direct; $("btn-share-go").textContent = `Partager ${word}`;
   if (key === shareKey && shareFiles) { showShare(); ready(); return; }
   const run = ++shareRun, say = t => { $("share-msg").textContent = t; };
