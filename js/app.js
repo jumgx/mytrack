@@ -17,6 +17,7 @@ import * as history from "./history.js";
 import { creditText } from "./credits.js";
 import { trackScreen } from "./mesure.js";
 import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
+import { setupMail } from "./connexion.js";
 import { renderReviews } from "./avis-recus.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
 
@@ -2378,6 +2379,15 @@ async function renderCards() {
     lead.innerHTML = `Connecté avec <b></b>. <button type="button" class="link">Se déconnecter</button>`;
     lead.querySelector("b").textContent = u.email || u.displayName || "Google";
     lead.querySelector("button").addEventListener("click", () => history.signOut());
+    if (history.hasPassword()) {
+      lead.insertAdjacentHTML("beforeend", ` · <button type="button" class="link">Changer mon mot de passe</button>`);
+      lead.lastElementChild.addEventListener("click", async e => {
+        const b = e.currentTarget; b.disabled = true;
+        try { await history.resetPassword(u.email); tell("Regardez vos e-mails", `Un lien pour choisir un nouveau mot de passe est parti à ${u.email}. Pensez aux courriers indésirables.`); }
+        catch (err) { tell("E-mail non envoyé", err.message[0].toUpperCase() + err.message.slice(1)); }
+        finally { b.disabled = false; }
+      });
+    }
   } else lead.textContent = st === "loading" ? "" : "Rouvrez une carte pour la modifier ou la télécharger à nouveau.";
   $("cards-count").textContent = "";
   const n = u ? history.localCount() : 0, imp = $("import-local");
@@ -2424,28 +2434,32 @@ async function renderCards() {
   }
 }
 
-// Supprimer son compte (24/12) : Google redemande de se connecter, puis cartes, liens de partage et compte sont effacés.
+// Supprimer son compte (24/12) : Google (ou le mot de passe) est redemandé, puis cartes, liens de partage et compte sont effacés.
 let leaving = false;
 function askLeave() {
   $("leave-who").textContent = history.currentUser()?.email || "Google";
-  $("leave-msg").textContent = "";
+  $("leave-msg").textContent = ""; $("leave-msg").classList.remove("err");
+  const ask = history.deleteAsksPassword();
+  $("leave-form").hidden = !ask; $("leave-google").hidden = ask; $("leave-pw").value = "";
   $("ask-leave").showModal();
 }
 async function onLeave() {
   const box = $("ask-leave"), msg = $("leave-msg"), yes = $("leave-yes"), no = $("leave-no"), uid = ownerId();
   if (leaving) return;
   let begun = false;
-  leaving = yes.disabled = no.disabled = true; msg.classList.remove("err"); msg.textContent = "Confirmez votre compte dans la fenêtre de Google.";
+  const ask = history.deleteAsksPassword(), password = $("leave-pw").value;
+  if (ask && !password) { msg.classList.add("err"); msg.textContent = "Indiquez votre mot de passe."; $("leave-pw").focus(); return; }
+  leaving = yes.disabled = no.disabled = true; msg.classList.remove("err"); msg.textContent = ask ? "Vérification du mot de passe…" : "Confirmez votre compte dans la fenêtre de Google.";
   try {
-    const done = await history.deleteAccount(() => { begun = true; msg.textContent = "Suppression en cours…"; });
+    const done = await history.deleteAccount(() => { begun = true; msg.textContent = "Suppression en cours…"; }, password);
     if (!done) { msg.textContent = "Fenêtre de Google refermée : rien n'a été supprimé."; return; }
     if (kept?.uid === uid) setKept(null);
-    countAccount("supprime"); box.close();
+    countAccount("supprime", ask ? "email" : "google"); box.close();
     tell("Votre compte est supprimé", "Vos cartes en ligne et vos liens de partage sont effacés. Ce qui était gardé dans ce navigateur y reste.");
   } catch (e) {
     msg.classList.add("err");
     msg.textContent = begun ? `La suppression n'est pas terminée : ${e.message} Une partie de vos cartes ou de vos liens a pu être effacée. Recommencez pour finir.` : `Rien n'a été supprimé : ${e.message}`;
-  } finally { leaving = yes.disabled = no.disabled = false; if (!$("mes-cartes").hidden) renderCards(); }
+  } finally { $("leave-pw").value = ""; leaving = yes.disabled = no.disabled = false; if (!$("mes-cartes").hidden) renderCards(); }
 }
 
 async function keepCard() {
@@ -2472,14 +2486,17 @@ function onKeep() {
   $("ask-signin").hidden = false; $("ask-signin").querySelector(".google").focus();
 }
 function closeAsk() { if ($("ask-signin").hidden) return; $("ask-signin").hidden = true; $("btn-keep").focus(); }
+// Connecté : on reprend ce que la personne voulait faire, selon le bloc de connexion utilisé
+async function signedIn(el) {
+  if (el.closest("#ask-signin")) { closeAsk(); await keepCard(); }
+  else if (el.closest("#telecharger")) await makeLink();
+}
 async function onSignIn(btn) {
   const box = btn.closest(".signin"), msg = box.querySelector("[data-signin-msg]");
   msg.textContent = ""; btn.disabled = true;
   try {
     const how = await history.signIn(); if (!how) return;
-    countAccount(how);
-    if (btn.closest("#ask-signin")) { closeAsk(); await keepCard(); }
-    else if (btn.closest("#telecharger")) await makeLink();
+    countAccount(how); await signedIn(btn);
   } catch (e) { msg.textContent = "Connexion impossible : " + e.message; }
   finally { btn.disabled = false; }
 }
@@ -2546,6 +2563,7 @@ function setup() {
   $("ed-more").addEventListener("keydown", e => { if (e.key === "Escape" && !$("ed-menu").hidden) { toggleMenu(false); $("btn-more").focus(); } });
   $("btn-keep").addEventListener("click", onKeep);
   for (const b of document.querySelectorAll("[data-signin]")) b.addEventListener("click", () => onSignIn(b));
+  setupMail({ done: (el, how) => { if (how === "connexion") countAccount(how, "email"); return signedIn(el); }, created: () => countAccount("cree", "email") });
   $("ask-local").addEventListener("click", () => { closeAsk(); keepCard(); });
   $("ask-cancel").addEventListener("click", closeAsk);
   $("ask-signin").addEventListener("click", e => { if (e.target.id === "ask-signin") closeAsk(); });
@@ -2605,6 +2623,7 @@ function setup() {
   for (const [id, v] of [["room-yes", "ok"], ["room-skip", "skip"], ["room-no", ""]]) $(id).addEventListener("click", () => $("ask-room").close(v));
   window.addEventListener("hashchange", () => $("ask-room").close());
   $("account-del").querySelector("button").addEventListener("click", askLeave);
+  $("leave-form").addEventListener("submit", e => { e.preventDefault(); onLeave(); });
   $("leave-yes").addEventListener("click", onLeave); $("leave-no").addEventListener("click", () => $("ask-leave").close());
   $("ask-leave").addEventListener("cancel", e => { if (leaving) e.preventDefault(); });
   window.addEventListener("hashchange", () => { if (!leaving) $("ask-leave").close(); });

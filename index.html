@@ -158,7 +158,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <section class="h-faq" id="questions"><div class="h-w">
       <h2>Avant de commencer</h2>
       <div>
-        <details open><summary>Faut-il créer un compte&nbsp;?</summary><p>Non. Le compte Google est facultatif&nbsp;: il sert à retrouver vos cartes sur votre téléphone comme sur votre ordinateur.</p></details>
+        <details open><summary>Faut-il créer un compte&nbsp;?</summary><p>Non. Le compte est facultatif&nbsp;: il sert à retrouver vos cartes sur votre téléphone comme sur votre ordinateur.</p></details>
         <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Saisissez vos étapes&nbsp;: on les relie en ligne droite, sans suivre de chemin. Ou importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Et pour le vélo, le trail ou un road trip&nbsp;?</summary><p>À vélo ou en trail, importez votre trace GPX&nbsp;: l'affiche reprend votre parcours réel. Pour un road trip, saisissez vos étapes, reliées en ligne droite, ou importez une trace&nbsp;: le site ne cherche pas encore les routes. Les textes proposés parlent surtout de marche, et vous pouvez les réécrire.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
@@ -264,10 +264,11 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   <div class="cards">
     <div class="sheet signin" id="signin" hidden>
       <h2>Enregistrez vos cartes dans votre compte</h2>
-      <p>Connectez-vous avec Google (Gmail) pour les retrouver sur votre téléphone comme sur votre ordinateur. Les autres personnes qui utilisent le site ne les voient pas.</p>
+      <p>Connectez-vous pour les retrouver sur votre téléphone comme sur votre ordinateur. Les autres personnes qui utilisent le site ne les voient pas.</p>
       <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
       <p class="status err" data-signin-msg role="alert"></p>
-      <p class="muted small">Google nous transmet votre nom, votre adresse e-mail et votre photo de profil. Vos cartes contiennent les réglages de l'affiche : lieux, dates, noms des marcheurs. Vos photos restent sur votre appareil. Un lien de partage dépose une copie de l'affiche en ligne ; il s'ouvre pendant 72 heures. Voir la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
+      <div class="by-mail" data-mail></div>
+      <p class="muted small">Avec Google, nous recevons votre nom, votre adresse e-mail et votre photo de profil. Avec une adresse e-mail, seulement cette adresse&nbsp;; nous ne voyons jamais votre mot de passe. Vos cartes contiennent les réglages de l'affiche : lieux, dates, noms des marcheurs. Vos photos restent sur votre appareil. Un lien de partage dépose une copie de l'affiche en ligne ; il s'ouvre pendant 72 heures. Voir la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
     </div>
     <div class="sheet import" id="import-local" hidden><p></p><button type="button" class="pill primary small">Les ajouter à mon compte</button></div>
     <div class="sheet" id="cards-list" aria-live="polite"></div>
@@ -369,9 +370,10 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
 <div class="wall" id="ask-signin" hidden role="dialog" aria-modal="true" aria-labelledby="ask-title">
   <div class="wall-inner signin">
     <h2 id="ask-title">Où enregistrer cette carte&nbsp;?</h2>
-    <p>Dans votre compte Google, vous la retrouverez sur tous vos appareils. Dans ce navigateur, elle ne sera visible qu'ici.</p>
+    <p>Dans votre compte, vous la retrouverez sur tous vos appareils. Dans ce navigateur, elle ne sera visible qu'ici.</p>
     <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
     <p class="status err" data-signin-msg role="alert"></p>
+      <div class="by-mail" data-mail></div>
     <button type="button" class="pill ghost-b small" id="ask-local">Garder seulement dans ce navigateur</button>
     <button type="button" class="pill ghost small" id="ask-cancel">Annuler</button>
     <p class="muted small">Ce que devient votre compte&nbsp;: <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
@@ -402,7 +404,8 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
 <dialog class="ask" id="ask-leave" aria-labelledby="leave-title" aria-describedby="leave-text">
   <h2 id="leave-title">Supprimer votre compte&nbsp;?</h2>
   <p id="leave-text">Le compte <b id="leave-who"></b>, toutes ses cartes et ses liens de partage seront effacés du site. C'est définitif&nbsp;: téléchargez d'abord les affiches que vous voulez garder.</p>
-  <p class="muted small">Votre compte Google n'est pas touché. L'affiche en cours et les cartes gardées seulement dans ce navigateur y restent.</p>
+  <p class="muted small"><span id="leave-google">Votre compte Google n'est pas touché. </span>L'affiche en cours et les cartes gardées seulement dans ce navigateur y restent.</p>
+  <form id="leave-form" hidden><label class="field">Votre mot de passe<input type="password" id="leave-pw" autocomplete="current-password" maxlength="200"></label></form>
   <p class="status" id="leave-msg" role="status"></p>
   <div class="ask-buttons">
     <button type="button" class="pill ghost-b" id="leave-no" autofocus>Annuler</button>
@@ -665,6 +668,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <div class="signin" id="link-signin" hidden>
           <button type="button" class="google" data-signin><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continuer avec Google</span></button>
           <p class="status err" data-signin-msg role="alert"></p>
+      <div class="by-mail" data-mail></div>
           <p class="muted small">Un compte est nécessaire seulement pour créer le lien. Voir la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
         </div>
         <button type="button" class="pill ghost-b" id="link-make" hidden>Créer un lien</button>
@@ -685,6 +689,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   "./js/bd.js": "./js/bd.js?v=74",
   "./js/blocs.js": "./js/blocs.js?v=74",
   "./js/compteurs.js": "./js/compteurs.js?v=74",
+  "./js/connexion.js": "./js/connexion.js?v=74",
   "./js/config.js": "./js/config.js?v=74",
   "./js/credits.js": "./js/credits.js?v=74",
   "./js/envoi.js": "./js/envoi.js?v=74",

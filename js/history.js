@@ -1,6 +1,6 @@
 // Cartes enregistrées et historique des affiches téléchargées : uniquement les entrées
 // (réglages du projet), jamais les images. Seul un lien de partage dépose une petite image, 72 h, pour son aperçu.
-//  - Connecté avec Google : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
+//  - Connecté (Google, ou adresse e-mail confirmée) : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
 //  - Sinon (ou Firebase non configuré) : dans ce navigateur (localStorage).
 // 20 cartes au plus par personne (22/12) : en ligne, chaque carte occupe un emplacement c01 à c20,
 // seule façon de faire respecter la limite par les règles Firestore.
@@ -17,11 +17,13 @@ const slots = letter => Array.from({ length: 20 }, (_, i) => letter + String(i +
 const CARD_SLOTS = slots("c"), LINK_SLOTS = slots("l");
 let fb = null;                      // { auth, db, fs, authMod }
 let user = null;
+let waiting = null;                 // compte à mot de passe dont l'adresse n'est pas confirmée : traité comme « pas connecté »
 let status = "loading";             // loading → ready (compte connu ou non) | failed (Firebase injoignable) | off
 const listeners = new Set();
 
 export const cloudAvailable = () => !!firebaseConfig.apiKey;
 export const currentUser = () => user;
+export const pendingEmail = () => waiting?.email || "";
 export const authStatus = () => status;
 export function onChange(fn) { listeners.add(fn); }
 const emit = () => listeners.forEach(fn => fn(user));
@@ -44,7 +46,26 @@ async function connect() {
   ]);
   const app = appMod.initializeApp(firebaseConfig);
   fb = { auth: authMod.getAuth(app), db: fs.getFirestore(app), fs, authMod };
-  authMod.onAuthStateChanged(fb.auth, u => { user = u; status = "ready"; emit(); if (u) sweepLinks().catch(() => { /* réessayé à la prochaine visite */ }); });
+  authMod.onAuthStateChanged(fb.auth, async u => {
+    await adopt(); if (fb.auth.currentUser?.uid !== u?.uid) return;   // compte changé entre-temps
+    status = "ready"; emit(); if (user) sweepLinks().catch(() => { /* réessayé à la prochaine visite */ });
+  });
+}
+
+// Compte à mot de passe seul : l'adresse doit être confirmée avant d'enregistrer en ligne (les règles Firestore l'exigent aussi).
+// Sinon, une faute de frappe rangerait les cartes dans un compte que le vrai titulaire de l'adresse pourrait ouvrir.
+const passwordOnly = u => u.providerData.every(p => p.providerId === "password");
+const isPending = u => !u.emailVerified && passwordOnly(u);
+async function adopt() {
+  const u = fb.auth.currentUser;
+  try {
+    if (u && isPending(u)) await u.reload();
+    // le jeton présenté à Firestore doit dire lui aussi que l'adresse est confirmée
+    if (u && passwordOnly(u) && u.emailVerified && !(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true);
+  } catch { /* hors ligne ou compte supprimé ailleurs : on garde ce que l'on sait */ }
+  if (fb.auth.currentUser?.uid !== u?.uid) return;
+  const wait = !!u && isPending(u);
+  user = wait ? null : u; waiting = wait ? u : null;
 }
 // Ouvre la fenêtre de Google. À appeler directement depuis un clic, sinon le navigateur la bloque.
 // Renvoie "cree" (nouveau compte), "connexion", ou false si la personne a refermé la fenêtre.
@@ -54,13 +75,75 @@ export async function signIn() {
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });   // ordinateur partagé : on choisit toujours son compte
   auth.languageCode = "fr";
-  try { const r = await authMod.signInWithPopup(auth, provider); user = r.user; return authMod.getAdditionalUserInfo(r)?.isNewUser ? "cree" : "connexion"; }
+  try { const r = await authMod.signInWithPopup(auth, provider); user = r.user; waiting = null; return authMod.getAdditionalUserInfo(r)?.isNewUser ? "cree" : "connexion"; }
   catch (e) {
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return false;
     throw new Error(SIGNIN_ERRORS[e.code] || e.message);
   }
 }
+const needService = () => { if (!fb) throw new Error("le service de connexion n'a pas pu être chargé. Vérifiez votre connexion internet ou votre bloqueur de publicité, puis rechargez la page."); fb.auth.languageCode = "fr"; return fb; };
+const authCall = async p => { try { return await inTime(p); } catch (e) { throw e.code ? Object.assign(new Error(MAIL_ERRORS[e.code] || SIGNIN_ERRORS[e.code] || "le service de connexion a répondu par une erreur (" + e.code + "). Réessayez dans un instant."), { code: e.code }) : e; } };
+
+// Crée le compte, puis envoie l'e-mail de confirmation. `created` est appelé dès que le compte existe.
+export async function createWithEmail(email, password, created) {
+  const { authMod, auth } = needService();
+  await authCall(authMod.createUserWithEmailAndPassword(auth, email, password));
+  created?.(); await adopt();
+  try { await sendConfirmation(); }
+  catch (e) { throw new Error("votre compte est créé, mais l'e-mail de confirmation n'est pas parti. Touchez « Renvoyer l'e-mail ». " + e.message[0].toUpperCase() + e.message.slice(1)); }
+  finally { emit(); }
+}
+// Renvoie "connexion", ou "attente" si l'adresse n'est pas encore confirmée.
+export async function signInWithEmail(email, password) {
+  const { authMod, auth } = needService();
+  await authCall(authMod.signInWithEmailAndPassword(auth, email, password));
+  await adopt(); emit();
+  return waiting ? "attente" : "connexion";
+}
+// Le lien reçu ramène sur « Mes cartes » ; si l'adresse du site n'est pas autorisée dans la console, il part sans retour.
+const mailBack = async send => {
+  try { await authCall(send({ url: location.origin + location.pathname + "#mes-cartes" })); }
+  catch (e) { if (!/continue-uri/.test(e.code || "")) throw e; await authCall(send()); }
+};
+export async function sendConfirmation() {
+  const { authMod } = needService(), u = waiting;
+  if (u) await mailBack(back => authMod.sendEmailVerification(u, back));
+}
+export async function checkConfirmed() {
+  needService(); const u = waiting;
+  if (!u) return !!user;
+  await authCall(u.reload()); await adopt();
+  if (user) emit();
+  return !!user;
+}
+// Inscription abandonnée (adresse mal écrite) : le compte, vide, est supprimé. Trop ancien pour cela, on s'en déconnecte.
+export async function cancelSignup() {
+  const { authMod, auth } = needService(), u = waiting;
+  if (!u) return;
+  try { await inTime(authMod.deleteUser(u)); } catch { await authMod.signOut(auth); }
+}
+// Ne dit jamais si l'adresse a un compte.
+export async function resetPassword(email) {
+  const { authMod, auth } = needService();
+  try { await mailBack(back => authMod.sendPasswordResetEmail(auth, email, back)); } catch (e) { if (e.code !== "auth/user-not-found") throw e; }
+}
+export const hasPassword = () => !!user?.providerData.some(p => p.providerId === "password");
+// Ce que « Supprimer mon compte » doit redemander
+export const deleteAsksPassword = () => !!user && passwordOnly(user);
+
+const WRONG = "adresse ou mot de passe incorrect. Si vous vous connectez d'habitude avec Google, utilisez le bouton Google.";
+const MAIL_ERRORS = {
+  "auth/invalid-credential": WRONG, "auth/invalid-login-credentials": WRONG, "auth/wrong-password": WRONG, "auth/user-not-found": WRONG,
+  "auth/invalid-email": "cette adresse e-mail n'est pas valable.",
+  "auth/email-already-in-use": "cette adresse a déjà un compte. Connectez-vous, avec le bouton Google si vous l'aviez créé ainsi, ou demandez un nouveau mot de passe.",
+  "auth/weak-password": "ce mot de passe est trop simple.",
+  "auth/password-does-not-meet-requirements": "ce mot de passe est trop simple.",
+  "auth/too-many-requests": "trop d'essais. Attendez quelques minutes, puis recommencez.",
+  "auth/quota-exceeded": "trop d'e-mails envoyés aujourd'hui. Réessayez demain, ou utilisez Google.",
+  "auth/operation-not-allowed": "la connexion par e-mail n'est pas activée dans la console Firebase.",
+};
 const SIGNIN_ERRORS = {
+  "auth/account-exists-with-different-credential": "cette adresse a déjà un compte avec un mot de passe. Utilisez « Continuer avec une adresse e-mail ».",
   "auth/popup-blocked": "votre navigateur a bloqué la fenêtre de Google. Autorisez les fenêtres pour ce site, puis réessayez.",
   "auth/network-request-failed": "pas de réponse de Google. Vérifiez votre connexion internet, puis réessayez.",
   "auth/unauthorized-domain": "cette adresse n'est pas autorisée dans la console Firebase.",
@@ -69,21 +152,29 @@ const SIGNIN_ERRORS = {
 };
 export async function signOut() { await fb.authMod.signOut(fb.auth); }
 
-// Supprime le compte et tout ce qu'il contient en ligne. À appeler directement depuis un clic (fenêtre de Google) :
-// Firebase exige une connexion récente, et on la demande avant d'effacer quoi que ce soit.
-// Renvoie false si la personne a refermé la fenêtre. Le compte part en dernier : si l'effacement s'arrête
-// en route, elle reste connectée et peut recommencer.
-export async function deleteAccount(onStart) {
-  const { authMod, auth, fs, db } = fb, u = auth.currentUser;
-  if (!u) throw new Error("vous n'êtes plus connecté.");
+async function confirmWithGoogle(authMod, u) {
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters(u.email ? { login_hint: u.email } : { prompt: "select_account" });
-  auth.languageCode = "fr";
-  try { await authMod.reauthenticateWithPopup(u, provider); }
+  try { await authMod.reauthenticateWithPopup(u, provider); return true; }
   catch (e) {
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") return false;
     throw new Error(e.code === "auth/user-mismatch" ? "vous avez choisi un autre compte Google que celui à supprimer." : SIGNIN_ERRORS[e.code] || e.message);
   }
+}
+
+// Supprime le compte et tout ce qu'il contient en ligne. À appeler directement depuis un clic (fenêtre de Google).
+// `password` : demandé à la place de Google pour un compte à mot de passe seul (deleteAsksPassword).
+// Firebase exige une connexion récente, et on la demande avant d'effacer quoi que ce soit.
+// Renvoie false si la personne a refermé la fenêtre. Le compte part en dernier : si l'effacement s'arrête
+// en route, elle reste connectée et peut recommencer.
+export async function deleteAccount(onStart, password = "") {
+  const { authMod, auth, fs, db } = fb, u = auth.currentUser;
+  if (!u) throw new Error("vous n'êtes plus connecté.");
+  auth.languageCode = "fr";
+  if (passwordOnly(u)) {
+    try { await authCall(authMod.reauthenticateWithCredential(u, authMod.EmailAuthProvider.credential(u.email, password))); }
+    catch (e) { throw e.message === WRONG ? new Error("mot de passe incorrect.") : e; }
+  } else if (!await confirmWithGoogle(authMod, u)) return false;
   onStart?.();
   // chaque lien part avec son affiche partagée, comme l'exigent les règles ; un lot par lien, car les règles limitent les vérifications par lot
   for (const l of await myLinks(u.uid)) {

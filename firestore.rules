@@ -4,6 +4,9 @@ service cloud.firestore {
     // Textes courts : un champ absent est accepté
     function short(d, k, max) { return d.get(k, '') is string && d.get(k, '').size() <= max; }
 
+    // Compte à mot de passe : l'adresse e-mail doit être confirmée avant d'écrire en ligne. Google l'a déjà vérifiée.
+    function confirmed() { return request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider != 'password'; }
+
     // Mes cartes : chaque personne ne lit et n'écrit que les siennes.
     // Une règle ne sait pas compter les documents : chaque carte occupe donc un des 20 emplacements c01 à c20.
     match /users/{uid}/exports/{entry} {
@@ -15,7 +18,7 @@ service cloud.firestore {
           && (d.get('dpi', 0) is number) && d.createdAt == request.time;
       }
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid && confirmed()
                             && entry.matches('c(0[1-9]|1[0-9]|20)') && validCard(request.resource.data);
     }
 
@@ -25,7 +28,7 @@ service cloud.firestore {
       function link(slot) { return /databases/$(database)/documents/users/$(request.auth.uid)/links/$(slot); }
       function expired() { return request.time >= resource.data.createdAt + duration.value(72, 'h'); }
       allow get: if !expired();
-      allow create: if request.auth != null && code.matches('[A-Za-z0-9]{10}')
+      allow create: if request.auth != null && confirmed() && code.matches('[A-Za-z0-9]{10}')
                     && request.resource.data.keys().hasOnly(['project', 'slot', 'createdAt', 'image'])
                     // image : JPG de l'aperçu du lien, facultatif
                     && (!('image' in request.resource.data) || (request.resource.data.image is bytes && request.resource.data.image.size() <= 250000))
@@ -42,7 +45,7 @@ service cloud.firestore {
     match /users/{uid}/links/{slot} {
       function share(code) { return /databases/$(database)/documents/shares/$(code); }
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create, update: if request.auth != null && request.auth.uid == uid && confirmed()
                             && slot.matches('l(0[1-9]|1[0-9]|20)')
                             && request.resource.data.keys().hasOnly(['code', 'createdAt'])
                             && request.resource.data.code is string && request.resource.data.code.matches('[A-Za-z0-9]{10}')

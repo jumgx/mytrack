@@ -58,7 +58,7 @@ export const countSave = where => { add("enregistree", where); track("affiche_en
 // lien (créé) | menu (image envoyée par le menu de l'appareil) | image (téléchargée pour être partagée) | message (texte copié)
 export const countShare = (how, format) => { add("partagee", how); track("share", { method: how, content_type: "affiche", ...(format && { format_partage: format }) }); };
 export const countLinkOpened = () => { add("lienouvert"); track("lien_partage_ouvert"); };
-export const countAccount = what => { add("compte", what); track({ cree: "sign_up", connexion: "login", supprime: "compte_supprime" }[what], { method: "google" }); };   // cree | connexion | supprime
+export const countAccount = (what, method = "google") => { add("compte", what); track({ cree: "sign_up", connexion: "login", supprime: "compte_supprime" }[what], { method }); };   // cree | connexion | supprime
 
 // ---------------------------------------------------------------- page #compteurs, réservée à la propriétaire
 const $ = id => document.getElementById(id);
