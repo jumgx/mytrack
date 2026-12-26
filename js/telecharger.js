@@ -172,7 +172,7 @@ async function thumb(style, px) {   // px : petit côté
   if (key !== cacheKey) { cache.clear(); issues.clear(); cacheKey = key; }
   const size = px <= 260 ? 260 : px <= 560 ? 560 : 1000, id = style + size;
   if (!cache.has(id)) cache.set(id, (async () => {
-    const c = document.createElement("canvas"), info = await renderPoster(c, app.withPhoto(buildModel({ ...s, style })), app.pageLayout(s, size / Math.min(f.w, f.h)), {}); issues.set(style, app.qualityIssues(info, style)); return c;
+    const c = document.createElement("canvas"), info = await renderPoster(c, await app.withPhoto(buildModel({ ...s, style })), app.pageLayout(s, size / Math.min(f.w, f.h)), {}); issues.set(style, app.qualityIssues(info, style)); return c;
   })().catch(e => { cache.delete(id); throw e; }));
   return cache.get(id);
 }
@@ -259,7 +259,7 @@ async function produce(snap, { f, styles, total, plan, output, dpi, copies, all 
   try {
     for (const [i, key] of styles.entries()) {
       if (me.stop) return {};
-      const step = all ? `${i + 1}/${styles.length}, ${STYLES[key].label}${NB}: ` : "", m = app.withPhoto(buildModel({ ...snap, style: key }));
+      const step = all ? `${i + 1}/${styles.length}, ${STYLES[key].label}${NB}: ` : "", m = await app.withPhoto(buildModel({ ...snap, style: key }));
       if (m.empty) throw new Error("L'affiche est vide.");
       status(step + "préparation…"); await pause();
       const canvas = document.createElement("canvas"); let bled = null;
@@ -314,7 +314,7 @@ const shareSize = k => { const f = sizeOf(app.state), r = SHARE_PX / Math.min(f.
 const canShareFiles = () => { try { return !!navigator.canShare?.({ files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] }); } catch { return false; } };
 
 async function shareImage(kind, style, snap, f) {
-  const model = app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
+  const model = await app.withPhoto(buildModel({ ...snap, style })), [W, H] = shareSize(kind), c = document.createElement("canvas");
   if (kind === "mail") { await renderPoster(c, model, app.pageLayout(snap, SHARE_PX / Math.min(f.w, f.h)), { band: "screen" }); return c; }
   // affiche entière, jamais rognée, sur un fond papier ; elle porte ses crédits et son logo, à la taille de l'écran.
   // Story : 250 px libres en haut et en bas, où l'appli pose ses boutons.

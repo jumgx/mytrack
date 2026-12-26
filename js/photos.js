@@ -1,6 +1,6 @@
 // Styles faits avec les photos de la personne (26/12) :
 //   partir : le chemin sépare la photo du départ et celle de l'arrivée ; pleine : une photo sur toute la feuille.
-// Les photos restent dans le navigateur (js/app.js). Sans photo, l'aperçu montre une photo d'exemple (withExample) et le fichier un paysage dessiné.
+// Les photos restent dans le navigateur (js/app.js). Sans photo, une photo proposée (withPhoto) tient la place ; un paysage dessiné, si elle ne charge pas.
 
 const DIT = {
   fr: { a: "Partir", b: "Arriver", veille: "la veille du départ", photo: (km, j, h) => [`Photo prise${km != null ? ` au km ${km}` : ""}`, j && `le ${j}${h ? ` à ${h}` : ""}`].filter(Boolean).join(", "), h: (h, m) => `${h} h ${m}` },
@@ -51,19 +51,16 @@ function fond(c, d, cle, x0, x1, nom) {
     const iw = s.img.naturalWidth || s.img.width, ih = s.img.naturalHeight || s.img.height, e = Math.max(w / iw, h / ih) * (+s.z || 1);
     c.imageSmoothingQuality = "high"; c.drawImage(s.img, x0 - (iw * e - w) * (s.x ?? .5), -(ih * e - h) * (s.y ?? .5), iw * e, ih * e);
     const ppp = Math.round(25.4 * d.mm / e);
-    if (ppp < 100 && s !== ex) d.issues.push(`${nom} un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez le fichier d'origine ou réduisez son zoom.`);
+    if (s === ex) d.issues.push(`${nom} est celle que nous proposons, prise sur le chemin de Compostelle. Pour mettre la vôtre, ouvrez l'onglet Photo.${ppp < 100 ? ` À ce format, elle n'a que ${ppp} pixels par pouce : elle risque d'être floue une fois imprimée.` : ""}`);
+    else if (ppp < 100) d.issues.push(`${nom} un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez le fichier d'origine ou réduisez son zoom.`);
   } else {
-    paysage(c, x0, x1, h, cle); d.issues.push(`${nom} manque : celle de l'aperçu est un exemple, elle n'est pas dans votre fichier. Un paysage dessiné prend sa place. Ajoutez la vôtre dans l'onglet Photo.`);
+    paysage(c, x0, x1, h, cle); d.issues.push(`${nom} manque : un paysage dessiné prend sa place. Ajoutez la vôtre dans l'onglet Photo.`);
   }
   if (d.mono) { c.globalCompositeOperation = "saturation"; c.fillStyle = "#808080"; c.fillRect(x0, 0, w, h); c.globalCompositeOperation = "source-over"; }
   // le chemin est blanc : un ciel pâle est assombri, juste ce qu'il faut
   const voile = Math.max(.08, Math.min(.66, (clair(c, d.k, x0, 0, w, h * .3) - .42) * 1.35)), g = c.createLinearGradient(0, 0, 0, h * .62), ton = d.mono ? "40,40,40" : "44,68,92";
   g.addColorStop(0, `rgba(${ton},${voile})`); g.addColorStop(.5, `rgba(${ton},${voile * .7})`); g.addColorStop(1, `rgba(${ton},0)`); c.fillStyle = g; c.fillRect(x0, 0, w, h);
   c.fillStyle = "rgba(20,16,10,.1)"; c.fillRect(x0, 0, w, h);
-  if (!own?.img && d.aide) {   // zoom : la photo n'est pas celle de la personne
-    const y = h * .5, t = ex ? "Photo d'exemple" : "Votre photo ici"; c.font = `600 22px "Familjen Grotesk"`; const l = c.measureText(t).width, cx = x0 + w * (cle === "depart" ? .4 : cle === "arrivee" ? .6 : .5);
-    c.fillStyle = "rgba(20,24,20,.55)"; c.beginPath(); c.rect(cx - l / 2 - 18, y - 27, l + 36, 42); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(t, cx, y + 2); c.textAlign = "left";
-  }
   c.restore();
 }
 function bas(c, d, y) { const g = c.createLinearGradient(0, y, 0, d.HF); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.55, "rgba(0,0,0,.5)"); g.addColorStop(1, "rgba(0,0,0,.78)"); c.fillStyle = g; c.fillRect(0, y, d.WF, d.HF - y); }
@@ -94,7 +91,7 @@ export async function partir(c, d, { fit, line, fitTxt, poserNoms, nord }) {
   poserNoms(c, d, it, [...all.filter((_, i) => i % 3 === 0), ...(d.loop ? P.filter((_, i) => i % 3 === 0) : [])], { S: it.length > 11 ? 16 : 18, F, INK: "#fff", halo: HALO, bas: haut, r: 7, gras: 400 });
   if (rot) nord(c, 72, 84, rot, "#fff", F);
   // bas de l'affiche : départ à gauche, arrivée à droite, de part et d'autre du chemin
-  const fin = d.stops.at(-1), g = Math.max(150, xe - M - 26), dr = Math.max(150, W - M - xe - 26), leg = k => d.photos?.[k]?.text || legende(k, d, d.photos?.[k]);
+  const fin = d.stops.at(-1), g = Math.max(150, xe - M - 26), dr = Math.max(150, W - M - xe - 26), leg = k => d.photos?.[k]?.leg === false ? "" : d.photos?.[k]?.text || legende(k, d, d.photos?.[k]);
   const bloc = (mot, nom, l, x, al, room) => { fitTxt(c, mot, x, Y1, 400, 86, F, "#fff", al, room, 30); fitTxt(c, nom, x, Y1 + 40, 400, 23, F, "#fff", al, room, 11); c.globalAlpha = .88; fitTxt(c, l, x, Y1 + 66, 400, 16, F, "#fff", al, room, 9); c.globalAlpha = 1; };
   bloc(D.a, d.start.name, leg("depart"), M, "left", g); bloc(D.b, fin.name, leg("arrivee"), W - M, "right", dr);
   fitTxt(c, d.title, M, lg.y + lg.h / 2 - 3, 400, 17, F, "#fff", "left", g, 8); fitTxt(c, d.join(d.names, d.dist), M, lg.y + lg.h / 2 + 20, 400, 17, F, "#fff", "left", g, 8);
@@ -111,7 +108,7 @@ export async function pleine(c, d, { fit, line, txt, fitTxt, fitSize, poserNoms,
   L.forEach((t, i) => txt(c, t, W / 2, 46 + z * .84 + i * z * .98, font(z), "#fff", "center"));
   const yT = 46 + z * .84 + (L.length - 1) * z * .98;
   // pied
-  const leg = s.text || legende("pleine", d, s), li = [[d.join(d.rest ? d.ref : "", d.dist, d.dates), 700, 29], [d.names, 700, 26], [leg, 500, 20]].filter(l => l[0]), room = lg.x - M - 30; let y = H - 30;
+  const leg = s.leg === false ? "" : s.text || legende("pleine", d, s), li = [[d.join(d.rest ? d.ref : "", d.dist, d.dates), 700, 29], [d.names, 700, 26], [leg, 500, 20]].filter(l => l[0]), room = lg.x - M - 30; let y = H - 30;
   for (const [t, w, q] of [...li].reverse()) { fitTxt(c, t, M, y, w, q, F, "#fff", "left", room, 11); y -= q * 1.22; }
   // chemin, nord en haut
   const P0 = d.samp(0, d.totalKm, .08, 3), X = P0.map(p => p[0]), Y = P0.map(p => p[1]), ext = a => a.reduce((m, v) => Math.max(m, v), -9) - a.reduce((m, v) => Math.min(m, v), 9), debout = ext(Y) > ext(X) * .8;
