@@ -226,7 +226,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .saved-card:first-child{border-top:0;padding-top:0}.saved-card:last-child{padding-bottom:0}
 .saved-card .meta{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
 .saved-card h2{margin:0;font-size:18px;line-height:1.3}.saved-card p{margin:2px 0 0}.saved-card .what{font-size:15px}
-.saved-card .actions{display:flex;gap:8px}
+.saved-card .actions{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:560px){.bar-links .wide,.bar-links a[href="#exemples"]{display:none}.acct a{width:44px;padding:0;justify-content:center}.acct .txt{display:none}}
 
 /* exemples */
@@ -449,6 +449,7 @@ body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul
 .ask{width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:auto}
 .ask[open]{animation:fadein .2s ease both}
 .ask::backdrop{background:rgba(31,132,67,.86);backdrop-filter:blur(3px)}
+#name-input{width:100%;height:46px;padding:0 13px;border:1px solid #8d8c84;border-radius:10px;font-size:16px;background:#fff}
 .ask h2{margin:0;padding:28px 24px 0;font-size:22px;line-height:1.25}
 .ask p{margin:12px 0 0;padding:0 24px;overflow-wrap:anywhere}
 .ask-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:24px}

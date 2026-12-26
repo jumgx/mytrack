@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=74";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=74")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=75";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=75")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=74`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=75`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -230,7 +230,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=74`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=75`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -949,7 +949,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=74`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=75`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1771,17 +1771,17 @@ function tell(title, text) {
 
 // ---------------------------------------------------------------- ranger l'affiche dans Mes cartes
 const mine = () => kept && kept.uid === ownerId() ? [kept.id] : [];   // version précédente de la même carte
-async function keepCopy(note, replaces) {
+async function keepCopy(note, replaces, same = false) {
   const m = buildModel(state), f = sizeOf(state);
   const project = projectCopy();
   const id = await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
-    output: "brouillon", dpi: 0, size: "", fileName: note || "", project }, replaces);
+    output: "brouillon", dpi: 0, size: "", fileName: note || "", project }, replaces, same);
   return { id, project };
 }
 // Enregistre l'affiche en cours ; quand les 20 places sont prises, fait choisir la carte à supprimer.
 // Renvoie { id, project } (le contenu enregistré), {} si la personne continue sans la garder (skip), ou null si elle annule.
 async function storeCard(note, skip = false) {
-  try { return await keepCopy(note, mine()); }
+  try { return await keepCopy(note, mine(), true); }
   catch (e) {
     if (e.code !== "full") throw e;
     const pick = await askRoom(e.items, skip);
@@ -1801,7 +1801,7 @@ function askRoom(items, skip) {
     const l = document.createElement("label");
     l.innerHTML = `<input type="${need > 1 ? "checkbox" : "radio"}" name="room"><span><b></b><small></small></span>`;
     l.querySelector("input").value = e.id;
-    l.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    l.querySelector("b").textContent = history.cardName(e) || posterTitle(e);
     l.querySelector("small").textContent = [STYLES[styleOf(p?.style)].label, e.format, "enregistrée le " + new Date(e.date).toLocaleDateString("fr-FR", { dateStyle: "long" })].filter(Boolean).join(" · ");
     list.appendChild(l);
   }
@@ -1917,7 +1917,7 @@ async function withPhoto(model) {
   const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
   model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
   await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=74`; let p = exImgs.get(u);
+    const u = `assets/photos/${k}.jpg?v=75`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
     try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
@@ -2199,7 +2199,7 @@ function setupDownload() {
       const project = projectCopy(), before = mine();
       return async (entry, say) => {
         const was = JSON.stringify(kept);
-        try { const id = await history.addEntry({ ...entry, project }, before); if (JSON.stringify(kept) === was) setKept(id, project); }
+        try { const id = await history.addEntry({ ...entry, project }, before, true); if (JSON.stringify(kept) === was) setKept(id, project); }
         catch (e) {
           if (e.code === "full") say(`Affiche non gardée dans Mes cartes : vos ${history.MAX_CARDS} places sont prises. Dans l'éditeur, touchez « Enregistrer » pour choisir laquelle remplacer.`);
           else console.warn("Historique non enregistré", e);
@@ -2309,7 +2309,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=74")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=75")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2339,6 +2339,7 @@ function updKeep() {
   $("keep-txt").textContent = keeping ? "Enregistrement…" : same ? "Enregistrée" : "Enregistrer";
 }
 const isCard = e => e.output === "brouillon";
+const posterTitle = e => [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
 
 // Bouton du compte, dans l'en-tête de chaque page
 function renderAccounts() {
@@ -2366,6 +2367,33 @@ function askReplace(title) {
   box.returnValue = "";
   box.showModal();
   return new Promise(done => box.addEventListener("close", () => done(box.returnValue === "ok"), { once: true }));
+}
+
+// Renommer une carte (26/12) : seulement son nom dans Mes cartes, l'affiche garde son titre.
+let renaming = null;                   // carte dont la fenêtre est ouverte
+function askName(e) {
+  const box = $("ask-name"), input = $("name-input");
+  if (box.open) return;
+  renaming = { e, uid: ownerId() };
+  input.value = history.cardName(e) || posterTitle(e).slice(0, history.MAX_NAME); input.maxLength = history.MAX_NAME; input.placeholder = posterTitle(e);
+  $("name-msg").textContent = "";
+  box.showModal(); input.select();
+}
+async function onRename(ev) {
+  ev.preventDefault();
+  const { e, uid } = renaming, yes = $("name-yes"), msg = $("name-msg"), name = $("name-input").value.trim(), title = posterTitle(e);
+  if (yes.disabled) return;
+  if (uid !== ownerId()) { msg.textContent = "Le compte a changé : fermez cette fenêtre, puis recommencez."; return; }
+  yes.disabled = true; msg.textContent = "";
+  try {
+    // titre de l'affiche laissé tel quel : pas de nom à part, la carte suivra le titre s'il change
+    const id = await history.rename(e.id, name === title.slice(0, history.MAX_NAME).trim() ? "" : name);
+    if (kept?.id === e.id && kept.uid === uid) { kept.id = id; storeKept(); }
+    $("ask-name").close();
+    await renderCards();
+    document.querySelector(`.saved-card[data-id="${CSS.escape(id)}"] .ren`)?.focus({ preventScroll: true });
+  } catch (err) { msg.textContent = "Nom non enregistré : " + (err.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : err.message); }
+  finally { yes.disabled = false; }
 }
 
 let cardsRun = 0;
@@ -2397,15 +2425,16 @@ async function renderCards() {
   box.innerHTML = u ? "" : `<p class="muted small">Gardées dans ce navigateur seulement.</p>`;
   for (const e of items) {
     let p = {}; try { p = history.projectOf(e); } catch { /* entrée abîmée : on peut encore la supprimer */ }
-    const d = document.createElement("article"); d.className = "saved-card";
-    d.innerHTML = `<div class="meta"><h2></h2><p class="what"></p><p class="muted small when"></p></div><div class="actions"><button type="button" class="pill primary small open">Ouvrir</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
-    const title = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    const d = document.createElement("article"); d.className = "saved-card"; d.dataset.id = e.id;
+    d.innerHTML = `<div class="meta"><h2></h2><p class="what"></p><p class="muted small when"></p></div><div class="actions"><button type="button" class="pill primary small open">Ouvrir</button><button type="button" class="pill ghost-b small ren">Renommer</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
+    const name = history.cardName(e), title = name || posterTitle(e);
     d.querySelector("h2").textContent = title;
-    d.querySelector(".what").textContent = [e.dates, STYLES[styleOf(p.style)].label, e.format].filter(Boolean).join(" · ");
+    d.querySelector(".what").textContent = [name && e.title, e.dates, STYLES[styleOf(p.style)].label, e.format].filter(Boolean).join(" · ");
     const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
     d.querySelector(".when").textContent = isCard(e) ? `${e.fileName || "Enregistrée"} le ${when}` : `Téléchargée en ${String(e.output).toUpperCase()} le ${when}`;
-    const open = d.querySelector(".open"), del = d.querySelector(".del");
-    open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
+    const open = d.querySelector(".open"), del = d.querySelector(".del"), ren = d.querySelector(".ren");
+    open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title); ren.setAttribute("aria-label", "Renommer " + title);
+    ren.addEventListener("click", () => askName(e));
     open.addEventListener("click", async () => {
       const unsaved = state.route && kept?.json !== stamp();
       if (unsaved && !await askReplace(title)) return;
@@ -2552,6 +2581,7 @@ function setup() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeAsk(); });
   $("replace-yes").addEventListener("click", () => $("ask-replace").close("ok"));
   $("replace-no").addEventListener("click", () => $("ask-replace").close());
+  $("name-form").addEventListener("submit", onRename); $("name-no").addEventListener("click", () => $("ask-name").close());
   // clic sur le voile : la cible est la fenêtre elle-même, mais hors de son cadre
   $("ask-replace").addEventListener("click", e => {
     const r = $("ask-replace").getBoundingClientRect();

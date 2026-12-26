@@ -34,8 +34,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=74">
-<link rel="stylesheet" href="css/avis.css?v=74">
+<link rel="stylesheet" href="css/app.css?v=75">
+<link rel="stylesheet" href="css/avis.css?v=75">
 </head>
 <body>
 <script>
@@ -116,7 +116,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=74" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=75" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>quinze</span> styles<small id="home-trail">Stevenson</small></p>
@@ -386,6 +386,19 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <button type="button" class="pill ghost-b" id="replace-no" autofocus>Annuler</button>
     <button type="button" class="pill primary" id="replace-yes">Ouvrir sans enregistrer</button>
   </div>
+</dialog>
+
+<dialog class="ask" id="ask-name" aria-labelledby="name-title">
+  <form id="name-form">
+    <h2 id="name-title">Renommer la carte</h2>
+    <p><input id="name-input" type="text" autocomplete="off" aria-labelledby="name-title" aria-describedby="name-tip"></p>
+    <p class="muted small" id="name-tip">Ce nom sert à la retrouver dans Mes cartes. Le titre imprimé sur l'affiche ne change pas. Laissez vide pour reprendre le titre de l'affiche.</p>
+    <p class="status err" id="name-msg" role="alert"></p>
+    <div class="ask-buttons">
+      <button type="button" class="pill ghost-b" id="name-no">Annuler</button>
+      <button type="submit" class="pill primary" id="name-yes">Enregistrer</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog class="ask" id="ask-room" aria-labelledby="room-title" aria-describedby="room-text">
@@ -679,37 +692,37 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=74",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=74",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=74",
-  "./js/bd.js": "./js/bd.js?v=74",
-  "./js/blocs.js": "./js/blocs.js?v=74",
-  "./js/compteurs.js": "./js/compteurs.js?v=74",
-  "./js/config.js": "./js/config.js?v=74",
-  "./js/credits.js": "./js/credits.js?v=74",
-  "./js/envoi.js": "./js/envoi.js?v=74",
-  "./js/exif.js": "./js/exif.js?v=74",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=74",
-  "./js/generate.js": "./js/generate.js?v=74",
-  "./js/gpx.js": "./js/gpx.js?v=74",
-  "./js/history.js": "./js/history.js?v=74",
-  "./js/mesure.js": "./js/mesure.js?v=74",
-  "./js/model.js": "./js/model.js?v=74",
-  "./js/photos.js": "./js/photos.js?v=74",
-  "./js/pictos.js": "./js/pictos.js?v=74",
-  "./js/pixel.js": "./js/pixel.js?v=74",
-  "./js/poster.js": "./js/poster.js?v=74",
-  "./js/print.js": "./js/print.js?v=74",
-  "./js/recit.js": "./js/recit.js?v=74",
-  "./js/relief.js": "./js/relief.js?v=74",
-  "./js/salon.js": "./js/salon.js?v=74",
-  "./js/sources.js": "./js/sources.js?v=74",
-  "./js/styles.js": "./js/styles.js?v=74",
-  "./js/telecharger.js": "./js/telecharger.js?v=74",
-  "./js/traces.js": "./js/traces.js?v=74",
-  "./js/voies.js": "./js/voies.js?v=74",
-  "./js/zip.js": "./js/zip.js?v=74",
-  "./js/zoom.js": "./js/zoom.js?v=74"
+  "./js/avis.js": "./js/avis.js?v=75",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=75",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=75",
+  "./js/bd.js": "./js/bd.js?v=75",
+  "./js/blocs.js": "./js/blocs.js?v=75",
+  "./js/compteurs.js": "./js/compteurs.js?v=75",
+  "./js/config.js": "./js/config.js?v=75",
+  "./js/credits.js": "./js/credits.js?v=75",
+  "./js/envoi.js": "./js/envoi.js?v=75",
+  "./js/exif.js": "./js/exif.js?v=75",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=75",
+  "./js/generate.js": "./js/generate.js?v=75",
+  "./js/gpx.js": "./js/gpx.js?v=75",
+  "./js/history.js": "./js/history.js?v=75",
+  "./js/mesure.js": "./js/mesure.js?v=75",
+  "./js/model.js": "./js/model.js?v=75",
+  "./js/photos.js": "./js/photos.js?v=75",
+  "./js/pictos.js": "./js/pictos.js?v=75",
+  "./js/pixel.js": "./js/pixel.js?v=75",
+  "./js/poster.js": "./js/poster.js?v=75",
+  "./js/print.js": "./js/print.js?v=75",
+  "./js/recit.js": "./js/recit.js?v=75",
+  "./js/relief.js": "./js/relief.js?v=75",
+  "./js/salon.js": "./js/salon.js?v=75",
+  "./js/sources.js": "./js/sources.js?v=75",
+  "./js/styles.js": "./js/styles.js?v=75",
+  "./js/telecharger.js": "./js/telecharger.js?v=75",
+  "./js/traces.js": "./js/traces.js?v=75",
+  "./js/voies.js": "./js/voies.js?v=75",
+  "./js/zip.js": "./js/zip.js?v=75",
+  "./js/zoom.js": "./js/zoom.js?v=75"
 } }
 </script>
 <script>
@@ -719,6 +732,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=74"></script>
+<script type="module" src="js/app.js?v=75"></script>
 </body>
 </html>
