@@ -703,6 +703,12 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   "./js/zoom.js": "./js/zoom.js?v=64"
 } }
 </script>
+<script>
+// Sur la préprod seulement : l'étiquette « Beta » devient « Preprod » en jaune fluo, pour ne pas la confondre avec le site en ligne.
+if (location.hostname.startsWith("preprod.")) for (const b of document.querySelectorAll(".beta")) {
+  b.textContent = "Preprod"; b.title = "Copie d'essai du site"; b.style.background = "#e6ff00"; b.style.boxShadow = "0 0 0 3px rgba(230,255,0,.35)";
+}
+</script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script type="module" src="js/app.js?v=64"></script>
 </body>
