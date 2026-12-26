@@ -44,7 +44,7 @@ DESSINS = {
  "coquille": _coquille(),
  "fichier": b("M40 26h27l17 17v46a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V31a5 5 0 0 1 4-5z") + n("M66 26v18h18") + tv("M46 80c4-16 12 2 16-10s7-6 12-12"),
  "etapes": tb("M34 84c0-18 24-8 26-24s16-6 20-18") + b(rond(34, 84, 8) + rond(59, 62, 8)) + n("M34 84h.1M59 62h.1") + detoure("M82 54c-8-10-11-14-11-19a11 11 0 0 1 22 0c0 5-3 9-11 19z", v) + b(rond(82, 35, 4)),
- "affiche": b(rect(38, 26, 44, 60, 2)) + tv("M66 36c4 8-14 10-6 20s-8 10-4 20") + n("M66 35h.1M56 77h.1") + tb("M34 94h52"),
+ "reglages": b(rect(30, 28, 44, 62, 3)) + n("M40 78h24M40 68h12") + v(rond(45, 43, 6)) + n(rond(61, 43, 4)) + detoure(rect(70, 50, 22, 40, 3)) + v("M75 55h12v12H75z") + n("M76 76h10"),
 }
 def dessin(nom):
     return f'<svg class="ch-dessin" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="60" fill="{ENCRE}"/><g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">{DESSINS[nom]}</g></svg>'.replace(".500", ".5")
