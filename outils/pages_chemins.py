@@ -134,7 +134,7 @@ def ecrire(file, title, desc, lead, body, avis=True, cta="./", css=""):
 <main class="{"ch ap" if css else "ch"}">
 {body}
 </main>
-<p class="foot"><a href="./">Accueil</a> · <a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+<p class="foot"><a href="./">Accueil</a> · <a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="https://www.instagram.com/mytrackeditions/" target="_blank" rel="noopener">Instagram</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
 <script type="module" src="js/mesure.js?v={V}"></script>
 """ + (f'<script type="module" src="js/avis-publies.js?v={V}"></script>\n' if avis else "") + """</body>
 </html>
