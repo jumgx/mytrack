@@ -10,13 +10,13 @@
 
 Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/firebase-config.js`, `js/compteurs.js`).
 
-**Aucun mot de passe ne va dans ce dépôt, qui est public.** Celui de la préprod reste dans l'espace de fichiers OVH, un dossier au-dessus du site (`mytrack-preprod/`), là où Git n'écrit pas.
+**Aucun mot de passe ne va dans ce dépôt, qui est public.** Celui de la préprod reste dans l'espace de fichiers OVH, un dossier au-dessus du site (`mytrack-preprod/`), que les mises à jour ne remplacent pas.
 
 ## Mise en place
 
 1. **Domaines et certificats.** Dans OVH, onglet « Mes sites », `mytrackeditions.com` existe déjà avec l'hébergement ; c'est le domaine principal, son dossier racine ne se change pas (normalement `www`, à lire dans le tableau). Y rattacher `www.mytrackeditions.com`, `mytrackeditions.fr` et `www.mytrackeditions.fr`. Vérifier que le certificat SSL est actif sur les quatre avant de continuer : le site renvoie tout vers https.
 2. **Préprod.** Ajouter le sous-domaine `preprod.mytrackeditions.com`, dossier racine `mytrack-preprod/site`.
-3. **Mot de passe de la préprod.** Déposer `.htaccess` et `.htpasswd` dans `mytrack-preprod/` (pas dans `site/`), **avant** de relier Git. Contenu du `.htaccess` :
+3. **Mot de passe de la préprod.** Déposer `.htaccess` et `.htpasswd` dans `mytrack-preprod/` (pas dans `site/`), **avant** d'y mettre le site. Contenu du `.htaccess` :
 
    ```apache
    AuthType Basic
@@ -32,9 +32,10 @@ Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/fire
 
    `.htpasswd` contient une ligne `identifiant:mot de passe chiffré` (bcrypt, commence par `$2`).
 
-4. **Git.** Pour chaque site, menu « ⋮ » → Git → Configurer : dépôt `https://github.com/jumgx/mytrack.git`, branche `main` ou `preprod`. Le dossier racine doit être vide : supprimer d'abord la page « Site en construction » s'il y en a une dans `www`. Copier l'adresse du webhook de chaque site dans GitHub (Settings → Webhooks) pour une mise à jour automatique.
-5. **Firebase.** Projet actuel : ajouter `mytrackeditions.com` aux domaines autorisés (Authentication → Paramètres). Projet de préprod : le créer comme décrit dans le README principal, autoriser `preprod.mytrackeditions.com`, publier `firestore.rules`, puis remplir `preprod` dans `js/firebase-config.js`.
-6. **Bascule.** Seulement quand https://mytrackeditions.com affiche le site : adresse officielle, plan du site, `robots.txt` et renvoi depuis l'ancienne adresse GitHub.
+4. **Git, prod seulement.** L'offre Perso n'autorise qu'un seul site relié à Git (vérifié le 26/12/2026 : `allowedVcsWebsites` = 1), et la prod l'utilise. Menu « ⋮ » → Git → Configurer : dépôt `https://github.com/jumgx/mytrack.git`, branche `main`. Le dossier racine doit être vide. Copier l'adresse du webhook dans GitHub (Settings → Webhooks).
+5. **Mise à jour de la préprod.** Déposer `hebergement/maj-preprod.php` dans `mytrack-preprod/site/`, puis ouvrir `https://preprod.mytrackeditions.com/maj-preprod.php` : il copie la branche `preprod`. Ajouter cette adresse comme second webhook dans GitHub (`application/json`, « Just the push event ») pour une mise à jour automatique. Il ne contient aucun mot de passe et ne fait rien en dehors de ce dossier. Si ce fichier change, le redéposer à la main.
+6. **Firebase.** Projet actuel : ajouter `mytrackeditions.com` aux domaines autorisés (Authentication → Paramètres). Projet de préprod : le créer comme décrit dans le README principal, autoriser `preprod.mytrackeditions.com`, publier `firestore.rules`, puis remplir `preprod` dans `js/firebase-config.js`.
+7. **Bascule.** Seulement quand https://mytrackeditions.com affiche le site : adresse officielle, plan du site, `robots.txt` et renvoi depuis l'ancienne adresse GitHub.
 
 ## Publier une nouveauté
 
@@ -42,6 +43,5 @@ Pull request vers `preprod` → essai sur la préprod → pull request de `prepr
 
 ## À vérifier sur le vrai serveur
 
-- Qu'OVH accepte un dossier racine à deux niveaux (`mytrack-preprod/site`) : sa documentation ne le dit pas clairement. Sinon, placer le `.htaccess` du mot de passe à la racine de l'espace de fichiers, en entourant son contenu de `<If "%{HTTP_HOST} =~ /^preprod\./"> … </If>`.
 - `https://preprod.mytrackeditions.com` demande le mot de passe, et `https://mytrackeditions.com` ne le demande pas.
 - `http://`, `www.` et `.fr` arrivent sur `https://mytrackeditions.com`.
