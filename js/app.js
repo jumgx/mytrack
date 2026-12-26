@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=70";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=70")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=71";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=71")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=70`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=71`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -224,7 +224,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/mini/${s}.jpg?v=70" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/mini/${s}.jpg?v=71" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -946,7 +946,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=70`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=71`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -2281,7 +2281,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=70")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=71")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
