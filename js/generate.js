@@ -98,8 +98,34 @@ export async function commonRoutes(a, b) {
   const ids = new Set(rb.map(r => r.id));
   // les GR d'abord (demande du 21/12), puis le plus grand réseau, l'itinéraire complet avant ses tronçons
   const notGR = r => /^GR/i.test(r.ref) ? 0 : 1, minor = r => /part|tron|liaison|variante/i.test(r.name) ? 1 : 0;
-  return ra.filter(r => ids.has(r.id))
+  const list = ra.filter(r => ids.has(r.id))
     .sort((x, y) => notGR(x) - notGR(y) || (GROUP_RANK[x.group] ?? 9) - (GROUP_RANK[y.group] ?? 9) || minor(x) - minor(y));
+  return isLoop(a, b) ? loopsFirst(list, a) : list;
+}
+
+// Départ et arrivée au même endroit : les vrais tours d'abord (aux Houches, le Tour du Mont-Blanc avant le GR 5, qui ne fait
+// que passer). OpenStreetMap ne dit pas toujours qu'un chemin est une boucle : on le vérifie sur le tracé.
+const TOUR = /\b(tours?|boucles?|circuit|ronde)\b/i;
+async function loopsFirst(list, a) {
+  // écartés sans les télécharger : grandes traversées internationales, et chemins qui vont d'une ville à une autre
+  const open = r => { const v = r.itinerary.split(" → "); return v.length > 1 && bare(v[0]) !== bare(v.at(-1)); };
+  const maybe = list.filter(r => !open(r) && (TOUR.test(r.name) || r.group !== "INT" && !/^E\s?\d/.test(r.ref)));
+  const big = maybe.filter(r => r.group === "NAT" || r.group === "REG" || r.group === "INT"), local = maybe.filter(r => r.group === "LOC");
+  for (const group of [big, local]) {
+    const tried = [...group].sort((x, y) => TOUR.test(y.name) - TOUR.test(x.name)).slice(0, 6);
+    const closed = new Set((await Promise.all(tried.map(async r => await isClosed(r.id, a) ? r.id : null))).filter(Boolean));
+    // entre plusieurs tours : les GR d'abord, puis ceux qui s'appellent « Tour… » (Tour du Mont-Blanc avant AlpTrekking)
+    const rank = r => /^GR/i.test(r.ref) ? 0 : TOUR.test(r.name) ? 1 : 2;
+    if (closed.size) return [...list.filter(r => closed.has(r.id)).sort((x, y) => rank(x) - rank(y)), ...list.filter(r => !closed.has(r.id))];
+  }
+  return list;
+}
+// Le tracé revient-il à son point de départ, sans grand trou, en passant près du lieu choisi ?
+async function isClosed(id, a) {
+  try {
+    const p = (await fetchRoute(id, { loop: true })).points, end = distKm(p[0], p.at(-1));
+    return end < Math.min(2.5, withKm(p).at(-1)[3] * 0.1) && p.length > 10 && nearest(p, a.lat, a.lon).km < 3 && !p.some((q, i) => i && distKm(p[i - 1], q) > 2.5);
+  } catch { return false; }   // service indisponible : on garde l'ordre habituel
 }
 
 // ------------------------------------------------------------------ chemins enchaînés
@@ -186,7 +212,7 @@ export async function loadOrientedRoute(id, a, b, onStatus = () => {}) {
   onStatus("Téléchargement du tracé…");
   // tracé et altitudes demandés en même temps
   const ele = fetchElevationRaw(id); ele.catch(() => {});
-  const r = await fetchRoute(id);
+  const r = await fetchRoute(id, { loop: isLoop(a, b) });
   const raw = r.points.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]);
   let order = raw.map((_, i) => i);   // ordre des points dans le sens de la marche
   const ia = nearest(raw, a.lat, a.lon), ib = nearest(raw, b.lat, b.lon);

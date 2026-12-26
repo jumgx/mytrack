@@ -52,8 +52,64 @@ export async function searchRoutes(query) {
   return res.sort((a, b) => minor(a) - minor(b));
 }
 
+const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+// orientation : chaque tronçon part de la fin du précédent
+function orient(ways) {
+  for (let i = 0; i < ways.length; i++) {
+    const w = ways[i].c;
+    if (i === 0 && ways.length > 1) {
+      const n = ways[1].c, endBest = Math.min(d2(w.at(-1), n[0]), d2(w.at(-1), n.at(-1)));
+      const startBest = Math.min(d2(w[0], n[0]), d2(w[0], n.at(-1)));
+      if (startBest < endBest) w.reverse();
+    } else if (i > 0) {
+      const prev = ways[i - 1].c.at(-1);
+      if (d2(prev, w.at(-1)) < d2(prev, w[0])) w.reverse();
+    }
+  }
+}
+// Mètres réels entre deux points de la carte (projection Mercator)
+const metres = (a, b) => Math.sqrt(d2(a, b)) * Math.cos(unmerc(...a)[0] * Math.PI / 180);
+// Un tour dont les tronçons ne se suivent pas dans OpenStreetMap donnerait de fausses lignes droites :
+//  - GR 400 : cinq petites boucles accolées. Les tronçons communs à deux boucles sont à l'intérieur ; sans eux, il reste le grand tour.
+//  - Tour du Beaufortain : morceaux dans le désordre.
+// On part du plus long morceau et on ajoute chaque fois celui qui commence (ou finit) le plus près, jusqu'à revenir au début.
+// Rend null si le tracé se suit déjà, ou si on ne parvient pas à fermer le tour proprement.
+const HOLE = 200, JOIN = 1000;
+function closeLoop(ways) {
+  const holes = list => list.slice(1).some((w, i) => metres(list[i].c.at(-1), w.c[0]) > HOLE);
+  if (!holes(ways)) return null;
+  const count = new Map();
+  for (const w of ways) count.set(w.id, (count.get(w.id) || 0) + 1);
+  const frags = [];
+  for (const w of ways) {
+    if (count.get(w.id) % 2 === 0) continue;
+    const last = frags.at(-1), c = w.c.slice();
+    if (last && metres(last.at(-1), c[0]) <= 20) last.push(...c); else frags.push(c);
+  }
+  if (!frags.length) return null;
+  const size = c => c.reduce((s, p, i) => i ? s + metres(c[i - 1], p) : 0, 0);
+  frags.sort((a, b) => size(b) - size(a));
+  const out = [frags.shift()], head = out[0][0];
+  for (;;) {
+    const tail = out.at(-1).at(-1);
+    let best = null, bd = metres(tail, head);
+    for (const f of frags) for (const flip of [false, true]) {
+      const d = metres(tail, flip ? f.at(-1) : f[0]);
+      if (d <= bd) { bd = d; best = { f, flip }; }
+    }
+    if (bd > JOIN) return null;
+    if (!best) break;
+    frags.splice(frags.indexOf(best.f), 1);
+    out.push(best.flip ? best.f.reverse() : best.f);
+  }
+  // les restes doivent être des miettes : sinon ce n'est pas le tour entier
+  const kept = out.reduce((s, c) => s + size(c), 0), left = frags.reduce((s, c) => s + size(c), 0);
+  return left > kept * 0.1 ? null : out.map(c => ({ c }));
+}
+
 // --------------------------------------------------------------- tracé ordonné
-export async function fetchRoute(id) {
+// `loop` : la personne part et revient au même endroit ; un tour dessiné en plusieurs morceaux est alors remis bout à bout
+export async function fetchRoute(id, { loop = false } = {}) {
   const d = await getJson(`${WMT}/details/relation/${id}`);
   const ways = [];
   const walk = n => {
@@ -68,21 +124,10 @@ export async function fetchRoute(id) {
   };
   walk(d.route);
   if (!ways.length) throw new Error("Aucun tracé trouvé pour cet itinéraire");
-  // orientation : chaque tronçon part de la fin du précédent
-  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-  for (let i = 0; i < ways.length; i++) {
-    const w = ways[i].c;
-    if (i === 0 && ways.length > 1) {
-      const n = ways[1].c, endBest = Math.min(d2(w.at(-1), n[0]), d2(w.at(-1), n.at(-1)));
-      const startBest = Math.min(d2(w[0], n[0]), d2(w[0], n.at(-1)));
-      if (startBest < endBest) w.reverse();
-    } else if (i > 0) {
-      const prev = ways[i - 1].c.at(-1);
-      if (d2(prev, w.at(-1)) < d2(prev, w[0])) w.reverse();
-    }
-  }
+  orient(ways);
+  const parts = loop && closeLoop(ways) || ways;
   const pts = [];
-  for (const w of ways) for (const c of w.c) {
+  for (const w of parts) for (const c of w.c) {
     const last = pts.at(-1);
     if (last && last.x === c[0] && last.y === c[1]) continue;
     pts.push({ x: c[0], y: c[1] });
