@@ -1,5 +1,5 @@
 // Cartes enregistrées et historique des affiches téléchargées : uniquement les entrées
-// (réglages du projet), jamais les images.
+// (réglages du projet), jamais les images. Seul un lien de partage dépose une petite image, 72 h, pour son aperçu.
 //  - Connecté avec Google : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
 //  - Sinon (ou Firebase non configuré) : dans ce navigateur (localStorage).
 // 20 cartes au plus par personne (Julie, 22/12) : en ligne, chaque carte occupe un emplacement c01 à c20,
@@ -226,7 +226,7 @@ export async function remove(id) {
 // ---------------------------------------------------------------- liens de partage
 // L'affiche est déposée dans shares/{code} ; le lien ne contient que le code. Les règles refusent la lecture
 // après 72 h. Effacement : à la visite suivante de la personne, ou dès que quelqu'un ouvre le lien expiré
-// (l'effacement automatique de Firestore, « TTL », est payant).
+// (l'effacement automatique de Firestore, « TTL », est payant). `image` : JPG de l'aperçu du lien, servi par partage.php.
 const CODE = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 function newCode() {   // 10 signes tirés au hasard, sans biais : impossible à deviner
   let s = "";
@@ -238,15 +238,23 @@ async function myLinks(uid = user.uid) {
   const { fs, db } = fb, snap = await inTime(fs.getDocs(fs.collection(db, "users", uid, "links")));
   return snap.docs.map(d => ({ slot: d.id, code: d.data().code, end: endOf(d) }));
 }
-export async function createShare(project) {
+export async function createShare(project, image = null) {
   const { fs, db } = fb, json = compactProject(project, MAX_SHARE), links = await myLinks(), now = Date.now();
   const free = LINK_SLOTS.find(s => !links.some(l => l.slot === s)), old = free ? null : links.find(l => l.end <= now);
   if (!free && !old) throw new Error(`vous avez déjà ${LINK_SLOTS.length} liens valables. Le prochain se libère le ${dateTime(Math.min(...links.map(l => l.end)))}.`);
-  const slot = free || old.slot, code = newCode(), batch = fs.writeBatch(db), createdAt = fs.serverTimestamp();
-  if (old) batch.delete(fs.doc(db, "shares", old.code));
-  batch.set(fs.doc(db, "shares", code), { project: json, slot, createdAt });
-  batch.set(fs.doc(db, "users", user.uid, "links", slot), { code, createdAt });
-  await inTime(batch.commit());
+  const slot = free || old.slot, code = newCode(), createdAt = fs.serverTimestamp();
+  const send = extra => {
+    const batch = fs.writeBatch(db);
+    if (old) batch.delete(fs.doc(db, "shares", old.code));
+    batch.set(fs.doc(db, "shares", code), { project: json, slot, createdAt, ...extra });
+    batch.set(fs.doc(db, "users", user.uid, "links", slot), { code, createdAt });
+    return inTime(batch.commit());
+  };
+  try { await send(image ? { image: fs.Bytes.fromUint8Array(image) } : {}); }
+  catch (e) {   // règles en ligne pas encore à jour : elles refusent l'image. Le lien passe avant son aperçu.
+    if (!image || e.code !== "permission-denied") throw e;
+    await send({});
+  }
   return { code, end: now + LINK_HOURS * 36e5 };
 }
 export const dateTime = t => new Date(t).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });

@@ -12,6 +12,7 @@ import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox }
 import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
+import { creditText } from "./credits.js";
 import { trackScreen } from "./mesure.js";
 import { countVisit, countStart, countDownload, countSave, countShare, countLinkOpened, countAccount, setupCounters, renderCounters } from "./compteurs.js";
 import { renderReviews } from "./avis-recus.js";
@@ -1658,6 +1659,38 @@ function hideStart(c) {
     if (all && (i === 0 || moved || i === c.stages.length - 1) && (s.km === "" || s.km == null)) s.km = fmtKm(stops[i].dist);
   });
 }
+// Image montrée par les messageries et les réseaux dans l'aperçu du lien (partage.php) : l'affiche entière sur fond papier,
+// au format qu'ils attendent. Dessinée à partir de la copie partagée, donc sans la photo et avec un départ caché s'il l'est.
+// Renvoie null si elle n'a pas pu être faite : le lien part quand même, avec l'image par défaut du site.
+const LINK_IMG = { w: 1200, h: 630, pad: 20, max: 240_000, wait: 25_000 };
+async function linkImage(shared) {
+  const s = { ...state, ...shared, route: { ...shared.route, points: shared.route.points || state.route.points } };
+  const { w, h, pad, max } = LINK_IMG, f = sizeOf(s), r = Math.min((w - 2 * pad) / f.w, (h - 2 * pad) / f.h);
+  const draw = async () => {
+    const model = buildModel(s), off = document.createElement("canvas"), c = document.createElement("canvas");
+    await renderPoster(off, model, pageLayout(s, 2 * r), {});   // deux fois trop grande, puis réduite : plus nette
+    c.width = w; c.height = h;
+    const g = c.getContext("2d"), pw = f.w * r, ph = f.h * r, x = (w - pw) / 2, y = (h - ph) / 2;
+    g.fillStyle = "#f6f5f1"; g.fillRect(0, 0, w, h);
+    g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 18; g.shadowOffsetY = 4; g.fillStyle = "#fff"; g.fillRect(x, y, pw, ph); g.restore();
+    g.imageSmoothingQuality = "high"; g.drawImage(off, x, y, pw, ph);
+    off.width = off.height = 0;
+    // crédits illisibles sur une affiche si petite : repris dans la marge de gauche, un mot trop long réduit le texte
+    const room = x - 2 * pad, words = creditText(model).split(" "), font = px => { g.font = `${px}px "IBM Plex Sans Condensed", Arial, sans-serif`; }, wide = t => g.measureText(t).width;
+    let px = 16; font(px); while (px > 9 && words.some(t => wide(t) > room)) font(--px);
+    const lines = [""]; for (const t of words) { const l = (lines.at(-1) + " " + t).trim(); if (wide(l) > room && lines.at(-1)) lines.push(t); else lines[lines.length - 1] = l; }
+    g.fillStyle = "#5d5b55"; lines.forEach((t, i) => g.fillText(t, pad, h - pad - (lines.length - 1 - i) * px * 1.3));
+    for (const q of [.86, .75, .6, .45]) {
+      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", q));
+      if (b && b.size <= max) return new Uint8Array(await b.arrayBuffer());
+    }
+    return null;
+  };
+  try { return await Promise.race([draw(), new Promise(ok => setTimeout(ok, LINK_IMG.wait, null))]); }
+  catch (e) { console.warn("Aperçu du lien non créé :", e); return null; }
+}
+// L'aperçu demande partage.php, donc l'hébergement OVH. Ailleurs (essais en local), l'ancienne forme #s=… suffit.
+const linkUrl = code => /^(preprod\.)?mytrackeditions\.com$/.test(location.hostname) ? `${location.origin}/a/${code}` : SITE() + "#s=" + code;
 // Bloc « lien » de l'écran Partager
 let lastLink = null, linkBusy = false;   // lastLink : { json, uid, url, end }, pour ne pas recréer un lien identique
 function renderLink(err = "") {
@@ -1673,8 +1706,8 @@ async function makeLink() {
   linkBusy = true; renderLink();
   let err = "";
   try {
-    const json = JSON.stringify(projectCopy()), uid = ownerId(), { code, end } = await history.createShare(sharedProject());
-    lastLink = { json, uid, end, url: SITE() + "#s=" + code }; countShare("lien");
+    const json = JSON.stringify(projectCopy()), uid = ownerId(), shared = sharedProject(), { code, end } = await history.createShare(shared, await linkImage(shared));
+    lastLink = { json, uid, end, url: linkUrl(code) }; countShare("lien");
   } catch (e) { err = "Lien non créé : " + (e.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : e.message); }
   linkBusy = false; renderLink(err);
   if (lastLink && !$("telecharger").hidden) $("share-link").focus();

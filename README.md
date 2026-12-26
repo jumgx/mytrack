@@ -71,6 +71,8 @@ Pour mytrackeditions.com chez OVH, avec une préprod : voir [`hebergement/README
 
 **Recherche et partage** : le titre, la description et l'image d'aperçu (`assets/partage-affiches.jpg`, 1 200 × 630 px) sont en tête de `index.html`. Les pages `affiche-….html`, une par grand chemin, sont écrites par `python3 outils/pages_chemins.py` ; à relancer quand le numéro `?v=` change ou qu'un style est ajouté : le nombre de styles, compté dans `js/config.js`, se met à jour sur ces pages et sur l'accueil.
 
+**Aperçu d'un lien d'affiche** : un lien de partage a la forme `https://mytrackeditions.com/a/CODE`. `partage.php` (adresse réécrite par `.htaccess`) y donne aux messageries le titre et l'image de l'affiche, lus dans `shares/CODE`, puis envoie la personne sur `#s=CODE`, qui ouvre l'affiche. L'image, 1 200 × 630 px, sans la photo, est dessinée à la création du lien (`linkImage` dans `js/app.js`) et déposée avec lui : mêmes 72 heures, même effacement. Sans image (règles Firestore pas encore republiées, lien expiré), l'aperçu montre l'image par défaut. Hors d'OVH, le lien garde la forme `#s=CODE`.
+
 ## Activer la connexion Google et les cartes en ligne (Firebase)
 
 Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
