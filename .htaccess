@@ -15,6 +15,11 @@ SetEnvIfNoCase Host ^preprod\. PREPROD
   </FilesMatch>
 </IfModule>
 
+# GitHub appelle ce fichier pour mettre la préprod à jour (hebergement/maj-preprod.php). Il n'existe pas en prod.
+<Files "maj-preprod.php">
+  Require all granted
+</Files>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
