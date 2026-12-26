@@ -34,8 +34,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=84">
-<link rel="stylesheet" href="css/avis.css?v=84">
+<link rel="stylesheet" href="css/app.css?v=85">
+<link rel="stylesheet" href="css/avis.css?v=85">
 </head>
 <body>
 <script>
@@ -116,7 +116,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=84" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=85" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>onze</span> styles<small id="home-trail">GR 70 · Stevenson</small></p>
@@ -177,7 +177,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
         <details><summary>Combien ça coûte&nbsp;?</summary><p>Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
-        <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites et sites d'où elles viennent, affiches commencées, enregistrées, téléchargées et partagées, comptes créés. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie. Si vous l'acceptez, et seulement dans ce cas, Google Analytics mesure aussi votre visite avec des cookies. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p></details>
+        <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites et sites d'où elles viennent, affiches commencées, enregistrées, téléchargées et partagées, comptes créés, réponses à la question sur l'affiche imprimée. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie. Si vous l'acceptez, et seulement dans ce cas, Google Analytics mesure aussi votre visite avec des cookies. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p></details>
       </div>
     </div></section>
 
@@ -614,11 +614,8 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   <header class="dl-bar">
     <a class="dl-back" href="#editeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Retour à l'affiche</span></a>
     <h1>Télécharger l'affiche</h1>
-    <div class="seg h-seg" id="dl-mode" role="group" aria-label="Pour quoi faire ?">
-      <button type="button" data-mode="print">Imprimer</button>
-      <button type="button" data-mode="share">Partager</button>
-    </div>
   </header>
+  <div class="dl-uses" id="dl-mode" role="radiogroup" aria-label="Pour quel usage ?"></div>
 
   <div class="dl-body" id="dl-print">
     <section class="dl-col dl-a" aria-labelledby="dl-size-t">
@@ -645,33 +642,36 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <p class="dl-how" id="dl-how"></p>
     </section>
     <section class="dl-col dl-c" aria-label="Impression et fichier">
-      <h2 id="scope-label">À imprimer</h2>
-      <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label"></div>
-      <div class="dl-copies" role="group" aria-labelledby="copies-label"><span id="copies-label">Exemplaires</span>
-        <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
-      <h2 id="paper-t">Papier de l'imprimeur</h2>
-      <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
-      <h2 id="def-t">Définition</h2>
-      <div class="seg duo-seg" id="dl-def" role="radiogroup" aria-labelledby="def-t"></div>
-      <p class="muted small" id="dl-dpi"></p>
-      <h2 id="file-t">Fichier</h2>
-      <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
-      <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
+      <h2>Votre fichier</h2>
+      <p class="dl-recap" id="dl-recap"></p>
+      <details class="dl-tips dl-adv" id="dl-adv"><summary>Papier, PNG et réglages avancés</summary>
+        <h3 id="paper-t">Papier</h3>
+        <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
+        <h3 id="file-t">Type de fichier</h3>
+        <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
+        <h3 id="def-t">Définition</h3>
+        <div class="seg duo-seg" id="dl-def" role="radiogroup" aria-labelledby="def-t"></div>
+        <p class="muted small" id="dl-dpi"></p>
+        <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
+        <h3 id="scope-label">Styles et exemplaires</h3>
+        <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label"></div>
+        <div class="dl-copies" role="group" aria-labelledby="copies-label"><span id="copies-label">Exemplaires</span>
+          <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
+      </details>
       <div id="quality" class="quality" aria-live="polite" hidden></div>
       <div class="dl-cta">
-        <p id="dl-recap"></p>
         <button type="button" class="big primary" id="btn-export">Télécharger</button>
         <p class="status" id="export-status" role="status"></p>
       </div>
-      <details class="dl-tips"><summary>Où l'imprimer&nbsp;?</summary><div class="print-tips" id="print-tips"></div></details>
+      <details class="dl-tips"><summary id="tips-t">Où l'imprimer ?</summary><div class="print-tips" id="print-tips"></div></details>
     </section>
   </div>
 
   <div class="dl-body" id="dl-share" hidden>
     <section class="dl-col dl-a" aria-labelledby="share-kind-t">
-      <h2 id="share-kind-t">Pour quel usage&nbsp;?</h2>
+      <h2 id="share-kind-t">Format de l'image</h2>
       <div class="dl-list" id="share-kinds" role="radiogroup" aria-labelledby="share-kind-t"></div>
-      <p class="muted small">Images légères, pour les écrans. Pour imprimer, choisissez plutôt «&nbsp;Imprimer&nbsp;».</p>
+      <p class="muted small">Images légères, pour les écrans. Pour le papier, choisissez «&nbsp;Imprimer&nbsp;» ou «&nbsp;Tirage photo&nbsp;».</p>
     </section>
     <section class="dl-col dl-b" aria-label="Image à partager">
       <p class="dl-name" id="share-name"></p>
@@ -709,38 +709,39 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=84",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=84",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=84",
-  "./js/bd.js": "./js/bd.js?v=84",
-  "./js/blocs.js": "./js/blocs.js?v=84",
-  "./js/compteurs.js": "./js/compteurs.js?v=84",
-  "./js/config.js": "./js/config.js?v=84",
-  "./js/connexion.js": "./js/connexion.js?v=84",
-  "./js/credits.js": "./js/credits.js?v=84",
-  "./js/envoi.js": "./js/envoi.js?v=84",
-  "./js/exif.js": "./js/exif.js?v=84",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=84",
-  "./js/generate.js": "./js/generate.js?v=84",
-  "./js/gpx.js": "./js/gpx.js?v=84",
-  "./js/history.js": "./js/history.js?v=84",
-  "./js/mesure.js": "./js/mesure.js?v=84",
-  "./js/model.js": "./js/model.js?v=84",
-  "./js/photos.js": "./js/photos.js?v=84",
-  "./js/pictos.js": "./js/pictos.js?v=84",
-  "./js/pixel.js": "./js/pixel.js?v=84",
-  "./js/poster.js": "./js/poster.js?v=84",
-  "./js/print.js": "./js/print.js?v=84",
-  "./js/recit.js": "./js/recit.js?v=84",
-  "./js/relief.js": "./js/relief.js?v=84",
-  "./js/salon.js": "./js/salon.js?v=84",
-  "./js/sources.js": "./js/sources.js?v=84",
-  "./js/styles.js": "./js/styles.js?v=84",
-  "./js/telecharger.js": "./js/telecharger.js?v=84",
-  "./js/traces.js": "./js/traces.js?v=84",
-  "./js/voies.js": "./js/voies.js?v=84",
-  "./js/zip.js": "./js/zip.js?v=84",
-  "./js/zoom.js": "./js/zoom.js?v=84"
+  "./js/avis.js": "./js/avis.js?v=85",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=85",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=85",
+  "./js/bd.js": "./js/bd.js?v=85",
+  "./js/blocs.js": "./js/blocs.js?v=85",
+  "./js/compteurs.js": "./js/compteurs.js?v=85",
+  "./js/config.js": "./js/config.js?v=85",
+  "./js/connexion.js": "./js/connexion.js?v=85",
+  "./js/credits.js": "./js/credits.js?v=85",
+  "./js/envoi.js": "./js/envoi.js?v=85",
+  "./js/exif.js": "./js/exif.js?v=85",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=85",
+  "./js/generate.js": "./js/generate.js?v=85",
+  "./js/gpx.js": "./js/gpx.js?v=85",
+  "./js/history.js": "./js/history.js?v=85",
+  "./js/mesure.js": "./js/mesure.js?v=85",
+  "./js/model.js": "./js/model.js?v=85",
+  "./js/photos.js": "./js/photos.js?v=85",
+  "./js/pictos.js": "./js/pictos.js?v=85",
+  "./js/pixel.js": "./js/pixel.js?v=85",
+  "./js/poster.js": "./js/poster.js?v=85",
+  "./js/print.js": "./js/print.js?v=85",
+  "./js/recit.js": "./js/recit.js?v=85",
+  "./js/relief.js": "./js/relief.js?v=85",
+  "./js/salon.js": "./js/salon.js?v=85",
+  "./js/souhait.js": "./js/souhait.js?v=85",
+  "./js/sources.js": "./js/sources.js?v=85",
+  "./js/styles.js": "./js/styles.js?v=85",
+  "./js/telecharger.js": "./js/telecharger.js?v=85",
+  "./js/traces.js": "./js/traces.js?v=85",
+  "./js/voies.js": "./js/voies.js?v=85",
+  "./js/zip.js": "./js/zip.js?v=85",
+  "./js/zoom.js": "./js/zoom.js?v=85"
 } }
 </script>
 <script>
@@ -750,6 +751,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=84"></script>
+<script type="module" src="js/app.js?v=85"></script>
 </body>
 </html>
