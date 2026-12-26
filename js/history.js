@@ -123,16 +123,18 @@ export class FullError extends Error {
   constructor(items) { super(`vous avez déjà ${items.length} cartes, le maximum est de ${MAX_CARDS}.`); this.code = "full"; this.items = items; }
 }
 const FIELDS = { title: 500, participants: 500, dates: 500, format: 200, output: 20, size: 100, fileName: 500 };
-function record(entry, date) {
-  const rec = { dpi: +entry.dpi || 0, date, project: compactProject(projectOf(entry)) };
+function record(entry, date, name = cardName(entry)) {
+  const rec = { dpi: +entry.dpi || 0, date, project: withName(projectOf(entry), name) };
   for (const [k, n] of Object.entries(FIELDS)) rec[k] = String(entry[k] ?? "").slice(0, n);
   return rec;
 }
 
 // Enregistre une carte et renvoie son identifiant. `replaces` : cartes dont elle prend la place (version précédente,
 // ou cartes choisies par la personne), supprimées dans la même opération : tout réussit, ou rien ne change.
-export async function addEntry(entry, replaces = []) {
-  const rec = record(entry, new Date().toISOString()), items = await list(), gone = replaces.filter(id => items.some(e => e.id === id));
+// `same` : c'est une nouvelle version de la carte remplacée, qui garde donc le nom que la personne lui a donné.
+export async function addEntry(entry, replaces = [], same = false) {
+  const items = await list(), gone = replaces.filter(id => items.some(e => e.id === id));
+  const rec = record(entry, new Date().toISOString(), same && gone.length ? cardName(items.find(e => e.id === gone[0])) : "");
   const left = items.length - gone.length;
   // une carte qui en remplace une autre passe toujours, même pour un compte déjà au-dessus de la limite
   if (left >= MAX_CARDS && !gone.length) throw new FullError(items);
@@ -216,7 +218,41 @@ export async function changeReview(id, change) {
   await inTime(batch.commit());
 }
 
-export function projectOf(entry) { return typeof entry.project === "string" ? JSON.parse(entry.project) : entry.project; }
+// Nom donné à une carte (26/12), montré dans Mes cartes à la place du titre de l'affiche. Il est rangé dans le texte
+// du projet, sous NAME : les règles Firestore n'acceptent pas de champ nouveau. projectOf l'enlève, pour qu'il
+// n'aille ni dans l'affiche, ni dans un lien de partage, ni dans le fichier .json.
+const NAME = "nomCarte";
+export const MAX_NAME = 80;
+const parsed = entry => typeof entry.project === "string" ? JSON.parse(entry.project) : entry.project;
+const cleanName = n => typeof n === "string" ? n.replace(/\s+/g, " ").trim().slice(0, MAX_NAME) : "";
+const withName = (project, name) => compactProject(cleanName(name) ? { ...project, [NAME]: cleanName(name) } : project);
+export function projectOf(entry) { const { [NAME]: _, ...project } = parsed(entry); return project; }
+export function cardName(entry) { try { return cleanName(parsed(entry)[NAME]); } catch { return ""; } }
+
+// Change le nom d'une carte sans toucher à sa date ni à son affiche ; nom vide : retour au titre de l'affiche.
+// Renvoie l'identifiant de la carte : une carte d'avant les emplacements c01 à c20 change de place, les règles l'exigent.
+export async function rename(id, name) {
+  const lost = () => new Error("cette carte n'existe plus. Rechargez la page.");
+  if (fb && user) {
+    const { fs, db } = fb, ref = fs.doc(db, "users", user.uid, "exports", id);
+    if (!CARD_SLOTS.includes(id)) {
+      const old = (await list()).find(e => e.id === id);
+      if (!old) throw lost();
+      return cloudAdd(record(old, old.date, name), [id]);
+    }
+    await inTime(fs.runTransaction(db, async tx => {
+      const d = await tx.get(ref);
+      if (!d.exists()) throw lost();
+      tx.update(ref, { project: withName(projectOf(d.data()), name), createdAt: fs.serverTimestamp() });   // createdAt : exigé par les règles
+    }));
+    return id;
+  }
+  const items = localList(), e = items.find(x => x.id === id);
+  if (!e) throw lost();
+  e.project = withName(projectOf(e), name);
+  try { localStorage.setItem(LOCAL, JSON.stringify(items)); } catch { throw new Error("la mémoire de ce navigateur est pleine ou désactivée."); }
+  return id;
+}
 
 export async function remove(id) {
   if (fb && user) { const { fs, db } = fb; await inTime(fs.deleteDoc(fs.doc(db, "users", user.uid, "exports", id))); return; }

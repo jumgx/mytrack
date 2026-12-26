@@ -27,7 +27,7 @@ const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOSt
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
-const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true });   // id : numéro de la photo dans ce navigateur
+const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true, leg: true });   // id : numéro de la photo dans ce navigateur
 const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=72";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=72")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=80";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=80")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=72`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=80`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -183,7 +183,7 @@ function renderPick() {
 }
 // ================================================================== 1. accueil
 // Couleur du mur derrière l'affiche, selon son style
-const WALLS = { carte: "#dde5cf", recit: "#f3d9c4", frontiere: "#ffd3dd", horizons: "#f9de9c", cahier: "#d5dff3", mosaique: "#cfe0d6", crete: "#dcd6c6", minimal: "#c9ddd8", pixel: "#bfe0f5", blocs: "#cfe3f7", manga: "#d9d9d9", kawaii: "#fbd9e6", pop: "#ffe98a" };
+const WALLS = { carte: "#dde5cf", partir: "#d3dbd2", pleine: "#cfdae4", recit: "#f3d9c4", frontiere: "#ffd3dd", horizons: "#f9de9c", cahier: "#d5dff3", mosaique: "#cfe0d6", crete: "#dcd6c6", minimal: "#c9ddd8", pixel: "#bfe0f5", blocs: "#cfe3f7", manga: "#d9d9d9", kawaii: "#fbd9e6", pop: "#ffe98a" };
 const TRAILS = ["gr70", "gr65", "tmb", "gr20", "gr71"];   // ordre des chemins connus
 let trail = "gr70", trailPicked = false, tried = "";   // chemin montré ; chemin essayé dans le formulaire
 // Tant qu'aucun chemin n'est choisi, chaque style est montré sur le chemin qui lui va le mieux (26/12)
@@ -230,7 +230,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=72`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=80`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -549,6 +549,8 @@ function prepare(id) {
       if (detect.key !== dk || String(chosenId()) !== String(id)) return;
       $("found-km").textContent = Math.round(x.totalKm); $("found-km").dataset.km = x.totalKm; updateDays();
       drawMinimap(x.r.points);
+      // numéro de GR retrouvé sur une autre fiche du même chemin (Voie d'Arles : GR 653)
+      if (!route?.ref && !route?.legs && /^GR/i.test(x.r.ref || "")) $("found-name").textContent = foundLabel(x.r);
     }, () => {});
   }
   return prepCache.get(key);
@@ -949,7 +951,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=72`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=80`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1046,7 +1048,7 @@ async function openCompare() {
     if (id !== compareId) return;
     const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
     try {
-      await renderPoster(off, await withExample(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
+      await renderPoster(off, await withPhoto(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
       if (id !== compareId) return;
       cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
       const t = document.createElement("canvas"); t.width = f.landscape ? 254 : 180; t.height = Math.round(t.width * f.h / f.w);
@@ -1771,17 +1773,17 @@ function tell(title, text) {
 
 // ---------------------------------------------------------------- ranger l'affiche dans Mes cartes
 const mine = () => kept && kept.uid === ownerId() ? [kept.id] : [];   // version précédente de la même carte
-async function keepCopy(note, replaces) {
+async function keepCopy(note, replaces, same = false) {
   const m = buildModel(state), f = sizeOf(state);
   const project = projectCopy();
   const id = await history.addEntry({ title: m.title || state.title, participants: m.participants || "", dates: m.empty ? "" : m.datesText, format: f.label,
-    output: "brouillon", dpi: 0, size: "", fileName: note || "", project }, replaces);
+    output: "brouillon", dpi: 0, size: "", fileName: note || "", project }, replaces, same);
   return { id, project };
 }
 // Enregistre l'affiche en cours ; quand les 20 places sont prises, fait choisir la carte à supprimer.
 // Renvoie { id, project } (le contenu enregistré), {} si la personne continue sans la garder (skip), ou null si elle annule.
 async function storeCard(note, skip = false) {
-  try { return await keepCopy(note, mine()); }
+  try { return await keepCopy(note, mine(), true); }
   catch (e) {
     if (e.code !== "full") throw e;
     const pick = await askRoom(e.items, skip);
@@ -1801,7 +1803,7 @@ function askRoom(items, skip) {
     const l = document.createElement("label");
     l.innerHTML = `<input type="${need > 1 ? "checkbox" : "radio"}" name="room"><span><b></b><small></small></span>`;
     l.querySelector("input").value = e.id;
-    l.querySelector("b").textContent = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    l.querySelector("b").textContent = history.cardName(e) || posterTitle(e);
     l.querySelector("small").textContent = [STYLES[styleOf(p?.style)].label, e.format, "enregistrée le " + new Date(e.date).toLocaleDateString("fr-FR", { dateStyle: "long" })].filter(Boolean).join(" · ");
     list.appendChild(l);
   }
@@ -1830,7 +1832,7 @@ const zoom = createZoom(
   { box: $("zoom"), stage: $("zoom-stage"), canvas: $("zoom-canvas"), out: $("zoom-level"), minus: $("zoom-minus"), plus: $("zoom-plus"), fit: $("zoom-fit"), close: $("zoom-close"), status: $("zoom-status") },
   { render: async canvas => {
     const f = sizeOf(state), px = Math.min(ZOOM_PX / Math.min(f.w, f.h), Math.sqrt(15e6 / (f.w * f.h)));   // px par mm
-    await renderPoster(canvas, Object.assign(await withExample(buildModel(state)), { aide: true }), pageLayout(state, px), {});
+    await renderPoster(canvas, await withPhoto(buildModel(state)), pageLayout(state, px), {});
     if (WATERMARK) await watermark(canvas);
   } });
 
@@ -1866,7 +1868,7 @@ async function drawWall() {
     if (id !== wallId) return;
     if (!wallPosters.has(k)) {
       const c = document.createElement("canvas"), s = { ...state, format: k };
-      await renderPoster(c, await withExample(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
+      await renderPoster(c, await withPhoto(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
       if (WATERMARK) await watermark(c);
       if (id !== wallId) return;
       wallPosters.set(k, c);
@@ -1909,20 +1911,17 @@ async function setPhoto(file) {
   photoImg = await blobToImg(blob);
   Object.assign(state.photo, { on: true, x: null, y: null });
 }
-function withPhoto(model) {
-  if (!model.empty && state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
-  if (!model.empty && STYLES[styleOf(model.style)].photos) model.photos = Object.fromEntries(STYLES[styleOf(model.style)].photos.map(k => [k, slotOf(k, model)]));
-  return model;
-}
-// Tant que la personne n'a pas mis sa photo, l'aperçu montre une photo d'exemple. Elle ne va ni dans le fichier
-// téléchargé, ni dans l'image partagée, qui passent par withPhoto seul (26/12).
-const EXEMPLES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
-async function withExample(model) {
-  withPhoto(model);
-  await Promise.all(Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=72`; let p = exImgs.get(u);
+// Tant que la personne n'a pas mis sa photo, une photo proposée tient la place, dans l'aperçu comme dans le fichier (26/12)
+const PROPOSEES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
+async function withPhoto(model) {
+  if (model.empty) return model;
+  if (state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
+  const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
+  model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
+  await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
+    const u = `assets/photos/${k}.jpg?v=80`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
-    try { s.exemple = { ...EXEMPLES[k], img: await p }; } catch { exImgs.delete(u); }
+    try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
   return model;
 }
@@ -1964,14 +1963,14 @@ function renderSlots() {
   const box = $("photo-slots"), list = STYLES[styleOf(state.style)].photos || [], sig = list.map(k => k + state.photos[k].id + !!slotImgs.get(state.photos[k].id)).join();
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans photo, l'aperçu montre un exemple, et le fichier téléchargé un paysage dessiné.</p>`;
+    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans la vôtre, une photo proposée, prise sur le chemin de Compostelle, reste sur l'affiche et dans le fichier.</p>`;
     for (const k of list) {
       const s = state.photos[k], p = slotImgs.get(s.id), el = document.createElement("div"), range = (key, label, min, max) => `<label class="field">${label}<input type="range" data-k="${key}" min="${min}" max="${max}" step="1"></label>`;
       el.className = "slot"; el.dataset.slot = k;
       el.innerHTML = `<p class="strong">${SLOTS[k][0]}</p><p class="muted small">${SLOTS[k][1]}</p>
         <div class="slot-top">${p ? '<img alt="">' : ""}<div class="buttons"><label class="pill ghost-b small file-btn">${p ? "Changer la photo" : "Choisir une photo"}<input type="file" accept="image/*" class="sr-file" aria-label="${SLOTS[k][0]}"></label>${s.id ? '<button type="button" class="pill ghost-b small" data-act="remove">Retirer</button>' : ""}</div></div>
         <p class="status" role="status">${s.id && !p ? "Cette photo n'est plus dans ce navigateur : choisissez-la à nouveau." : ""}</p>`
-        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label>` : "")
+        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label><label class="check"><input type="checkbox" data-k="leg"> Écrire la légende sur l'affiche</label>` : "")
         + (p && k === "pleine" ? `<label class="check"><input type="checkbox" data-k="show"> Montrer sur le chemin l'endroit de la photo</label><label class="field">Kilomètre de la photo <small>(vide : lu dans la photo, si elle contient sa position)</small><input data-k="at" inputmode="decimal" maxlength="7"></label>` : "")
         + (k === "pleine" ? range("pos", "Hauteur du tracé, de haut en bas", 0, 100) : "");
       if (p) el.querySelector("img").src = p.img.src;
@@ -2092,7 +2091,7 @@ async function renderPreview() {
   const id = ++renderId;
   await loadSlots(); if (id !== renderId) return;   // après « Annuler » ou l'ouverture d'une autre affiche
   renderSlots();
-  const model = await withExample(buildModel(state)); if (id !== renderId) return;
+  const model = await withPhoto(buildModel(state)); if (id !== renderId) return;
   slotPlaceholders(model); renderPickPhoto(model);
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
@@ -2202,7 +2201,7 @@ function setupDownload() {
       const project = projectCopy(), before = mine();
       return async (entry, say) => {
         const was = JSON.stringify(kept);
-        try { const id = await history.addEntry({ ...entry, project }, before); if (JSON.stringify(kept) === was) setKept(id, project); }
+        try { const id = await history.addEntry({ ...entry, project }, before, true); if (JSON.stringify(kept) === was) setKept(id, project); }
         catch (e) {
           if (e.code === "full") say(`Affiche non gardée dans Mes cartes : vos ${history.MAX_CARDS} places sont prises. Dans l'éditeur, touchez « Enregistrer » pour choisir laquelle remplacer.`);
           else console.warn("Historique non enregistré", e);
@@ -2312,7 +2311,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=72")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=80")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2342,6 +2341,7 @@ function updKeep() {
   $("keep-txt").textContent = keeping ? "Enregistrement…" : same ? "Enregistrée" : "Enregistrer";
 }
 const isCard = e => e.output === "brouillon";
+const posterTitle = e => [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
 
 // Bouton du compte, dans l'en-tête de chaque page
 function renderAccounts() {
@@ -2369,6 +2369,33 @@ function askReplace(title) {
   box.returnValue = "";
   box.showModal();
   return new Promise(done => box.addEventListener("close", () => done(box.returnValue === "ok"), { once: true }));
+}
+
+// Renommer une carte (26/12) : seulement son nom dans Mes cartes, l'affiche garde son titre.
+let renaming = null;                   // carte dont la fenêtre est ouverte
+function askName(e) {
+  const box = $("ask-name"), input = $("name-input");
+  if (box.open) return;
+  renaming = { e, uid: ownerId() };
+  input.value = history.cardName(e) || posterTitle(e).slice(0, history.MAX_NAME); input.maxLength = history.MAX_NAME; input.placeholder = posterTitle(e);
+  $("name-msg").textContent = "";
+  box.showModal(); input.select();
+}
+async function onRename(ev) {
+  ev.preventDefault();
+  const { e, uid } = renaming, yes = $("name-yes"), msg = $("name-msg"), name = $("name-input").value.trim(), title = posterTitle(e);
+  if (yes.disabled) return;
+  if (uid !== ownerId()) { msg.textContent = "Le compte a changé : fermez cette fenêtre, puis recommencez."; return; }
+  yes.disabled = true; msg.textContent = "";
+  try {
+    // titre de l'affiche laissé tel quel : pas de nom à part, la carte suivra le titre s'il change
+    const id = await history.rename(e.id, name === title.slice(0, history.MAX_NAME).trim() ? "" : name);
+    if (kept?.id === e.id && kept.uid === uid) { kept.id = id; storeKept(); }
+    $("ask-name").close();
+    await renderCards();
+    document.querySelector(`.saved-card[data-id="${CSS.escape(id)}"] .ren`)?.focus({ preventScroll: true });
+  } catch (err) { msg.textContent = "Nom non enregistré : " + (err.code === "permission-denied" ? "le service en ligne l'a refusé. Réessayez plus tard." : err.message); }
+  finally { yes.disabled = false; }
 }
 
 let cardsRun = 0;
@@ -2400,15 +2427,16 @@ async function renderCards() {
   box.innerHTML = u ? "" : `<p class="muted small">Gardées dans ce navigateur seulement.</p>`;
   for (const e of items) {
     let p = {}; try { p = history.projectOf(e); } catch { /* entrée abîmée : on peut encore la supprimer */ }
-    const d = document.createElement("article"); d.className = "saved-card";
-    d.innerHTML = `<div class="meta"><h2></h2><p class="what"></p><p class="muted small when"></p></div><div class="actions"><button type="button" class="pill primary small open">Ouvrir</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
-    const title = [e.title, e.participants].filter(Boolean).join(" · ") || "Carte sans titre";
+    const d = document.createElement("article"); d.className = "saved-card"; d.dataset.id = e.id;
+    d.innerHTML = `<div class="meta"><h2></h2><p class="what"></p><p class="muted small when"></p></div><div class="actions"><button type="button" class="pill primary small open">Ouvrir</button><button type="button" class="pill ghost-b small ren">Renommer</button><button type="button" class="pill ghost-b small del">Supprimer</button></div>`;
+    const name = history.cardName(e), title = name || posterTitle(e);
     d.querySelector("h2").textContent = title;
-    d.querySelector(".what").textContent = [e.dates, STYLES[styleOf(p.style)].label, e.format].filter(Boolean).join(" · ");
+    d.querySelector(".what").textContent = [name && e.title, e.dates, STYLES[styleOf(p.style)].label, e.format].filter(Boolean).join(" · ");
     const when = new Date(e.date).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
     d.querySelector(".when").textContent = isCard(e) ? `${e.fileName || "Enregistrée"} le ${when}` : `Téléchargée en ${String(e.output).toUpperCase()} le ${when}`;
-    const open = d.querySelector(".open"), del = d.querySelector(".del");
-    open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title);
+    const open = d.querySelector(".open"), del = d.querySelector(".del"), ren = d.querySelector(".ren");
+    open.setAttribute("aria-label", "Ouvrir " + title); del.setAttribute("aria-label", "Supprimer " + title); ren.setAttribute("aria-label", "Renommer " + title);
+    ren.addEventListener("click", () => askName(e));
     open.addEventListener("click", async () => {
       const unsaved = state.route && kept?.json !== stamp();
       if (unsaved && !await askReplace(title)) return;
@@ -2555,6 +2583,7 @@ function setup() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeAsk(); });
   $("replace-yes").addEventListener("click", () => $("ask-replace").close("ok"));
   $("replace-no").addEventListener("click", () => $("ask-replace").close());
+  $("name-form").addEventListener("submit", onRename); $("name-no").addEventListener("click", () => $("ask-name").close());
   // clic sur le voile : la cible est la fenêtre elle-même, mais hors de son cadre
   $("ask-replace").addEventListener("click", e => {
     const r = $("ask-replace").getBoundingClientRect();
