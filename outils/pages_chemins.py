@@ -280,7 +280,8 @@ ecrire("a-propos.html", "À propos",
     <h2>Chaque gramme pesé, et trop lourd quand même</h2>
     <p>J'ai testé mon équipement dans les Pyrénées. J'ai pesé chaque gramme. J'ai obtenu un sac trop lourd, mais avec une grande précision.</p>
     <p>Première rando itinérante. Premières vacances seule. Bientôt, premier dortoir mixte. Cela faisait beaucoup de premières fois à porter, en plus du sac.</p>
-    <p>Mon conjoint et les enfants prennent le relais à la maison, et m'encouragent. Je pars.</p>
+    <p>Mon conjoint et les enfants prennent le relais à la maison, et m'encouragent. Alors je pars.</p>
+    <p class="ap-fort">Je pensais rentrer le lendemain.</p>
   </div>
   <div class="ap-side">
     {ap_photo("sac", "Sac à dos de randonnée et bâtons posés contre un mur", "L'accusé, avant le départ")}
@@ -291,7 +292,8 @@ ecrire("a-propos.html", "À propos",
   <div class="ap-txt">
     <p class="ap-km">Premier soir, Saint-Privat-d'Allier</p>
     <h2>Partie seule, entourée dès le premier soir</h2>
-    <p>Au gîte, il y a Jeanne, Virginie, Mel, Noémie, Thierry et Jean-Mich. Une formidable équipe. Mon sac devient leur blague, et il va le rester.</p>
+    <p>J'arrive au gîte d'étape La Cabourne. La première journée est faite, et c'est moi qui l'ai faite. Immense fierté. Finalement, je ne rentrerai pas demain.</p>
+    <p>Autour de moi, il y a Jeanne, Virginie, Mel, Noémie, Thierry et Jean-Mich. Une formidable équipe. Mon sac devient leur blague, et il va le rester.</p>
     <p>Ensuite, il y en a eu des dizaines d'autres. Des gens du coin, des gens venus d'Australie, du Canada, d'Autriche, de Corée. Des croyants, des sportifs, des profs, des infirmières, des gendarmes, un géologue, des apprentis séminaristes et une mamie de 84 ans. On dirait le début d'une histoire drôle. C'était juste le chemin.</p>
     <p class="ap-fort">Des gens qui, un jour, ont décidé de faire un bout de chemin.</p>
     <p>Pour prendre des nouvelles, il y a Radio Camino. Elle n'a ni antenne ni batterie : les histoires passent de pèlerin en pèlerin. On apprend ainsi comment vont ceux qu'on a croisés trois jours plus tôt, sur une autre étape. Et parfois des choses très improbables.</p>
@@ -306,8 +308,18 @@ ecrire("a-propos.html", "À propos",
 <div class="ap-w ap-route">
 <section class="ap-step">
   <div class="ap-txt">
-    <p class="ap-km">Dix jours plus tard, Conques</p>
+    <p class="ap-km">Sixième jour, 7 h 46, Marchastel</p>
+    <h2>Le soleil dans l'oculus</h2>
+    <p>Je marche dans l'Aubrac et le jour se lève. Sur le plateau, il y a ce grand anneau, l'oculus. Le soleil est juste au milieu.</p>
+    <p>Grosse émotion.</p>
+    <p class="ap-fort">Six jours plus tôt, je pensais rentrer le lendemain.</p>
+  </div>
+</section>
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Dixième jour, Conques</p>
     <h2>Vivre à 4 km/h</h2>
+    <p>J'arrive à Conques à pied, depuis Le Puy. La même immense fierté qu'au premier soir, avec neuf jours de plus dans les jambes.</p>
     <p>J'ai traversé l'Aubrac et des villages où le temps est suspendu. J'ai entendu des centaines de « bon chemin ! ». C'était à la fois exigeant et reposant. Je sais, ça paraît étrange.</p>
     <p>Chaque jour, il y a eu de la bienveillance, des rires, quelqu'un pour aider. J'ai ressenti beaucoup d'émotions, et j'en garde deux : la joie de vivre l'instant présent, et la fierté du dépassement de soi.</p>
     <p class="ap-fort">Moi qui ne m'en voyais pas les ressources.</p>
@@ -354,7 +366,8 @@ ecrire("a-propos.html", "À propos",
     <p>On part pour la foi, pour le sport, pour voir du pays. Quelle que soit la raison, on revient rarement tout à fait pareil. Ensuite le quotidien reprend, et le chemin finit dans un téléphone, entre deux captures d'écran.</p>
     <p class="ap-fort">Je voulais qu'on puisse passer devant tous les jours, et se rappeler qu'on l'a fait.</p>
     <p>J'espère que ce site vous rendra un peu de ces moments vécus sur les chemins. Et si votre sac était trop lourd, sachez que ça arrive à des gens très bien.</p>
-    <p>Bon chemin,</p>
+    <p>Quant à Nadège, au moment où j'écris ces mots, elle n'a encore rien vu, ni l'affiche, ni ce site. Je lui offrirai son affiche dans quelques jours. Elle savait avant moi que j'y arriverais.</p>
+    <p class="ap-fort">Cette fois, c'est moi qui sais quelque chose avant elle.</p>
     <p class="ap-sign">Julie</p>
     <a class="h-cta" href="./">Créer mon affiche</a>
   </div>
