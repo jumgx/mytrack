@@ -1,4 +1,5 @@
-// Écran « Télécharger l'affiche » : imprimer (taille, papier, plusieurs affiches par feuille) ou partager (images légères).
+// Écran « Télécharger l'affiche », trois usages (26/12) : Imprimer (PDF HD, proposé d'abord), Tirage photo (JPG HD), Réseaux sociaux
+// (JPG léger). Papier, PNG, version légère, fonds perdus, styles et exemplaires : dans le volet « Papier, PNG et réglages avancés ».
 // app : fonctions et état de l'éditeur, fournis par js/app.js (voir setupDownload là-bas).
 
 import { FORMATS, PRINT_TIPS, STYLES, stylesPour, CUSTOM_CM, BLEED_MM, customKey, formatOf, sizeOf, styleOf, dpiFor, lowDpiFor } from "./config.js";
@@ -8,6 +9,7 @@ import { creditPt, creditText } from "./credits.js";
 import { plansFor, cellsOn, pdfPage, startSheet, putOnSheet, markSheet, setJpegDpi, setPngDpi } from "./print.js";
 import { newZip, crc32 } from "./zip.js";
 import * as avis from "./avis.js";
+import { askPrint } from "./souhait.js";
 
 const $ = id => document.getElementById(id), NB = "\u00a0";
 const tous = () => Object.keys(stylesPour(styleOf(app.state.style)));   // les styles proposés, et celui de l'affiche
@@ -18,7 +20,7 @@ const pause = () => new Promise(r => setTimeout(r, 20));   // laisse la page res
 const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 const TOO_BIG = "Image trop grande pour ce navigateur";
 
-let low = true;   // basse définition tant que la personne n'a pas choisi la HD (25/12)
+let low = false, png = false;   // choix du volet : version légère, PNG au lieu du fichier de l'usage
 let app, on = false, mode = "print", all = false, copies = 1, paper = 0, pageNo = 0, job = null, done = false;
 
 // ------------------------------------------------------------------ poids estimés
@@ -53,15 +55,17 @@ const mo = v => v < .1 ? `${Math.max(10, Math.round(v * 100) * 10)}${NB}ko` : `$
 // nom public du chemin (OpenStreetMap), proposé avec l'avis ; jamais le titre ni le nom d'un fichier GPX
 const trailName = () => app.state.route?.source === "wmt" ? app.state.route.name || "" : "";
 const kinds = () => all ? tous() : [styleOf(app.state.style)];
-// Basse définition, une seule affiche : l'image seule d'abord, plutôt qu'une feuille plus grande avec du blanc autour
-const papers = (f, total) => { const p = plansFor(f, total); return low && total === 1 ? p.sort((a, b) => (b.exact ? 1 : 0) - (a.exact ? 1 : 0)) : p; };
+// Format exact d'abord, sauf pour imprimer plusieurs affiches : là, le moins de feuilles possible. Un labo photo, lui, attend une image par tirage.
+const papers = (f, total) => { const p = plansFor(f, total); return total === 1 || mode === "photo" ? p.sort((a, b) => (b.exact ? 1 : 0) - (a.exact ? 1 : 0)) : p; };
 function current() {
   const f = sizeOf(app.state), styles = kinds(), total = styles.length * copies, plans = papers(f, total), plan = plans[Math.min(paper, plans.length - 1)];
-  const output = ["pdf", "png"].includes(app.state.output) ? app.state.output : "jpg";
+  const output = png ? "png" : mode === "photo" ? "jpg" : "pdf";
   return { f, styles, total, plans, plan, output, dpi: dpiOf(f, plan, output) };
 }
+const small = () => matchMedia("(pointer:coarse) and (max-width:899px), (pointer:coarse) and (max-height:500px)").matches;   // téléphone
+const hdDpi = (w, h) => dpiFor(w, h, small());
 // Une image de feuille entière a plus de pixels que l'affiche seule : on s'adapte à la plus grande des deux
-const dpiOf = (f, plan, output, fit = low ? lowDpiFor : dpiFor) => output === "pdf" ? fit(f.w, f.h) : Math.min(fit(f.w, f.h), fit(plan.W, plan.H));
+const dpiOf = (f, plan, output, fit = low ? lowDpiFor : hdDpi) => output === "pdf" ? fit(f.w, f.h) : Math.min(fit(f.w, f.h), fit(plan.W, plan.H));
 const SEEN = { 300: 30, 200: 45, 150: 60, 100: 90 };   // distance (cm) où deux points voisins ne se distinguent plus, pour une vue de 10/10
 
 function radios(box, list, pick) {   // list : { key, on, html }
@@ -99,9 +103,21 @@ function onCustom() {
 
 export function render() {
   if (!on) return;
-  for (const b of $("dl-mode").children) b.setAttribute("aria-pressed", b.dataset.mode === mode);
-  $("dl-print").hidden = mode !== "print"; $("dl-share").hidden = mode !== "share";
-  if (mode === "print") renderPrint(); else renderShare();
+  renderUses();
+  $("dl-print").hidden = mode === "share"; $("dl-share").hidden = mode !== "share";
+  if (mode === "share") renderShare(); else renderPrint();
+}
+// Les trois usages. La résolution annoncée est celle du fichier que l'on obtiendra pour la taille choisie.
+function renderUses() {
+  const f = sizeOf(app.state), dpi = hdDpi(f.w, f.h);
+  const uses = [["print", "Imprimer", `PDF haute définition, ${dpi} dpi, au format exact`], ["photo", "Tirage photo", `JPG haute définition, ${dpi} dpi, pour un labo photo`], ["share", "Réseaux sociaux", "JPG léger pour e-mail, WhatsApp, Facebook…"]];
+  radios($("dl-mode"), uses.map(([k, n, d]) => ({ key: k, on: k === mode, cls: "dl-row", html: `<i aria-hidden="true"></i><span class="dl-t"><b>${n}</b><small>${d}</small></span>` })), pickUse);
+}
+function pickUse(k) {
+  if (k === mode) return;
+  low = png = false; paper = pageNo = 0;   // chaque usage repart de son fichier conseillé ; taille, styles et exemplaires restent
+  if (!job) reset();
+  setMode(k);
 }
 function renderScope(box) {
   radios(box, [{ key: "un", on: !all, html: `Ce style${NB}: ${STYLES[styleOf(app.state.style)].label}` }, { key: "tous", on: all, html: `Les ${tous().length} styles` }],
@@ -129,20 +145,22 @@ function renderPrint() {
     ? row("Taille exacte", total > 1 ? `Une affiche par page, ${dims}` : `${dims}, rien à couper`, pl(p.pages, "page"))
     : row(`Feuille ${p.name}`, `${total === 1 ? cm(p.W, p.H) : `${p.n} par feuille`}, ${p.cut ? "à couper" : "rien à couper"}`, pl(p.pages, "feuille"), i === 0 && plans.length > 1 ? "Conseillée" : "") })),
     i => { paper = +i; pageNo = 0; reset(); render(); });
-  // définition et fichier
-  radios($("dl-def"), [{ key: "bd", on: low, html: "Basse définition" }, { key: "hd", on: !low, html: "HD, pour imprimer" }], k => { low = k === "bd"; paper = pageNo = 0; reset(); render(); });
+  // fichier et définition
+  radios($("dl-def"), [{ key: "hd", on: !low, html: "Haute définition" }, { key: "bd", on: low, html: "Plus légère" }], k => { low = k === "bd"; paper = pageNo = 0; reset(); render(); });
   const guess = kind => { const d = dpiOf(f, plan, kind), mpx = f.w * f.h * (d / 25.4) ** 2 / 1e6; return styles.reduce((t, k) => t + weightOf(k, kind, mpx), 0) * (kind === "pdf" ? 1 : copies); };   // PDF : une image répétée n'est écrite qu'une fois
   const zip = many ? " (ZIP)" : "";
-  const files = [["pdf", low ? "PDF" : "PDF HD", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : low ? "Garde la taille exacte. Léger à envoyer." : "Garde la taille exacte. Pour un imprimeur."], ["jpg", "JPG" + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : low ? "S'ouvre partout, facile à envoyer." : "Accepté par les labos photo en ligne."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans aucune perte.` : low ? "Sans perte de compression, plus lourd." : "Sans aucune perte. Pour retoucher ou archiver."]];
-  radios($("dl-files"), files.map(([k, n, d]) => ({ key: k, on: output === k, cls: "dl-row", html: row(n, d, "≈ " + mo(guess(k))) })), k => { s.output = k; reset(); app.changed({ preview: false }); render(); });
-  $("dl-dpi").innerHTML = low ? `<b>${dpi} dpi.</b> Pour regarder à l'écran, envoyer ou faire un essai sur votre imprimante. Pour un beau tirage, choisissez la HD.` : `<b>${dpi} dpi, réglés automatiquement.</b> Net à partir de ${SEEN[dpi]} cm de distance.`;
+  const files = [mode === "photo" ? ["jpg", (low ? "JPG" : "JPG haute définition") + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : "Le format demandé par les labos photo."]
+    : ["pdf", low ? "PDF" : "PDF haute définition", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : "Garde la taille exacte de l'affiche."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans perte de compression.` : "Sans perte de compression. Pour retoucher ou archiver."]];
+  radios($("dl-files"), files.map(([k, n, d]) => ({ key: k, on: output === k, cls: "dl-row", html: row(n, d, "≈ " + mo(guess(k))) })), k => { png = k === "png"; reset(); render(); });
+  $("dl-dpi").innerHTML = low ? `<b>${dpi} dpi.</b> Pour un essai sur votre imprimante ou un envoi. Pour un beau tirage, gardez la haute définition.` : `<b>${dpi} dpi, réglés selon la taille.</b> Textes et tracé nets à partir de ${SEEN[dpi]} cm de distance.${hasPhoto(styles) ? " Votre photo garde sa propre définition : si elle est trop petite pour ce format, le contrôle qualité vous le dit." : ""}${dpiFor(f.w, f.h) > hdDpi(f.w, f.h) ? ` Sur un ordinateur, cette taille sort en ${dpiFor(f.w, f.h)} dpi.` : ""}`;
   $("bleed-f").hidden = !(!low && output === "pdf" && plan.n === 1 && !plan.cut); $("bleed").checked = !!s.bleed;
   // résumé et bouton
-  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "basse définition" : "HD"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
-  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${files.find(x => x[0] === output)[1].replace(zip, "")}, ≈ ${mo(guess(output))}`; }
+  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "version légère" : "haute définition"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
+  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${output.toUpperCase()}, ≈ ${mo(guess(output))}`; }
   // au centre
   $("dl-name").textContent = plan.exact ? `Papier ${dims}` : `Feuille ${plan.name}, ${cm(plan.W, plan.H)}`;
-  $("dl-how").textContent = plan.exact ? `${total > 1 ? `Commandez ${total} tirages` : "Commandez un tirage"} de ${dims}. Il n'y a rien à couper.`
+  $("dl-how").textContent = plan.exact ? mode === "photo" ? `${total > 1 ? `Commandez ${total} tirages` : "Commandez un tirage"} de ${dims}. Il n'y a rien à couper.`
+      : `Demandez une impression à «${NB}100${NB}%${NB}», en ${dims}. Si votre imprimeur n'a que des feuilles A4, A3…, choisissez-en une dans «${NB}Papier, PNG et réglages avancés${NB}».`
     : `Demandez ${many ? plan.pages + " feuilles" : "une feuille"} ${plan.name} «${NB}à${NB}100${NB}%${NB}», sans «${NB}ajuster à la page${NB}». ` + (plan.cut ? `Coupez ensuite aux traits${NB}: vous aurez ${total > 1 ? total + " affiches" : "une affiche"} de ${dims}.` : "Il n'y a rien à couper.");
   pager("dl", pageNo, plan.pages, plan.exact ? "Page" : "Feuille");
   const pt = creditPt(f.w, f.h), text = creditText(buildModel(s));
@@ -151,15 +169,17 @@ function renderPrint() {
   renderTips(plan);
   drawStage();
 }
+const hasPhoto = styles => app.state.photo?.on || styles.some(k => STYLES[k].photos);
 const MAX_COPIES = 20;
 function pager(id, i, n, word) {
   $(id + "-pager").hidden = n < 2; $(id + "-page").textContent = `${word} ${i + 1} sur ${n}`;
   $(id + "-prev").disabled = i === 0; $(id + "-next").disabled = i >= n - 1;
 }
 function renderTips(plan) {
-  const esc = app.esc, tips = PRINT_TIPS[app.state.format] || [];
+  const esc = app.esc, tips = (PRINT_TIPS[app.state.format] || []).filter(t => mode === "photo" ? t.url : !t.url);   // les labos cités demandent un JPG
   $("print-tips").innerHTML = `<ul>${plan.cut ? "<li>Imprimeur ou reprographie près de chez vous : demandez s'il peut aussi faire la coupe.</li>" : ""}${tips.map(t => `<li>${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name)}</a>` : esc(t.name)} : ${esc(t.note)}</li>`).join("")}</ul>
     ${tips.some(t => t.url) ? `<p class="muted">Offres relevées sur ces sites le 21 décembre 2026 ; elles peuvent changer. Pour ces labos, choisissez le papier « Taille exacte ».</p>` : ""}<p class="muted">Pour un imprimeur professionnel, demandez sa marge de fond perdu (souvent 3 à 5 mm).</p>`;
+  $("tips-t").textContent = mode === "photo" ? "Quel labo photo ?" : "Où l'imprimer ?";
   $("print-tips").parentElement.hidden = !$("print-tips").querySelector("li");
 }
 
@@ -235,19 +255,25 @@ async function exportHD() {
     // trop de pixels pour ce navigateur : on recommence un cran plus bas plutôt que d'échouer
     while (!res) {
       try { res = await produce(snap, { ...cur, dpi }, me); }
-      catch (e) { const next = { 300: 200, 200: 150 }[dpi]; if (!String(e.message).startsWith(TOO_BIG) || !next) throw e; dpi = next; status(`Image trop lourde pour cet appareil : nouvel essai à ${dpi} dpi…`); }
+      catch (e) { const next = { 300: 200, 200: 150, 150: 100 }[dpi]; if (!String(e.message).startsWith(TOO_BIG) || !next) throw e; dpi = next; status(`Image trop lourde pour cet appareil : nouvel essai à ${dpi} dpi…`); }
     }
     if (me.stop) { status("Téléchargement arrêté."); return; }
     const { blob, name, missing, failed, model, count } = res, { f, plan, output } = cur;
     app.download(blob, name); app.countDownload(all ? "tous" : styleOf(snap.style), snap.format, output); done = true;
     status(`Fichier prêt, ${mo(blob.size / 1e6)}${NB}: ${name}` + (dpi < cur.dpi ? `. Résolution ramenée à ${dpi} dpi, la plus haute que cet appareil accepte` : "")
       + (missing ? `. Attention${NB}: ${missing} morceau(x) de carte manquant(s), réessayez` : "") + (failed.length ? `. Non créé${NB}: ${failed.join(", ")}. Réessayez` : "") + ".", !!missing || !!failed.length);
-    if (!missing && !failed.length) avis.ask($("btn-export").parentElement, trailName());
+    if (!missing && !failed.length) askAfter($("btn-export").parentElement);
     await keep({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (plan.exact || !plan.cut ? "" : ` sur ${plan.name}`) + (cur.all ? ` · ${count} styles` : ""),
       output, dpi, size: `${Math.round(f.w * dpi / 25.4)} × ${Math.round(f.h * dpi / 25.4)} px`, fileName: name }, t => { $("export-status").textContent += " " + t; });
   } catch (e) { console.error(e); status(String(e.message).startsWith(TOO_BIG) ? TOO_BIG + " : choisissez une taille plus petite ou utilisez un ordinateur." : e.message, true); }
   finally { job = null; btn.disabled = false; render(); }
 }
+// Après un téléchargement, une seule question à la fois : l'affiche imprimée, puis les étoiles une fois la première répondue
+const askAfter = place => {
+  const stars = () => avis.ask(place, trailName());
+  if (!askPrint(place, stars)) stars();
+  if (place.querySelector("form.avis")) place.scrollIntoView({ block: "nearest" });
+};
 async function produce(snap, { f, styles, total, plan, output, dpi, copies, all }, me) {
   const k = dpi / 25.4, pdfOut = output === "pdf", type = output === "png" ? "image/png" : "image/jpeg", ext = output === "png" ? "png" : "jpg";
   const notes = new Map(), failed = [], pdfImages = [], pages = [];
@@ -305,7 +331,7 @@ const PRO = BLEED_MM + 10;   // place autour de l'affiche pour le fond perdu et 
 const proPlan = p => ({ ...p, W: p.W + 2 * PRO, H: p.H + 2 * PRO, cut: true, cells: [{ ...p.cells[0], x: PRO, y: PRO }] });
 
 // ------------------------------------------------------------------ images légères à partager
-const SHARE = { mail: ["E-mail et messages", "Image entière", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
+const SHARE = { mail: ["Affiche entière", "Sans bordure ajoutée", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
 // Mo mesurés sur la rando Stevenson pour l'image entière ; les deux autres formats pèsent environ 0,6 et 0,75 fois autant (dernier nombre ci-dessus)
 const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, partir: .35, pleine: .19, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
 const SHARE_PX = 1200, FRAME = "#f6f5f1";   // petit côté de l'image entière ; fond du cadre des publications
@@ -378,7 +404,7 @@ async function saveShare() {
   } else app.download(files[0], name);
   app.countShare("image", shareKind);
   $("share-msg").textContent = `Fichier prêt${NB}: ${name}`;
-  avis.ask($("share-msg").parentElement, trailName());
+  askAfter($("share-msg").parentElement);
 }
 async function sendShare() {
   const files = shareFiles, msg = $("share-msg"); if (!files) return;
@@ -398,7 +424,6 @@ export function enter() { on = true; customOpen = false; paper = pageNo = 0; if 
 export function leave() { on = false; stageId++; }
 export function setup(api) {
   app = api;
-  for (const b of $("dl-mode").children) b.addEventListener("click", () => setMode(b.dataset.mode));
   for (const id of ["custom-w", "custom-h"]) $(id).addEventListener("change", onCustom);
   const step = d => { copies = Math.max(1, Math.min(MAX_COPIES, copies + d)); paper = pageNo = 0; reset(); render(); };
   $("copies-less").addEventListener("click", () => step(-1)); $("copies-more").addEventListener("click", () => step(1));
@@ -407,5 +432,5 @@ export function setup(api) {
   $("bleed").addEventListener("change", e => { app.state.bleed = e.target.checked; reset(); app.changed({ preview: false }); });
   $("btn-export").addEventListener("click", exportHD);
   $("btn-share-save").addEventListener("click", saveShare); $("btn-share-go").addEventListener("click", sendShare); $("share-copy").addEventListener("click", copyText);
-  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (on && mode === "print") drawStage(); }, 150); });
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (on && mode !== "share") drawStage(); }, 150); });
 }

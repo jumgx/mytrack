@@ -56,17 +56,24 @@ PAGES = [
        ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le titre, ou dans le sous-titre du style Carte.")]),
 ]
 e = html.escape
-PRIX = ("Combien ça coûte ?", "Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.")
+PRIX = ("Combien ça coûte ?", "Le site est gratuit pendant la version Beta : aucun paiement n'est demandé. L'impression se règle à part, chez l'imprimeur de votre choix.")
 def questions(faq): return "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)
 # Photos des pages (assets/pages/, 720 × 540, sans métadonnées) : fichier, texte alternatif, légende. Crédits aussi dans mentions-legales.html.
 def photo(f, alt, lieu):
     assert os.path.exists(f"assets/pages/{f}.jpg"), f
     return f'<figure class="ch-photo"><img src="assets/pages/{f}.jpg" alt="{alt}" width="720" height="540" loading="lazy" decoding="async"><figcaption>{lieu}</figcaption></figure>'
 def photos(*l, credit=""): return '<div class="ch-photos">' + "".join(photo(*x) for x in l) + "</div>" + (f'<p class="muted small">{credit}</p>' if credit else "")
+# Vraies affiches placées dans des décors générés par IA : le dire sous chaque image, et ne pas présenter les personnes comme des clients.
+def situation(f, alt, gens=False):
+    assert os.path.exists(f"assets/situation/page-{f}.jpg"), f
+    return f'<figure class="ch-photo"><img src="assets/situation/page-{f}.jpg" alt="{alt}" width="1080" height="810" loading="lazy" decoding="async"><figcaption>Affiche faite avec le site, dans un décor {"et avec une personne générés" if gens else "généré"} par IA.</figcaption></figure>'
+def duo(texte, image): return f'<div class="ch-duo"><div>{texte}</div>{image}</div>'
 def idee(nom, titre, texte): return f'<div class="ch-idee">{dessin(nom)}<div><h3>{titre}</h3><p>{texte}</p></div></div>'
 def avec_dessins(corps, noms, fin):
     """Les « <h3>…</h3><p>…</p> » d'une partie deviennent des blocs avec dessin, puis la photo `fin`."""
     l = re.findall(r"<h3>(.*?)</h3><p>(.*?)</p>", corps, re.S); assert len(l) == len(noms), (len(l), noms)
+    if noms[-1] == "affiche":   # quand on parle de l'affiche, on la montre en situation
+        t, p = l.pop(); fin = f"<div><h3>{t}</h3><p>{p}</p></div>" + fin
     return '<div class="ch-idees">' + "".join(idee(n, *x) for n, x in zip(noms, l)) + fin + "</div>"
 CC2 = '<a href="https://creativecommons.org/licenses/by/2.0/deed.fr" rel="noopener">CC BY 2.0</a>'
 P_AUBE = ("cp-aube", "Un chemin de terre au soleil levant", "Lever du soleil, Aubrac")
@@ -74,6 +81,7 @@ P_CLOU = ("cp-clou", "Chaussures de sport de part et d'autre d'un clou de bronze
 P_CHAT = ("cp-chat", "Chat endormi dans une boîte marquée « La Feuille du Mois, servez-vous », dans une église", "Servez-vous, Saint-Gilles")
 P_OMBRE = ("cp-ombre", "Ombre d'une personne qui marche avec ses bâtons, sur une route", "Grandir en marchant, Aubrac")
 P_BREVENT = ("mb-brevent", "Sentier de pierres vers un col, face au mont Blanc", "Le col du Brévent")
+VUE_TRAIL = photo(P_BREVENT[0], P_BREVENT[1], 'Le col du Brévent. Photo <a href="https://commons.wikimedia.org/wiki/File:Col_du_Br%C3%A9vent_(51051946541).jpg" rel="noopener">Guilhem Vellut</a>, ' + CC2 + ', recadrée')
 VUES = {
  "gr70": ("Sur le chemin, du Velay aux Cévennes", photos(
    ("st-croix", "Vieille croix de pierre au bord d'un chemin", "Le Monastier-sur-Gazeille"),
@@ -87,6 +95,10 @@ VUES = {
    ("mb-vorassay", "Montagne boisée au-dessus d'une vallée", "Le mont Vorassay"), P_BREVENT,
    ("mb-chesery", "Le massif du Mont-Blanc reflété dans un lac", "Les lacs des Chéserys"),
    credit='Photos de Guilhem Vellut, ' + CC2 + ', recadrées : <a href="https://commons.wikimedia.org/wiki/File:Mont_Vorassay_(50729431682).jpg" rel="noopener">mont Vorassay</a>, <a href="https://commons.wikimedia.org/wiki/File:Col_du_Br%C3%A9vent_(51051946541).jpg" rel="noopener">col du Brévent</a>, <a href="https://commons.wikimedia.org/wiki/File:R%C3%A9flection_du_Mont_Blanc_@_Lacs_des_Ch%C3%A9serys_@_Chamonix_(51486463283).jpg" rel="noopener">lacs des Chéserys</a>.'))}
+MUR = {
+ "gr70": ("stevenson", "Affiche du chemin de Stevenson, style La frontière, encadrée au-dessus d'un buffet"),
+ "gr65": ("compostelle", "Affiche du chemin de Compostelle, style Partir, arriver, encadrée et tenue à deux mains", True),
+ "tmb": ("tour-du-mont-blanc", "Une personne de dos, sac de randonnée sur les épaules, regarde l'affiche du Tour du Mont-Blanc au mur", True)}
 # Gabarit commun : en-tête, pied et mesures. `avis` ajoute les avis publiés.
 def ecrire(file, title, desc, lead, body, avis=True, cta="./", css=""):
     url = SITE + file
@@ -148,7 +160,7 @@ def page(p):
     <h1>L'affiche de votre {p['nom']}</h1>
     <p class="ch-lead">{p['lead']}</p>
     <a class="h-cta" href="{go}">Créer mon affiche</a>
-    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+    <p class="muted small">Gratuit en version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
   </div>
   <img src="{im(p['hero'])}" alt="Affiche {e(p['court'])}, style {STYLES[p['hero']]}" width="560" height="747" fetchpriority="high">
 </header>
@@ -166,6 +178,12 @@ def page(p):
   <h2>Le même chemin, en {N} styles</h2>
   <div class="ch-grid">{cards}<a class="ch-mine" href="{go}"><b>Et le vôtre ?</b><span>Créer mon affiche</span></a></div>
   <p>Vous pouvez changer de style à tout moment, avec les couleurs, le format et les textes.</p>
+</section>
+<section>
+  {duo(f"""<h2>Une fois au mur</h2>
+  <p>Vous recevez un fichier, pas un colis. Vous le faites imprimer où vous voulez, puis vous l'encadrez ou vous l'offrez.</p>
+  <p>Avant d'imprimer, l'éditeur vous montre l'affiche au mur, à la taille choisie.</p>
+  <p><a href="{go}">Créer l'affiche de mon chemin</a></p>""", situation(*MUR[p['key']]))}
 </section>
 <section data-avis="{p['key']}" hidden></section>
 {p.get('cadeau','')}
@@ -201,17 +219,16 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
     <h1>Votre trace GPX devient une affiche</h1>
     <p class="ch-lead">{gpx_lead}</p>
     <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
-    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+    <p class="muted small">Gratuit en version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
   </div>
   <img src="{G("crete")}" alt="Affiche du canal du Midi à vélo, de Toulouse à Sète, style {STYLES["crete"]}" width="560" height="747" fetchpriority="high">
 </header>
 <section>
   <h2>De la trace au mur, en trois temps</h2>
-  <div class="ch-idees ch-trois">
-    {idee("fichier", "1. Déposez vos fichiers", "Un seul pour une course ou une sortie, plusieurs pour un voyage.")}
-    {idee("etapes", "2. Vérifiez les étapes", "Le site propose les villages de départ et d'arrivée. Vous corrigez ce que vous voulez.")}
-    {idee("mur", "3. Choisissez le style et le format", "Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.")}
-  </div>
+  {duo('<div class="ch-pile">' + idee("fichier", "1. Déposez vos fichiers", "Un seul pour une course ou une sortie, plusieurs pour un voyage.")
+    + idee("etapes", "2. Vérifiez les étapes", "Le site propose les villages de départ et d'arrivée. Vous corrigez ce que vous voulez.")
+    + idee("reglages", "3. Choisissez le style et le format", "Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.") + "</div>",
+    situation("trace-gpx", "Affiche du canal du Midi à vélo encadrée au-dessus d'un buffet, près d'une lampe"))}
 </section>
 <section>
   <h2>Un exemple à vélo : le canal du Midi</h2>
@@ -266,10 +283,10 @@ ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idé
   <h3>L'album photo</h3><p>Il raconte bien les gens et la lumière. Le plus long est le tri. Une méthode simple : trois photos par jour, dans l'ordre du chemin, avec le nom du village.</p>
   <h3>La credencial et la Compostela</h3><p>Sur les chemins de Saint-Jacques, la <a href="https://www.chemins-compostelle.com/la-credencial/" rel="noopener">credencial</a> est le carnet que l'on fait tamponner à chaque étape. Dépliée dans un cadre, elle devient un beau souvenir. Placez-la loin du soleil direct, car les encres peuvent pâlir.</p>
   <h3>L'objet du chemin</h3><p>La coquille accrochée au sac, une carte annotée, un dossard de course. Un seul objet bien choisi raconte plus qu'une boîte pleine.</p>
-  <h3>L'affiche du parcours</h3><p>Elle montre ce que les photos ne montrent pas : la ligne entière, les étapes et le relief. Elle dit moins les émotions, à moins d'y ajouter une phrase ou une photo. C'est ce que nous faisons ici : vous donnez un départ, une arrivée et des dates, ou votre <a href="affiche-trace-gpx.html">trace GPX</a>, et vous recevez un fichier à imprimer.</p>""", 'carnet album credencial coquille affiche'.split(), photo(*P_CHAT))}
+  <h3>L'affiche du parcours</h3><p>Elle montre ce que les photos ne montrent pas : la ligne entière, les étapes et le relief. Elle dit moins les émotions, à moins d'y ajouter une phrase ou une photo. C'est ce que nous faisons ici : vous donnez un départ, une arrivée et des dates, ou votre <a href="affiche-trace-gpx.html">trace GPX</a>, et vous recevez un fichier à imprimer.</p>""", 'carnet album credencial coquille affiche'.split(), situation('souvenir', "Affiche du chemin de Compostelle encadrée au-dessus d'un buffet, près d'une lampe"))}
 </section>
 <section>
-  <h2>L'offrir à quelqu'un qui revient</h2>
+  {duo(f"""<h2>L'offrir à quelqu'un qui revient</h2>
   <p>L'affiche se prépare aussi pour un proche, après un premier Compostelle, une traversée ou une course. Il vous faut peu de choses :</p>
   <ol class="ch-steps">
     <li><b>Le départ et l'arrivée.</b> Une carte postale ou un message envoyé en route les donne souvent.</li>
@@ -277,7 +294,7 @@ ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idé
     <li><b>Les prénoms</b> et, si vous l'avez, une phrase dite pendant le voyage.</li>
   </ol>
   <p>Vous recevez un fichier, pas un colis : prévoyez le délai de l'imprimeur et du cadre. Pour un cadeau pressé, un format A4 ou une carte postale s'imprime plus facilement.</p>
-  <p>Vous cherchez autre chose ? Voici des <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> et <a href="cadeau-traileur.html">pour un traileur</a>.</p>
+  <p>Vous cherchez autre chose ? Voici des <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> et <a href="cadeau-traileur.html">pour un traileur</a>.</p>""", photo(*P_CHAT))}
 </section>
 <section class="ch-faq">
   <h2>Questions fréquentes</h2>
@@ -324,15 +341,15 @@ ecrire("cadeau-randonneur.html", "Idées de cadeaux pour un randonneur",
   <h3>7. Un récit de marche</h3><p>Pour les jours de pluie. Trois auteurs dont on entend souvent parler sur les chemins : Robert Louis Stevenson et son ânesse, Jean-Christophe Rufin sur le Camino del Norte, Sylvain Tesson à travers la France. Demandez à un proche s'il les a déjà.</p>
   <h3>8. Une formation aux premiers secours</h3><p>Ce n'est pas le paquet le plus drôle à ouvrir, mais il peut servir à tout le monde. La <a href="https://www.croix-rouge.fr/formation/prevention-et-secours-civique-de-niveau-1-psc1" rel="noopener">formation de la Croix-Rouge</a> est ouverte dès 10 ans, sans connaissances de départ.</p>
   <h3>9. Une journée libérée</h3><p>Garder les enfants, sortir le chien, aller le chercher en voiture au bout du chemin. Beaucoup de randos tiennent grâce à quelqu'un qui n'a pas marché.</p>
-  <h3>10. L'affiche de son chemin</h3><p>Celle-ci, c'est la nôtre. Le site dessine une rando déjà faite : le tracé, les étapes, les dates et les prénoms. Il vous faut la ville de départ, celle d'arrivée et les dates, ou sa <a href="affiche-trace-gpx.html">trace GPX</a>. Vous recevez un fichier, à faire imprimer où vous voulez. Pour une rando à venir, gardez l'idée pour le retour.</p>""", 'refuge livre secours journee affiche'.split(), photo(*P_OMBRE))}
+  <h3>10. L'affiche de son chemin</h3><p>Celle-ci, c'est la nôtre, et elle est gratuite en version Beta. Le site dessine une rando déjà faite : le tracé, les étapes, les dates et les prénoms. Il vous faut la ville de départ, celle d'arrivée et les dates, ou sa <a href="affiche-trace-gpx.html">trace GPX</a>. Vous recevez un fichier, à faire imprimer où vous voulez. Pour une rando à venir, gardez l'idée pour le retour.</p>""", 'refuge livre secours journee affiche'.split(), situation('cadeau-randonneur', "Affiche du chemin de Stevenson encadrée, tenue à deux mains au-dessus d'un emballage défait", True))}
 </section>
 <section>
-  <h2>Ce qu'il vaut mieux éviter</h2>
+  {duo(f"""<h2>Ce qu'il vaut mieux éviter</h2>
   <ul class="ch-steps">
     <li><b>Les chaussures.</b> Elles s'essaient en fin de journée, avec ses chaussettes et son mauvais caractère.</li>
     <li><b>Le sac à dos.</b> Il se règle sur un dos précis. Un bon d'achat fera mieux.</li>
     <li><b>Le gadget « au cas où ».</b> Tout ce qu'on emporte au cas où se porte à coup sûr.</li>
-  </ul>
+  </ul>""", photo(*P_OMBRE))}
 </section>
 <section class="ch-faq">
   <h2>Questions fréquentes</h2>
@@ -371,7 +388,7 @@ ecrire("cadeau-traileur.html", "Idées de cadeaux pour un traileur",
   <h3>2. Son ravitaillement préféré</h3><p>Regardez les emballages qui traînent dans son sac et rachetez les mêmes. Une découverte, c'est pour l'entraînement : l'estomac n'aime pas les surprises un jour de course.</p>
   <h3>3. Une flasque souple</h3><p>Ces gourdes se percent, s'égarent et prennent un goût. Vérifiez la contenance et la forme de celles de son sac.</p>
   <h3>4. Une lampe frontale</h3><p>Une bonne idée s'il court tôt, tard ou longtemps. S'il en a une, demandez-lui ce qui l'agace dans la sienne. Il vous répondra pendant vingt minutes, et vous saurez quoi choisir.</p>
-  <h3>5. Un dossard</h3><p>Le cadeau qui fait le plus plaisir, et le plus mal aux jambes. Laissez-le choisir la course et la distance, puis payez l'inscription. Si elle n'est pas encore ouverte, offrez une promesse sur papier.</p>""", 'chaussettes-trail gels flasque frontale dossard'.split(), photo(*P_CLOU))}
+  <h3>5. Un dossard</h3><p>Le cadeau qui fait le plus plaisir, et le plus mal aux jambes. Laissez-le choisir la course et la distance, puis payez l'inscription. Si elle n'est pas encore ouverte, offrez une promesse sur papier.</p>""", 'chaussettes gels flasque frontale dossard'.split(), photo(*P_CLOU))}
 </section>
 <section>
   <h2>Des cadeaux pour tout le reste</h2>
@@ -379,7 +396,7 @@ ecrire("cadeau-traileur.html", "Idées de cadeaux pour un traileur",
   <h3>7. Un week-end de reconnaissance</h3><p>Deux jours sur le parcours de son prochain objectif. Il court, vous visitez, et vous vous retrouvez pour le dîner.</p>
   <h3>8. Un massage</h3><p>À prévoir quelques jours après la course. Le lendemain, même les escaliers sont une épreuve qualificative.</p>
   <h3>9. Un porte-médailles</h3><p>Pour sortir les médailles de leur boîte à chaussures. Vérifiez d'abord qu'il ne les a pas laissées exprès dans la boîte à chaussures.</p>
-  <h3>10. L'affiche de sa course</h3><p>Celle-ci, c'est la nôtre. Vous déposez la trace GPX, le site dessine le parcours, le relief, la distance et le dénivelé, et vous ajoutez son prénom et la date. Vous recevez un fichier, à faire imprimer où vous voulez.</p>""", 'cloche reconnaissance massage medailles affiche'.split(), photo(P_BREVENT[0], P_BREVENT[1], 'Le col du Brévent. Photo <a href="https://commons.wikimedia.org/wiki/File:Col_du_Br%C3%A9vent_(51051946541).jpg" rel="noopener">Guilhem Vellut</a>, ' + CC2 + ', recadrée'))}
+  <h3>10. L'affiche de sa course</h3><p>Celle-ci, c'est la nôtre, et elle est gratuite en version Beta. Vous déposez la trace GPX, le site dessine le parcours, le relief, la distance et le dénivelé, et vous ajoutez son prénom et la date. Vous recevez un fichier, à faire imprimer où vous voulez.</p>""", 'cloche reconnaissance massage medailles affiche'.split(), situation('cadeau-traileur', "Affiche du trail des Houches aux Chapieux encadrée, tenue à deux mains au-dessus d'un emballage défait", True))}
 </section>
 <section>
   <h2>Un exemple : 36 km des Houches aux Chapieux</h2>
@@ -387,12 +404,12 @@ ecrire("cadeau-traileur.html", "Idées de cadeaux pour un traileur",
   <p class="muted small">Tracé d'une partie du Tour du Mont-Blanc dans OpenStreetMap (© contributeurs OpenStreetMap). La coureuse et la date sont fictives. Cet exemple montre une affiche, il ne prépare pas une sortie.</p>
 </section>
 <section>
-  <h2>Ce qu'il vaut mieux éviter</h2>
+  {duo(f"""<h2>Ce qu'il vaut mieux éviter</h2>
   <ul class="ch-steps">
     <li><b>Les chaussures.</b> Il a un avis sur chaque millimètre de semelle. Ne vous mêlez pas de cela.</li>
     <li><b>Le gilet et les bâtons.</b> Tout dépend de sa taille et de ses habitudes. Un bon d'achat fera mieux.</li>
     <li><b>La montre surprise.</b> Il compare les modèles depuis six mois et en a déjà choisi un.</li>
-  </ul>
+  </ul>""", VUE_TRAIL)}
 </section>
 <section class="ch-faq">
   <h2>Questions fréquentes</h2>
