@@ -264,6 +264,8 @@ ecrire("a-propos.html", "À propos",
   <ul class="ch-steps">
     <li>Il retrouve un chemin balisé entre un départ et une arrivée, ou reprend votre trace GPX.</li>
     <li>Il propose des étapes, que vous corrigez, puis dessine l'affiche.</li>
+    <li>Il peut y mettre vos photos : une petite photo sur la carte, ou une affiche entière faite avec elles. Elles restent dans votre navigateur. Deux styles proposent une photo du site en attendant la vôtre.</li>
+    <li>Il garde vos affiches dans « Mes cartes », sur votre appareil, ou dans un compte facultatif pour les retrouver ailleurs.</li>
     <li>Il vous donne un fichier PDF, JPG ou PNG. Il n'imprime pas et n'expédie rien.</li>
     <li>Il ne sert pas à préparer une randonnée : pour cela, prenez un topo-guide et une carte à jour.</li>
   </ul>
@@ -278,7 +280,7 @@ ecrire("a-propos.html", "À propos",
 </section>
 <section>
   <h2>Nous écrire</h2>
-  <p>Une erreur sur un chemin, une idée, une question d'association, de gîte ou de blog : <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> ou la page <a href="contact.html">Votre avis</a>. L'hébergeur et le statut du site sont dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+  <p>Une erreur sur un chemin, une idée, une question d'association, de gîte ou de blog : <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> ou la page <a href="contact.html">Votre avis</a>. L'hébergeur et le statut du site sont dans les <a href="mentions-legales.html">mentions légales</a>, et ce que deviennent vos données dans la <a href="confidentialite.html">politique de confidentialité</a>.</p>
 </section>
 <section class="ch-end">
   <a class="h-cta" href="./">Créer mon affiche</a>
