@@ -54,7 +54,7 @@ L'affiche occupe toute la feuille. Les mentions tiennent sur une ligne en bas (`
 - `js/zoom.js` : le zoom plein écran sur l'aperçu.
 - `js/salon.js` : l'aperçu au mur. La photo `assets/salon.jpg` est une image générée par IA (Canva) ; si vous la remplacez, réglez l'échelle dans `ROOM`.
 - `js/relief.js` : le chargement des altitudes du terrain pour ces styles.
-- `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px).
+- `assets/styles/` : les vignettes du choix de style (rendu du GR 70, 360 × 508 px). `assets/photos/` : les photos d'exemple des styles photo, montrées dans l'aperçu seulement.
 - `exemples/styles/` : chaque exemple dans chaque style (560 px de large), pour l'accueil et la page Exemples ; style et couleurs de chacun dans `exemples/index.json` (`style`, `colors`). À recalculer si un exemple ou un style change.
 - `js/model.js` : les calculs (étapes, km, dénivelé, dates).
 - `js/generate.js` : la première version automatique (chemin, villages, découpage en journées).

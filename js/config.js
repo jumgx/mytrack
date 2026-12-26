@@ -195,6 +195,7 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // names : les noms des étapes sont écrits sur la carte, et le côté de l'étiquette se règle (stage.side, stage.dy)
 // mono : le style a ses propres palettes en noir et blanc ; story : texte du récit ; quote, picto : citation et pictogramme affichés
 // turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
+// L'ordre est celui de l'affichage partout sur le site (classement du 26/12).
 export const STYLES = {
   carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true, quote: true, picto: true },
   recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin. Le texte se modifie dans l'onglet Textes.", story: true, quote: true, picto: true, free: "titre, points et villes d'étape",
@@ -203,17 +204,17 @@ export const STYLES = {
     colors: { bleu: { label: "Bleu et rose", c: ["#1F2FBF", "#FF9DB5"] }, rouge: { label: "Rouge et bleu pâle", c: ["#BF1F0C", "#C9E8F6"] }, vert: { label: "Vert et lilas", c: ["#0B5240", "#D8B9FF"] }, noir: { label: "Noir et jaune", c: ["#17150F", "#FFD21F"] } } },
   partir:    { label: "Partir, arriver", desc: "Deux de vos photos, celle du départ et celle de l'arrivée. Le chemin passe entre les deux.", photos: ["depart", "arrivee"], names: true },
   pleine:    { label: "Pleine page", desc: "Une de vos photos sur toute la feuille, et le chemin dans le ciel.", photos: ["pleine"] },
-  horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape. En plusieurs couleurs, ou d'une seule.", free: "une seule couleur",
-    colors: { multi: { label: "Plusieurs couleurs", c: ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#0C5A43"] }, ...Object.fromEntries([["Bleu", "#2B4C9B"], ["Vert", "#1F7A6C"], ["Terre", "#B4472A"], ["Rose", "#D9668A"], ["Ocre", "#D9982B"], ["Violet", "#6B4BB5"], ["Gris", "#5F6670"]].map(([label, c]) => [c, { label, c: [c] }])) } },
-  cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", free: "encre",
-    colors: { bleu: { label: "Encre bleue, titre rouge", c: ["#1B2C8A", "#D92B45"] }, noir: { label: "Encre noire, titre rouge", c: ["#1B1D22", "#D92B45"] }, vert: { label: "Encre verte", c: ["#0B6B4A"] }, violet: { label: "Encre violette", c: ["#5B2E9E"] }, brique: { label: "Encre brique", c: ["#B0401F"] } } },
-  mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.", names: true, mono: true, free: "relief",
-    colors: { vert: { label: "Vert et orange", c: ["#22675A", "#AACCB0", "#FF4A1C"] }, bleu: { label: "Bleu et jaune", c: ["#2B4089", "#AFBDDF", "#FFC21A"] }, terre: { label: "Terre et bleu", c: ["#8A4040", "#E6B99A", "#1238D6"] } } },
+  minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, quote: true, picto: true, names: true, free: "fond",
+    colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
   crete:     { label: "La ligne de crête", desc: "La carte, puis le récapitulatif ; entre les deux, le profil d'altitude.", photo: true, mono: true, free: "fond du récapitulatif",
     colors: { encre: { label: "Encre", c: ["#1B1D1A", "#CBD6C2", "#D92D27"] }, foret: { label: "Forêt", c: ["#113A2F", "#BFD6C4", "#F0501A"] }, nuit: { label: "Nuit", c: ["#16224F", "#BCCDE3", "#F2482E"] }, vin: { label: "Vin", c: ["#571A2B", "#E6C9B2", "#1C49D1"] },
       blanc: { label: "Fond blanc", c: ["#FFFFFF", "#AEC3B4", "#D92D27"], light: true }, casse: { label: "Fond blanc cassé", c: ["#F8F4EA", "#B9C4A4", "#D2401F"], light: true }, beige: { label: "Fond beige", c: ["#E9DCC3", "#C2B48F", "#B8321C"], light: true } } },
-  minimal:   { label: "Minimaliste", desc: "Un fond uni de la couleur de votre choix, le chemin et les noms.", photo: true, quote: true, picto: true, names: true, free: "fond",
-    colors: Object.fromEntries([["Vert", "#1F7A6C"], ["Brique", "#B4472A"], ["Bleu", "#2B4C9B"], ["Jaune", "#F2B632"], ["Sable", "#EFE6D6"], ["Rose", "#F3A9B5"], ["Nuit", "#1B2033"]].map(([label, c]) => [c, { label, c: [c] }])) },
+  horizons:  { label: "Les horizons", desc: "La ligne d'horizon réelle, calculée pour chaque étape. En plusieurs couleurs, ou d'une seule.", free: "une seule couleur",
+    colors: { multi: { label: "Plusieurs couleurs", c: ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#0C5A43"] }, ...Object.fromEntries([["Bleu", "#2B4C9B"], ["Vert", "#1F7A6C"], ["Terre", "#B4472A"], ["Rose", "#D9668A"], ["Ocre", "#D9982B"], ["Violet", "#6B4BB5"], ["Gris", "#5F6670"]].map(([label, c]) => [c, { label, c: [c] }])) } },
+  mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.", names: true, mono: true, free: "relief",
+    colors: { vert: { label: "Vert et orange", c: ["#22675A", "#AACCB0", "#FF4A1C"] }, bleu: { label: "Bleu et jaune", c: ["#2B4089", "#AFBDDF", "#FFC21A"] }, terre: { label: "Terre et bleu", c: ["#8A4040", "#E6B99A", "#1238D6"] } } },
+  cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", free: "encre",
+    colors: { bleu: { label: "Encre bleue, titre rouge", c: ["#1B2C8A", "#D92B45"] }, noir: { label: "Encre noire, titre rouge", c: ["#1B1D22", "#D92B45"] }, vert: { label: "Encre verte", c: ["#0B6B4A"] }, violet: { label: "Encre violette", c: ["#5B2E9E"] }, brique: { label: "Encre brique", c: ["#B0401F"] } } },
   pixel:     { label: "Pixel", desc: "La carte d'un jeu d'aventure : le vrai relief en terrasses, une maison par étape, le profil comme niveau à parcourir.", names: true, picto: true,
     colors: { ete: { label: "Été", c: ["#77BF55", "#3C8FD9", "#262457"] }, automne: { label: "Automne", c: ["#D69F4B", "#D9542B", "#4A1F33"] }, hiver: { label: "Hiver", c: ["#E6F2FC", "#A3C2E3", "#1C2D55"] }, poche: { label: "Écran de poche", c: ["#12372A", "#3C6E47", "#8DB255", "#DDE8A3"] }, nuit: { label: "Quatre tons, nuit", c: ["#1A1440", "#5A3E9E", "#F07A8C", "#FFE7B8"] } } },
   blocs:     { label: "Blocs", desc: "Le vrai relief construit en cubes, comme dans un jeu de construction : une maison par étape, une balise à l'arrivée.", names: true, picto: true,

@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=71";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=71")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=72";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=72")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=71`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=72`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -186,9 +186,11 @@ function renderPick() {
 const WALLS = { carte: "#dde5cf", recit: "#f3d9c4", frontiere: "#ffd3dd", horizons: "#f9de9c", cahier: "#d5dff3", mosaique: "#cfe0d6", crete: "#dcd6c6", minimal: "#c9ddd8", pixel: "#bfe0f5", blocs: "#cfe3f7", manga: "#d9d9d9", kawaii: "#fbd9e6", pop: "#ffe98a" };
 const TRAILS = ["gr70", "gr65", "tmb", "gr20", "gr71"];   // ordre des chemins connus
 let trail = "gr70", trailPicked = false, tried = "";   // chemin montré ; chemin essayé dans le formulaire
-const trailOf = k => examples.find(e => e.file.startsWith(k));
+// Tant qu'aucun chemin n'est choisi, chaque style est montré sur le chemin qui lui va le mieux (26/12)
+const VEDETTES = { carte: "tmb", recit: "gr65", frontiere: "gr70", partir: "gr65", pleine: "gr65", minimal: "tmb", crete: "gr20", horizons: "gr70", mosaique: "gr71", cahier: "gr65", pixel: "tmb", blocs: "gr20", manga: "gr71", kawaii: "gr70", pop: "gr20" };
+const trailOf = k => examples.find(e => e.file.startsWith(k)), shown = s => trailPicked ? trail : VEDETTES[s] || trail;
 // le style est repris avec les couleurs de l'affiche montrée
-function choosePoster(k) { pickStyle(k, trailOf(trail)?.colors[k]); renderHome(); }
+function choosePoster(k) { pickStyle(k, trailOf(shown(k))?.colors[k]); renderHome(); }
 function chooseTrail(k) {
   trail = tried = k; trailPicked = true;
   const ex = trailOf(k), [a, b] = ex.ends;
@@ -213,21 +215,22 @@ const near = window.IntersectionObserver && new IntersectionObserver(l => {
 function laterSrc(im, u) { im._src = u; if (im._near || !near) setSrc(im, u); else near.observe(im); }
 async function renderHome() {
   try { await loadExamples(); } catch { return; }   // sans les exemples, le formulaire marche quand même
-  const ex = trailOf(trail), k = picked.style, big = STYLES[k].photos && !trailPicked ? trailOf("gr65") : ex;   // styles faits de photos : Compostelle d'abord (26/12)
-  pickStyle(k, ex.colors[k]);   // ce qu'on voit est ce qu'on obtient
+  const ex = trailOf(trail), k = picked.style, big = trailOf(shown(k));
+  pickStyle(k, big.colors[k]);   // ce qu'on voit est ce qu'on obtient
   for (const el of document.querySelectorAll("[data-wall]")) el.style.backgroundColor = WALLS[k];
   setSrc($("home-poster"), exImage(big, k)); $("home-poster").alt = `Affiche ${exOf(big, k).title}, style ${STYLES[k].label}`;
-  $("home-style").textContent = STYLES[k].label;
+  $("home-style").textContent = STYLES[k].label; $("home-trail").textContent = big.short;
+  $("gal-lead").textContent = trailPicked ? "Un seul chemin" : "Des chemins phares";
   trailChips($("home-trails"), tried, chooseTrail);
-  trailChips($("gallery-trails"), trail, t => { trail = t; trailPicked = true; pickStyle(picked.style, trailOf(t).colors[picked.style]); renderHome(); });
+  trailChips($("gallery-trails"), trailPicked ? trail : "", t => { trail = t; trailPicked = true; pickStyle(picked.style, trailOf(t).colors[picked.style]); renderHome(); });
   const box = $("home-styles");
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/mini/${s}.jpg?v=71" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=72`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -235,14 +238,14 @@ async function renderHome() {
   if (!grid.children.length) {
     for (const [s, v] of Object.entries(STYLES)) {
       const b = document.createElement("button"); b.type = "button"; b.dataset.k = s;
-      b.innerHTML = `<img alt="" width="560" height="747" loading="lazy" decoding="async">${esc(v.label)}`;
+      b.innerHTML = `<img alt="" width="560" height="747" loading="lazy" decoding="async"><span>${esc(v.label)}<small></small></span>`;
       b.setAttribute("aria-label", `Choisir le style ${v.label}`);
       b.addEventListener("click", () => { choosePoster(s); toTop(); }); grid.appendChild(b);
     }
     grid.insertAdjacentHTML("beforeend", `<a href="#infos" data-start><span>Et votre chemin&nbsp;?</span>Créer mon affiche</a>`);
   }
-  for (const b of grid.querySelectorAll("button")) laterSrc(b.querySelector("img"), exImage(ex, b.dataset.k));
-  for (const im of document.querySelectorAll("#accueil [data-ex]")) laterSrc(im, exImage(ex, im.dataset.ex));
+  for (const b of grid.querySelectorAll("button")) { const t = trailOf(shown(b.dataset.k)); laterSrc(b.querySelector("img"), exImage(t, b.dataset.k)); b.querySelector("small").textContent = t.short; }
+  for (const im of document.querySelectorAll("#accueil [data-ex]")) laterSrc(im, exImage(trailOf(shown(im.dataset.ex)), im.dataset.ex));
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   $("how-from").textContent = ex.from; $("how-to").textContent = ex.to;
   $("how-start").textContent = day(ex.start); $("how-end").textContent = day(ex.end);
@@ -946,7 +949,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=71`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=72`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1043,7 +1046,7 @@ async function openCompare() {
     if (id !== compareId) return;
     const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
     try {
-      await renderPoster(off, withPhoto(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
+      await renderPoster(off, await withExample(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
       if (id !== compareId) return;
       cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
       const t = document.createElement("canvas"); t.width = f.landscape ? 254 : 180; t.height = Math.round(t.width * f.h / f.w);
@@ -1827,7 +1830,7 @@ const zoom = createZoom(
   { box: $("zoom"), stage: $("zoom-stage"), canvas: $("zoom-canvas"), out: $("zoom-level"), minus: $("zoom-minus"), plus: $("zoom-plus"), fit: $("zoom-fit"), close: $("zoom-close"), status: $("zoom-status") },
   { render: async canvas => {
     const f = sizeOf(state), px = Math.min(ZOOM_PX / Math.min(f.w, f.h), Math.sqrt(15e6 / (f.w * f.h)));   // px par mm
-    await renderPoster(canvas, withPhoto(buildModel(state)), pageLayout(state, px), {});
+    await renderPoster(canvas, Object.assign(await withExample(buildModel(state)), { aide: true }), pageLayout(state, px), {});
     if (WATERMARK) await watermark(canvas);
   } });
 
@@ -1863,7 +1866,7 @@ async function drawWall() {
     if (id !== wallId) return;
     if (!wallPosters.has(k)) {
       const c = document.createElement("canvas"), s = { ...state, format: k };
-      await renderPoster(c, withPhoto(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
+      await renderPoster(c, await withExample(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
       if (WATERMARK) await watermark(c);
       if (id !== wallId) return;
       wallPosters.set(k, c);
@@ -1911,6 +1914,18 @@ function withPhoto(model) {
   if (!model.empty && STYLES[styleOf(model.style)].photos) model.photos = Object.fromEntries(STYLES[styleOf(model.style)].photos.map(k => [k, slotOf(k, model)]));
   return model;
 }
+// Tant que la personne n'a pas mis sa photo, l'aperçu montre une photo d'exemple. Elle ne va ni dans le fichier
+// téléchargé, ni dans l'image partagée, qui passent par withPhoto seul (26/12).
+const EXEMPLES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
+async function withExample(model) {
+  withPhoto(model);
+  await Promise.all(Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(async ([k, s]) => {
+    const u = `assets/photos/${k}.jpg?v=72`; let p = exImgs.get(u);
+    if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
+    try { s.exemple = { ...EXEMPLES[k], img: await p }; } catch { exImgs.delete(u); }
+  }));
+  return model;
+}
 // Photos des styles « Partir, arriver » et « Pleine page » : une par place, gardées chacune sous son numéro pour que
 // chaque affiche retrouve les siennes. L'affiche enregistrée ne contient que ce numéro, le cadrage et la légende ;
 // la date et le lieu lus dans le fichier restent avec l'image, dans ce navigateur.
@@ -1949,7 +1964,7 @@ function renderSlots() {
   const box = $("photo-slots"), list = STYLES[styleOf(state.style)].photos || [], sig = list.map(k => k + state.photos[k].id + !!slotImgs.get(state.photos[k].id)).join();
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans photo, un paysage dessiné tient la place.</p>`;
+    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans photo, l'aperçu montre un exemple, et le fichier téléchargé un paysage dessiné.</p>`;
     for (const k of list) {
       const s = state.photos[k], p = slotImgs.get(s.id), el = document.createElement("div"), range = (key, label, min, max) => `<label class="field">${label}<input type="range" data-k="${key}" min="${min}" max="${max}" step="1"></label>`;
       el.className = "slot"; el.dataset.slot = k;
@@ -1979,6 +1994,21 @@ function renderSlots() {
   for (const el of box.querySelectorAll(".slot")) for (const i of el.querySelectorAll("[data-k]")) if (i !== document.activeElement) {
     const v = state.photos[el.dataset.slot][i.dataset.k]; if (i.type === "checkbox") i.checked = v !== false; else i.value = i.type === "range" ? Math.round(v * 100) : v;
   }
+}
+// Boutons posés sur l'aperçu tant qu'une photo manque : ils ouvrent l'onglet Photo, à la bonne place
+const PICK = { pleine: "Choisir ma photo", depart: "Photo du départ", arrivee: "Photo de l'arrivée" };
+function renderPickPhoto(model) {
+  const box = $("pick-photo"), list = model.empty ? [] : Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(([k]) => k), sig = list.join();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig; box.hidden = !list.length; box.replaceChildren(...list.map(k => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pick " + k; b.textContent = PICK[k]; b.setAttribute("aria-label", k === "pleine" ? PICK[k] : "Choisir la " + PICK[k].toLowerCase());
+    b.addEventListener("click", () => {
+      selectTab("photo"); const el = $("photo-slots").querySelector(`[data-slot=${k}]`); if (!el) return;
+      el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" }); el.querySelector("input[type=file]").focus({ preventScroll: true });
+      el.classList.remove("vu"); void el.offsetWidth; el.classList.add("vu");
+    });
+    return b;
+  }));
 }
 // légendes proposées, visibles dans les champs vides
 function slotPlaceholders(model) {
@@ -2062,7 +2092,8 @@ async function renderPreview() {
   const id = ++renderId;
   await loadSlots(); if (id !== renderId) return;   // après « Annuler » ou l'ouverture d'une autre affiche
   renderSlots();
-  const model = withPhoto(buildModel(state)); model.aide = true; slotPlaceholders(model);
+  const model = await withExample(buildModel(state)); if (id !== renderId) return;
+  slotPlaceholders(model); renderPickPhoto(model);
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model); renderStory();
@@ -2281,7 +2312,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=71")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=72")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

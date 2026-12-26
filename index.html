@@ -34,8 +34,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=71">
-<link rel="stylesheet" href="css/avis.css?v=71">
+<link rel="stylesheet" href="css/app.css?v=72">
+<link rel="stylesheet" href="css/avis.css?v=72">
 </head>
 <body>
 <script>
@@ -116,16 +116,16 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=71" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=72" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
-        <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>quinze</span> styles</p>
+        <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>quinze</span> styles<small id="home-trail">Stevenson</small></p>
       </div>
     </div>
   </header>
   <div class="h-rest">
     <section class="h-styles" id="styles-galerie" aria-labelledby="gal-title"><div class="h-w">
-      <div class="h-head"><h2 id="gal-title">Un seul chemin, <span data-nb-styles>quinze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
+      <div class="h-head"><h2 id="gal-title"><span id="gal-lead">Des chemins phares</span>, <span data-nb-styles>quinze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
       <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>. Vous avez votre propre trace&nbsp;? Voyez <a href="affiche-trace-gpx.html">l'affiche à partir d'un fichier GPX</a>. Pour un cadeau ou pour vous, lisez <a href="souvenir-de-randonnee.html">cinq idées de souvenirs de rando</a>.</p>
@@ -473,7 +473,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <p class="sb-warn" id="pair-warn" role="status" hidden>Ces deux couleurs se ressemblent : les noms seront difficiles à lire. Choisissez-en une nettement plus foncée que l'autre.</p>
       </div>
       <div id="warnings"></div>
-      <div class="canvas-wrap"><canvas id="preview"></canvas><button type="button" class="icon-b" id="btn-zoom" aria-label="Zoomer sur l'aperçu" title="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5M10.5 7.5v6m-3-3h6"/><circle cx="10.5" cy="10.5" r="7.5"/></svg></button><div id="preview-busy" hidden role="status"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc2"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc2)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><span class="wait-msg">On déplie la carte…</span><span class="wait-step"></span></div></div>
+      <div class="canvas-wrap"><canvas id="preview"></canvas><div id="pick-photo" hidden></div><button type="button" class="icon-b" id="btn-zoom" aria-label="Zoomer sur l'aperçu" title="Zoomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16l5 5M10.5 7.5v6m-3-3h6"/><circle cx="10.5" cy="10.5" r="7.5"/></svg></button><div id="preview-busy" hidden role="status"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc2"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc2)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><span class="wait-msg">On déplie la carte…</span><span class="wait-step"></span></div></div>
       <p class="muted small center" id="preview-info"></p>
       <p class="center"><button type="button" class="pill ghost-b small" id="btn-wall">Voir au mur, à l'échelle</button></p>
     </main>
@@ -679,37 +679,37 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=71",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=71",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=71",
-  "./js/bd.js": "./js/bd.js?v=71",
-  "./js/blocs.js": "./js/blocs.js?v=71",
-  "./js/compteurs.js": "./js/compteurs.js?v=71",
-  "./js/config.js": "./js/config.js?v=71",
-  "./js/credits.js": "./js/credits.js?v=71",
-  "./js/envoi.js": "./js/envoi.js?v=71",
-  "./js/exif.js": "./js/exif.js?v=71",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=71",
-  "./js/generate.js": "./js/generate.js?v=71",
-  "./js/gpx.js": "./js/gpx.js?v=71",
-  "./js/history.js": "./js/history.js?v=71",
-  "./js/mesure.js": "./js/mesure.js?v=71",
-  "./js/model.js": "./js/model.js?v=71",
-  "./js/photos.js": "./js/photos.js?v=71",
-  "./js/pictos.js": "./js/pictos.js?v=71",
-  "./js/pixel.js": "./js/pixel.js?v=71",
-  "./js/poster.js": "./js/poster.js?v=71",
-  "./js/print.js": "./js/print.js?v=71",
-  "./js/recit.js": "./js/recit.js?v=71",
-  "./js/relief.js": "./js/relief.js?v=71",
-  "./js/salon.js": "./js/salon.js?v=71",
-  "./js/sources.js": "./js/sources.js?v=71",
-  "./js/styles.js": "./js/styles.js?v=71",
-  "./js/telecharger.js": "./js/telecharger.js?v=71",
-  "./js/traces.js": "./js/traces.js?v=71",
-  "./js/voies.js": "./js/voies.js?v=71",
-  "./js/zip.js": "./js/zip.js?v=71",
-  "./js/zoom.js": "./js/zoom.js?v=71"
+  "./js/avis.js": "./js/avis.js?v=72",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=72",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=72",
+  "./js/bd.js": "./js/bd.js?v=72",
+  "./js/blocs.js": "./js/blocs.js?v=72",
+  "./js/compteurs.js": "./js/compteurs.js?v=72",
+  "./js/config.js": "./js/config.js?v=72",
+  "./js/credits.js": "./js/credits.js?v=72",
+  "./js/envoi.js": "./js/envoi.js?v=72",
+  "./js/exif.js": "./js/exif.js?v=72",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=72",
+  "./js/generate.js": "./js/generate.js?v=72",
+  "./js/gpx.js": "./js/gpx.js?v=72",
+  "./js/history.js": "./js/history.js?v=72",
+  "./js/mesure.js": "./js/mesure.js?v=72",
+  "./js/model.js": "./js/model.js?v=72",
+  "./js/photos.js": "./js/photos.js?v=72",
+  "./js/pictos.js": "./js/pictos.js?v=72",
+  "./js/pixel.js": "./js/pixel.js?v=72",
+  "./js/poster.js": "./js/poster.js?v=72",
+  "./js/print.js": "./js/print.js?v=72",
+  "./js/recit.js": "./js/recit.js?v=72",
+  "./js/relief.js": "./js/relief.js?v=72",
+  "./js/salon.js": "./js/salon.js?v=72",
+  "./js/sources.js": "./js/sources.js?v=72",
+  "./js/styles.js": "./js/styles.js?v=72",
+  "./js/telecharger.js": "./js/telecharger.js?v=72",
+  "./js/traces.js": "./js/traces.js?v=72",
+  "./js/voies.js": "./js/voies.js?v=72",
+  "./js/zip.js": "./js/zip.js?v=72",
+  "./js/zoom.js": "./js/zoom.js?v=72"
 } }
 </script>
 <script>
@@ -719,6 +719,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=71"></script>
+<script type="module" src="js/app.js?v=72"></script>
 </body>
 </html>
