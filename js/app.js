@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=73";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=73")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=74";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=74")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=73`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=74`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -230,7 +230,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=73`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=74`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -949,7 +949,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=73`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=74`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1046,7 +1046,7 @@ async function openCompare() {
     if (id !== compareId) return;
     const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
     try {
-      await renderPoster(off, await withExample(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
+      await renderPoster(off, await withPhoto(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
       if (id !== compareId) return;
       cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
       const t = document.createElement("canvas"); t.width = f.landscape ? 254 : 180; t.height = Math.round(t.width * f.h / f.w);
@@ -1830,7 +1830,7 @@ const zoom = createZoom(
   { box: $("zoom"), stage: $("zoom-stage"), canvas: $("zoom-canvas"), out: $("zoom-level"), minus: $("zoom-minus"), plus: $("zoom-plus"), fit: $("zoom-fit"), close: $("zoom-close"), status: $("zoom-status") },
   { render: async canvas => {
     const f = sizeOf(state), px = Math.min(ZOOM_PX / Math.min(f.w, f.h), Math.sqrt(15e6 / (f.w * f.h)));   // px par mm
-    await renderPoster(canvas, Object.assign(await withExample(buildModel(state)), { aide: true }), pageLayout(state, px), {});
+    await renderPoster(canvas, await withPhoto(buildModel(state)), pageLayout(state, px), {});
     if (WATERMARK) await watermark(canvas);
   } });
 
@@ -1866,7 +1866,7 @@ async function drawWall() {
     if (id !== wallId) return;
     if (!wallPosters.has(k)) {
       const c = document.createElement("canvas"), s = { ...state, format: k };
-      await renderPoster(c, await withExample(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
+      await renderPoster(c, await withPhoto(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
       if (WATERMARK) await watermark(c);
       if (id !== wallId) return;
       wallPosters.set(k, c);
@@ -1909,20 +1909,17 @@ async function setPhoto(file) {
   photoImg = await blobToImg(blob);
   Object.assign(state.photo, { on: true, x: null, y: null });
 }
-function withPhoto(model) {
-  if (!model.empty && state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
-  if (!model.empty && STYLES[styleOf(model.style)].photos) model.photos = Object.fromEntries(STYLES[styleOf(model.style)].photos.map(k => [k, slotOf(k, model)]));
-  return model;
-}
-// Tant que la personne n'a pas mis sa photo, l'aperçu montre une photo d'exemple. Elle ne va ni dans le fichier
-// téléchargé, ni dans l'image partagée, qui passent par withPhoto seul (26/12).
-const EXEMPLES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
-async function withExample(model) {
-  withPhoto(model);
-  await Promise.all(Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=73`; let p = exImgs.get(u);
+// Tant que la personne n'a pas mis sa photo, une photo proposée tient la place, dans l'aperçu comme dans le fichier (26/12)
+const PROPOSEES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
+async function withPhoto(model) {
+  if (model.empty) return model;
+  if (state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
+  const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
+  model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
+  await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
+    const u = `assets/photos/${k}.jpg?v=74`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
-    try { s.exemple = { ...EXEMPLES[k], img: await p }; } catch { exImgs.delete(u); }
+    try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
   return model;
 }
@@ -1964,7 +1961,7 @@ function renderSlots() {
   const box = $("photo-slots"), list = STYLES[styleOf(state.style)].photos || [], sig = list.map(k => k + state.photos[k].id + !!slotImgs.get(state.photos[k].id)).join();
   if (box.dataset.sig !== sig) {
     box.dataset.sig = sig;
-    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans photo, l'aperçu montre un exemple, et le fichier téléchargé un paysage dessiné.</p>`;
+    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans la vôtre, une photo proposée, prise sur le chemin de Compostelle, reste sur l'affiche et dans le fichier.</p>`;
     for (const k of list) {
       const s = state.photos[k], p = slotImgs.get(s.id), el = document.createElement("div"), range = (key, label, min, max) => `<label class="field">${label}<input type="range" data-k="${key}" min="${min}" max="${max}" step="1"></label>`;
       el.className = "slot"; el.dataset.slot = k;
@@ -2092,7 +2089,7 @@ async function renderPreview() {
   const id = ++renderId;
   await loadSlots(); if (id !== renderId) return;   // après « Annuler » ou l'ouverture d'une autre affiche
   renderSlots();
-  const model = await withExample(buildModel(state)); if (id !== renderId) return;
+  const model = await withPhoto(buildModel(state)); if (id !== renderId) return;
   slotPlaceholders(model); renderPickPhoto(model);
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
@@ -2312,7 +2309,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=73")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=74")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

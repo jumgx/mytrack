@@ -1,6 +1,6 @@
 // Styles faits avec les photos de la personne (26/12) :
 //   partir : le chemin sépare la photo du départ et celle de l'arrivée ; pleine : une photo sur toute la feuille.
-// Les photos restent dans le navigateur (js/app.js). Sans photo, l'aperçu montre une photo d'exemple (withExample) et le fichier un paysage dessiné.
+// Les photos restent dans le navigateur (js/app.js). Sans photo, une photo proposée (withPhoto) tient la place ; un paysage dessiné, si elle ne charge pas.
 
 const DIT = {
   fr: { a: "Partir", b: "Arriver", veille: "la veille du départ", photo: (km, j, h) => [`Photo prise${km != null ? ` au km ${km}` : ""}`, j && `le ${j}${h ? ` à ${h}` : ""}`].filter(Boolean).join(", "), h: (h, m) => `${h} h ${m}` },
@@ -51,19 +51,16 @@ function fond(c, d, cle, x0, x1, nom) {
     const iw = s.img.naturalWidth || s.img.width, ih = s.img.naturalHeight || s.img.height, e = Math.max(w / iw, h / ih) * (+s.z || 1);
     c.imageSmoothingQuality = "high"; c.drawImage(s.img, x0 - (iw * e - w) * (s.x ?? .5), -(ih * e - h) * (s.y ?? .5), iw * e, ih * e);
     const ppp = Math.round(25.4 * d.mm / e);
-    if (ppp < 100 && s !== ex) d.issues.push(`${nom} un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez le fichier d'origine ou réduisez son zoom.`);
+    if (s === ex) d.issues.push(`${nom} est celle que nous proposons, prise sur le chemin de Compostelle. Pour mettre la vôtre, ouvrez l'onglet Photo.${ppp < 100 ? ` À ce format, elle n'a que ${ppp} pixels par pouce : elle risque d'être floue une fois imprimée.` : ""}`);
+    else if (ppp < 100) d.issues.push(`${nom} un peu petite pour ce format : ${ppp} pixels par pouce une fois imprimée. En dessous de 100, elle risque d'être floue : prenez le fichier d'origine ou réduisez son zoom.`);
   } else {
-    paysage(c, x0, x1, h, cle); d.issues.push(`${nom} manque : celle de l'aperçu est un exemple, elle n'est pas dans votre fichier. Un paysage dessiné prend sa place. Ajoutez la vôtre dans l'onglet Photo.`);
+    paysage(c, x0, x1, h, cle); d.issues.push(`${nom} manque : un paysage dessiné prend sa place. Ajoutez la vôtre dans l'onglet Photo.`);
   }
   if (d.mono) { c.globalCompositeOperation = "saturation"; c.fillStyle = "#808080"; c.fillRect(x0, 0, w, h); c.globalCompositeOperation = "source-over"; }
   // le chemin est blanc : un ciel pâle est assombri, juste ce qu'il faut
   const voile = Math.max(.08, Math.min(.66, (clair(c, d.k, x0, 0, w, h * .3) - .42) * 1.35)), g = c.createLinearGradient(0, 0, 0, h * .62), ton = d.mono ? "40,40,40" : "44,68,92";
   g.addColorStop(0, `rgba(${ton},${voile})`); g.addColorStop(.5, `rgba(${ton},${voile * .7})`); g.addColorStop(1, `rgba(${ton},0)`); c.fillStyle = g; c.fillRect(x0, 0, w, h);
   c.fillStyle = "rgba(20,16,10,.1)"; c.fillRect(x0, 0, w, h);
-  if (!own?.img && d.aide) {   // zoom : la photo n'est pas celle de la personne
-    const y = h * .5, t = ex ? "Photo d'exemple" : "Votre photo ici"; c.font = `600 22px "Familjen Grotesk"`; const l = c.measureText(t).width, cx = x0 + w * (cle === "depart" ? .4 : cle === "arrivee" ? .6 : .5);
-    c.fillStyle = "rgba(20,24,20,.55)"; c.beginPath(); c.rect(cx - l / 2 - 18, y - 27, l + 36, 42); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(t, cx, y + 2); c.textAlign = "left";
-  }
   c.restore();
 }
 function bas(c, d, y) { const g = c.createLinearGradient(0, y, 0, d.HF); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.55, "rgba(0,0,0,.5)"); g.addColorStop(1, "rgba(0,0,0,.78)"); c.fillStyle = g; c.fillRect(0, y, d.WF, d.HF - y); }
