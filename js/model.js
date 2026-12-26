@@ -206,7 +206,7 @@ export function buildModel(state) {
   const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : direct ? "" : "—");
   const topEle = maxElevation(track);
   const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : direct ? "" : "—");
-  // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (Julie, 22/12)
+  // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (22/12)
   const day = stops.length === 1 && !stops[0].restAfter;
   // deux étapes le même jour (deux sorties assemblées) : un seul jour
   const nDays = stops.length + stops.filter(s => s.restAfter).length - stops.filter((s, i) => i && s.date && stops[i - 1].date && +s.date === +stops[i - 1].date).length;
@@ -214,7 +214,7 @@ export function buildModel(state) {
 
   let startName = state.start?.name || "";
   const endName = stops.at(-1)?.name || "";
-  // champs facultatifs : affichés seulement s'ils ont été personnalisés (demande de Julie, 21/12).
+  // champs facultatifs : affichés seulement s'ils ont été personnalisés (demande du 21/12).
   // `suggested` sert de proposition dans le formulaire.
   const fill = t => t.replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
   const subtitle = state.subtitle ? fill(state.subtitle) : "";
@@ -239,7 +239,7 @@ export function buildModel(state) {
     }
   }
 
-  const joined = { frontiere: "La frontière", recit: "Le récit" }[styleOf(state.style)];
+  const joined = { frontiere: "La frontière", recit: "Le récit", partir: "Partir, arriver" }[styleOf(state.style)];
   if (joined && track.some(p => p[4])) warnings.push(`Vous avez laissé un vide entre deux traces. « ${joined} » a besoin d'une ligne continue : le vide y est relié en ligne droite, sans compter dans les km.`);
 
   const lastDate = stops.at(-1)?.date || start;

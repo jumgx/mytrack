@@ -11,6 +11,7 @@ import { loadRelief } from "./relief.js";
 import { pixel } from "./pixel.js";
 import { manga, kawaii, pop } from "./bd.js";
 import { blocs } from "./blocs.js";
+import { partir, pleine } from "./photos.js";
 
 // ================================================================== textes, dans les trois langues
 const elide = n => /^[AEIOUYÉÈÊÀÂÎÔÛŒ]/i.test(n);
@@ -50,6 +51,7 @@ async function loadStyleFonts(sample) {
   const t = [...new Set(sample + "0123456789 km,.")].join("");
   await Promise.all(["500", "600", "700"].map(w => `${w} 20px "Barlow Condensed"`)
     .concat(["Archivo", "Schibsted Grotesk", "Bricolage Grotesque", "Familjen Grotesk", "IBM Plex Sans Condensed"].map(f => `${f[0] === "I" ? 400 : 600} 20px "${f}"`))
+    .concat(['400 20px "Young Serif"', '500 20px "Big Shoulders Display"', '700 20px "Big Shoulders Display"', '800 20px "Big Shoulders Display"'])
     .map(f => document.fonts.load(f, t).catch(() => null)));
 }
 
@@ -493,14 +495,14 @@ async function cahier(c, d, choice) {
 
 // Noms des étapes sur la carte, sans chevaucher le chemin ni les autres noms (minimaliste, mosaïque).
 // it : [{ s : étape, p : point }] ; halo : couleur sous les lettres ; r : rayon des repères ; pris : places déjà occupées
-function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite = [] }) {
+function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite = [], gras = 600 }) {
   const { W } = d, pris = it.map(({ p }) => [p[0] - r - 2, p[1] - r - 2, 2 * r + 4, 2 * r + 4]).concat(evite.map(b => [b[0], b[1], b[2] - b[0], b[3] - b[1]])), R0 = r + 13;
   const libre = (x, y, w, h) => { if (x < 30 || x + w > W - 30 || y < 40 || y + h > bas - 10) return -1; for (const b of pris) if (x < b[0] + b[2] + 8 && b[0] < x + w + 8 && y < b[1] + b[3] + 3 && b[1] < y + h + 3) return -1; let m = 99; for (const t of P) { const dx = Math.max(x - t[0], 0, t[0] - x - w), dy = Math.max(y - t[1], 0, t[1] - y - h); if (dx < m && dy < m) m = Math.min(m, Math.hypot(dx, dy)); } return m < 11 ? -1 : m; };
   d.handFirst(it, o => o.s).forEach(({ s, p }) => {
     if (!s.name) return;
     const sub = d.day ? s.gps || "" : "", zs = S * .72, h = S + (sub ? zs * 1.25 : 0);
     c.font = `400 ${zs}px ${F}`; const ws = sub ? c.measureText(sub).width : 0;
-    c.font = `600 ${S}px ${F}`; const w = Math.max(ws, c.measureText(s.name).width); let b = null;
+    c.font = `${gras} ${S}px ${F}`; const w = Math.max(ws, c.measureText(s.name).width); let b = null;
     // côté et décalage choisis dans Étapes ; sinon, la place libre la plus proche
     const cotes = s.side === "L" ? [-1] : s.side === "R" ? [1] : [1, -1];
     const lieux = R => s.dy ? cotes.map(sd => [sd, sd * R, s.dy, 0]) : cotes.flatMap(sd => [0, -.35, .35, -.7, .7, -1, 1].map(v => [sd, sd * R * Math.sqrt(1 - v * v * .98), v * R, Math.abs(v)]));
@@ -517,7 +519,7 @@ function poserNoms(c, d, it, P, { S, F, INK, halo, bas, r, fond = false, evite =
       txt(c, t, xt, y, font, INK, al);
     };
     if (fond) { c.fillStyle = halo; c.globalAlpha = .85; c.fillRect(b.x - 4, b.y - 1, w + 8, h + 3); c.globalAlpha = 1; }
-    ecrire(s.name, b.y + S * .84, `600 ${S}px ${F}`); if (sub) ecrire(sub, b.y + S + zs * .95, `400 ${zs}px ${F}`);
+    ecrire(s.name, b.y + S * .84, `${gras} ${S}px ${F}`); if (sub) ecrire(sub, b.y + S + zs * .95, `400 ${zs}px ${F}`);
   });
   return pris;
 }
@@ -566,7 +568,7 @@ async function mosaique(c, d, ton) {
   const disc = (p, r) => { c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); };
   if (d.many) d.stops.filter(q => q.onMap === false).forEach(q => disc(f(d.at(q.km)), 4));
   if (!d.loop) disc(f(d.at(0)), 10);
-  // noms des étapes dont la case « Carte » est cochée (Julie, 22/12)
+  // noms des étapes dont la case « Carte » est cochée (22/12)
   poserNoms(c, d, [d.zero, ...d.shown].slice(d.loop && d.stops.at(-1).onMap !== false ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) })), S.filter((_, i) => i % 6 === 0),
     { S: n > 13 ? 17 : 20, F, INK, halo: P[8], bas: MH - 6, r: 14 });
   c.textBaseline = "middle"; d.shown.forEach(q => { const p = f(d.at(q.km)); disc(p, d.day ? 10 : 14); if (!d.day) txt(c, `${q.n}`, p[0], p[1] + 1, `700 16px ${F}`, INK, "center"); }); c.textBaseline = "alphabetic";
@@ -696,7 +698,7 @@ async function crete(c, d, ton) {
   for (let i = 0; i <= N; i++) { let a = 0; for (let j = 0; j < 5; j++) a += d.at(clamp((i + (j - 2) / 5) / N * d.totalKm, 0, d.totalKm))[2] || 0; al.push(a / 5); }
   const am = Math.min(...al), ax = Math.max(...al), Y = a => C0 + CH * (1 - (a - am) / (ax - am || 1)), cr = al.map((a, i) => [X0 + i, Y(a)]);
   c.fillStyle = BASE; line(c, [[0, H], [0, cr[0][1]], ...cr, [WF, cr.at(-1)[1]], [WF, H]]); c.closePath(); c.fill();
-  // pas de trait sur la crête, même sur fond clair (Julie, 22/12)
+  // pas de trait sur la crête, même sur fond clair (22/12)
   let der = -99;
   if (!d.day) L.forEach(v => {
     const x = X0 + v.km / d.totalKm * N, y = Y(al[clamp(Math.round(x - X0), 0, N)]);
@@ -728,7 +730,7 @@ async function minimal(c, d, choice) {
   const LQ = d.large ? W - 120 : Math.min(W - 140, 820), Q = citation(c, d, F, 19, LQ), hq = Q ? Q.h + 22 : 0;   // la citation, sous les dates
   const P0 = d.samp(0, d.totalKm, .08, 3), BAS = H - (d.large ? 145 : 262) - hq, sx = d.small ? .2 : d.loop ? .18 : .24;   // en paysage : titre à gauche, marcheurs et dates à droite
   let f = d.large ? cadrer(P0, W * .17, 60, W * .66, BAS - 110, lg.b) : cadrer(P0, W * sx, 70, W * (1 - 2 * sx), BAS - 130, lg.b);
-  // pas de traits de relief (Julie, 22/12) ; seul le trait de côte est dessiné quand la mer borde le chemin (Corse…)
+  // pas de traits de relief (22/12) ; seul le trait de côte est dessiné quand la mer borde le chemin (Corse…)
   const g = 5, nx = Math.ceil(WF / g) + 1, ny = Math.ceil(H / g) + 1;
   const grille = async () => { const ele = await d.under(f, 0, 0, WF + g, BAS + g, g / 2), E = new Float32Array(nx * ny).fill(NaN); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const e = ele(...f.inv(i * g, j * g)); if (e != null) E[j * nx + i] = e; } return E; };
   let E = await grille();
@@ -787,7 +789,7 @@ const ETAPES = ["#2447E0", "#0B8A4B", "#C81E78", "#A86400", "#008791", "#7C33C4"
 const VILLES = ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78", "#7C33C4", "#008791", "#C92A2A", "#A86400", "#0B74BC", "#6E8200", "#B0307A", "#1F7A5C"];
 async function recit(c, d, choice) {
   const { W, H, T, WF, lg } = d, F = '"Barlow Condensed"', INK = d.mono ? "#8A8A86" : "#14150F", M = 46, CORPS = 27;
-  const libre = choice.startsWith("#"), ACC = d.mono ? "#111111" : libre ? choice : "#FF4B2B";   // titre, points et villes : la couleur choisie (Julie, 22/12)
+  const libre = choice.startsWith("#"), ACC = d.mono ? "#111111" : libre ? choice : "#FF4B2B";   // titre, points et villes : la couleur choisie (22/12)
   const col = i => d.mono ? "#0A0A0A" : libre ? choice : i < 0 ? ACC : (choice === "villes" ? VILLES : ETAPES)[i % 12];
   c.fillStyle = "#F7F8F4"; c.fillRect(0, 0, WF, H);
   const up = t => String(t || "").replace(/[\u00a0\u202f]/g, " ").toLocaleUpperCase(T.locale);
@@ -821,7 +823,7 @@ async function recit(c, d, choice) {
   }
   const N = MOTS.length;
 
-  // ---- les étapes : une bulle de couleur avec le numéro, puis le nom, au bord du chemin (Julie, 22/12)
+  // ---- les étapes : une bulle de couleur avec le numéro, puis le nom, au bord du chemin (22/12)
   const noms = [...(d.loop || !d.zero.name ? [] : [{ i: -1, no: "", nom: up(d.zero.name), km: 0, gps: d.zero.gps }]), ...d.shown.map(s => ({ i: s.n - 1, no: d.day ? "" : `${s.n}`, nom: up(s.name), km: s.km, gps: s.gps }))];
   for (const o of noms) { o.p = f(d.at(o.km)); o.w = wd(o.nom); o.gps = d.day ? o.gps || "" : ""; o.wg = o.gps ? wd(o.gps) * .72 + .35 : 0; }
   const ordre = [...noms.filter(o => o.i === d.stops.length - 1), ...noms.filter(o => o.i < 0), ...noms.filter(o => o.i >= 0 && o.i < d.stops.length - 1)];
@@ -909,14 +911,15 @@ async function recit(c, d, choice) {
 }
 
 // ================================================================== entrée
-// marge de droite de chaque style (px de maquette), blanc déjà libre en bas, où se logent les mentions, et coin du logo (Julie, 24/12)
-const MARGES = { recit: [46, "bd", 6], frontiere: [30, "bd", 12], horizons: [40, "bd", 11], cahier: [40, "bd", 12], mosaique: [34, "bd", 12], crete: [46, "hg", 12], minimal: [34, "hg", 12], pixel: [20, "hg", 6], blocs: [28, "bd", 8], manga: [38, "bd", 24], kawaii: [40, "bd", 14], pop: [10, "bd", 11] };
+// marge de droite de chaque style (px de maquette), blanc déjà libre en bas, où se logent les mentions, et coin du logo (24/12)
+const MARGES = { recit: [46, "bd", 6], frontiere: [30, "bd", 12], partir: [48, "bd", 4], pleine: [60, "bd", 4], horizons: [40, "bd", 11], cahier: [40, "bd", 12], mosaique: [34, "bd", 12], crete: [46, "hg", 12], minimal: [34, "hg", 12], pixel: [20, "hg", 6], blocs: [28, "bd", 8], manga: [38, "bd", 24], kawaii: [40, "bd", 14], pop: [10, "bd", 11] };
 // place du logo : x, y, w, h ; b : boîte avec un peu d'air. Les styles peuvent le déplacer (d.poserLogo).
 function logoBox(coin, W, H, MG, [w, h]) {
   const M = Math.max(30, MG), lg = { w, h }; lg.a = (x, y) => { lg.x = x; lg.y = y; lg.b = [x - 14, y - 12, x + w + 14, y + h + 12]; return lg; };
   return coin === "hg" ? lg.a(34, 32) : lg.a(W - M - w, H - 26 - h);
 }
-const DRAW = { recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, cadrer, picto: picto(d) }),
+const OUTILS = { fit, line, txt, fitTxt, fitSize, poserNoms, nord, boucler };
+const DRAW = { partir: (c, d) => partir(c, d, OUTILS), pleine: (c, d) => pleine(c, d, OUTILS), recit, frontiere, horizons, cahier, mosaique, crete, minimal, pixel: (c, d, choix) => pixel(c, d, choix, { fit, contraste, cadrer, picto: picto(d) }),
   ...Object.fromEntries(Object.entries({ manga, kawaii, pop, blocs }).map(([k, g]) => [k, (c, d, choix) => g(c, d, choix, { fit, picto: picto(d) })])) };
 
 // Même rôle que renderPoster (js/poster.js) : page = { wPx, hPx, poster } ; poster est recalé sur la feuille entière.
@@ -935,11 +938,12 @@ export async function renderStyle(canvas, model, page, { onProgress } = {}) {
   if (!c) throw new Error("Image trop grande pour ce navigateur");
   c.setTransform(k, 0, 0, k, 0, 0); c.textBaseline = "alphabetic";
   const d = prepare(model, { W, H, S, k, WF, HF, lg: logoBox(coin, W, H, MG, (page.logo || [0, 0]).map(v => v * mm)) }, { onProgress, hd: k > 1.9 });
+  d.mm = mm;
   if (!d.stops.length) { c.fillStyle = "#fff"; c.fillRect(0, 0, WF, H); txt(c, "Ajoutez au moins une étape pour voir ce style.", W / 2, H / 2, "500 24px Inter", "#5d665c", "center"); return { missingTiles: 0, totalTiles: 0, issues: ["Ce style a besoin d'au moins une étape."] }; }
   const r = await DRAW[key](c, d, choice);
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
   const y1 = Math.floor(H * k) - 1;
   if (blanc) { c.fillStyle = "#fff"; c.fillRect(0, y1, page.wPx, page.hPx - y1); c.fillStyle = "#0E0E12"; c.fillRect(page.wPx / 3 - 3 * k, y1 - 6 * k, page.wPx, 6 * k); }
-  else if (y1 < page.hPx - 1 && !["cahier", "kawaii"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
+  else if (y1 < page.hPx - 1 && !["cahier", "kawaii", "partir", "pleine"].includes(key)) c.drawImage(canvas, 0, y1 - 1, page.wPx, 1, 0, y1, page.wPx, page.hPx - y1);
   return { missingTiles: d.missing, totalTiles: d.tiles, relief: !!(Array.isArray(d.credit) && d.credit.length), photo: r.photo || null, issues: d.issues, logo: { ...r.logo, x: d.lg.x * k, y: d.lg.y * k, w: d.lg.w * k }, turn: !!r.turn, sides: r.sides };
 }

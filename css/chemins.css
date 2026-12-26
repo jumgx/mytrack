@@ -1,4 +1,4 @@
-/* pages « affiche-….html » (outils/pages_chemins.py) */
+/* pages « affiche-….html » et « a-propos.html » (outils/pages_chemins.py) */
 .ch{max-width:1100px;margin:0 auto;padding:0 20px 32px;color:var(--ink)}
 .ch h1{margin:0;font-size:clamp(32px,5vw,56px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
 .ch h2{margin:0 0 16px;font-size:clamp(24px,3vw,34px);line-height:1.15}
@@ -16,6 +16,9 @@
 .ch th,.ch td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);text-align:left}
 .ch th{font-size:14px;color:var(--muted)}
 .ch th:last-child,.ch td:last-child{text-align:right;padding-right:0;white-space:nowrap}
+.ch-top{padding:48px 0 0;display:flex;flex-direction:column;gap:22px}
+.ch section :is(p+p,p+.ch-steps,.ch-steps+p){margin-top:14px}
+.ch-steps{margin:0;padding-left:22px;max-width:65ch;display:grid;gap:12px;color:var(--ink2);line-height:1.6}.ch-steps b{color:var(--ink)}
 .ch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px;margin:8px 0 24px;align-items:start}
 .ch-grid figure{margin:0}.ch-grid img{display:block;width:100%;height:auto;box-shadow:0 6px 18px rgba(26,28,25,.14)}
 .ch-mine{aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;border:2px dashed var(--line);text-align:center;text-decoration:none;color:var(--ink)}

@@ -33,7 +33,7 @@ export const VOIES = [
     }, {
       text: "L'extraordinaire se trouve sur le chemin des gens ordinaires.",
       author: "Paulo Coelho · _Le Pèlerin de Compostelle_",
-      source: "Reprise dans les résumés d'éditeur du livre (Eyrolles, J'ai lu) ; page 8 indiquée par Julie, non vérifiée",
+      source: "Reprise dans les résumés d'éditeur du livre (Eyrolles, J'ai lu) ; page 8 indiquée, non vérifiée",
     }, {
       text: "Quand on voyage vers un objectif, il est très important de prêter attention au chemin. C'est toujours le chemin qui nous enseigne la meilleure façon d'y parvenir.",
       author: "Paulo Coelho · _Le Pèlerin de Compostelle_",

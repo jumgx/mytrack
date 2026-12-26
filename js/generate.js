@@ -96,7 +96,7 @@ export async function grRefFor(route, nearby = []) {
 export async function commonRoutes(a, b) {
   const [ra, rb] = await Promise.all([routesNear(a.lat, a.lon, 2500), routesNear(b.lat, b.lon, 2500)]);
   const ids = new Set(rb.map(r => r.id));
-  // les GR d'abord (demande de Julie, 21/12), puis le plus grand réseau, l'itinéraire complet avant ses tronçons
+  // les GR d'abord (demande du 21/12), puis le plus grand réseau, l'itinéraire complet avant ses tronçons
   const notGR = r => /^GR/i.test(r.ref) ? 0 : 1, minor = r => /part|tron|liaison|variante/i.test(r.name) ? 1 : 0;
   return ra.filter(r => ids.has(r.id))
     .sort((x, y) => notGR(x) - notGR(y) || (GROUP_RANK[x.group] ?? 9) - (GROUP_RANK[y.group] ?? 9) || minor(x) - minor(y));
@@ -151,7 +151,7 @@ export async function loadChain(chain, onStatus = () => {}) {
     const l = chain.legs[k];
     let i0 = nearest(r.points, l.from.lat, l.from.lon).i, i1 = nearest(r.points, l.to.lat, l.to.lon).i;
     // au départ, le chemin peut commencer à son tout début (voir goesToEnd). Le dernier tronçon garde la suite du chemin
-    // après l'arrivée, comme un chemin seul : on peut ainsi ajouter des étapes au bout (Julie, 23/12)
+    // après l'arrivée, comme un chemin seul : on peut ainsi ajouter des étapes au bout (23/12)
     const n = r.points.length - 1;
     if (k === 0 && goesToEnd(r.points, r.points[0], l.from)) i0 = 0;
     if (k === chain.legs.length - 1) i1 = i0 <= i1 ? n : 0;

@@ -9,6 +9,8 @@ import { geocode, fillElevationOpenMeteo, suggestPlaces, placesAround } from "./
 import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, findStep, straightLine, autoRegions, properName, grRefFor } from "./generate.js";
 import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
 import { renderPoster, designToLatLon, loadFonts, loadLogo, drawIcon, photoBox } from "./poster.js";
+import { legende } from "./photos.js";
+import { lireExif } from "./exif.js";
 import { WAIT_LINES } from "./recit.js";
 import * as traces from "./traces.js";
 import * as history from "./history.js";
@@ -25,6 +27,7 @@ const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOSt
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
+const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true });   // id : numéro de la photo dans ce navigateur
 const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
@@ -37,9 +40,10 @@ const blank = () => ({
   story: "", storySeed: 0,   // texte du récit : vide = texte proposé (js/recit.js) ; storySeed : tirage des blagues
   textSize: {},   // taille des textes, par style (1 = normale)
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
-  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
+  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
-  format: "A4", sized: false, orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",   // A4 par défaut (Julie, 25/12) ; sized : taille choisie par la personne
+  photos: { depart: newSlot(), arrivee: newSlot(), pleine: newSlot() },   // photos des styles « Partir, arriver » et « Pleine page »
+  format: "A4", sized: false, orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",   // A4 par défaut (25/12) ; sized : taille choisie par la personne
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -67,7 +71,7 @@ function changed({ preview = true } = {}) {
   if (preview) schedulePreview();
 }
 
-// Étapes saisies à la main, hors chemin balisé (Julie, 23/12) : le tracé est refait dès qu'un lieu change
+// Étapes saisies à la main, hors chemin balisé (23/12) : le tracé est refait dès qu'un lieu change
 const isDirect = () => state.route?.source === "direct";
 function syncDirect() {
   if (!isDirect()) return;
@@ -103,6 +107,7 @@ function route() {
     const k = s.slice(8); show("accueil"); homeMode("chemin");
     loadExamples().then(() => { if (TRAILS.includes(k) && location.hash === "#" + s) chooseTrail(k); }).catch(() => { /* formulaire vide */ }); return;
   }
+  if (s === "gpx") { show("accueil"); homeMode("gpx"); return; }   // depuis la page « affiche-trace-gpx.html »
   if (s === "modifier") { show("infos", { keep: true }); return; }
   if (s.startsWith("s=")) { openShared(() => history.readShare(s.slice(2))); return; }   // lien de partage
   if (s.startsWith("p=")) { openShared(() => Date.now() < OLD_LINKS_UNTIL ? unpack(s.slice(2)) : null); return; }   // ancien lien
@@ -135,8 +140,9 @@ const go = s => { if (location.hash === "#" + s) route(); else location.hash = s
 let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en premier sur l'accueil
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=62";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=62")).json(); }
+const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=72";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=72")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -148,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=62`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=72`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -179,12 +185,14 @@ function renderPick() {
 // Couleur du mur derrière l'affiche, selon son style
 const WALLS = { carte: "#dde5cf", recit: "#f3d9c4", frontiere: "#ffd3dd", horizons: "#f9de9c", cahier: "#d5dff3", mosaique: "#cfe0d6", crete: "#dcd6c6", minimal: "#c9ddd8", pixel: "#bfe0f5", blocs: "#cfe3f7", manga: "#d9d9d9", kawaii: "#fbd9e6", pop: "#ffe98a" };
 const TRAILS = ["gr70", "gr65", "tmb", "gr20", "gr71"];   // ordre des chemins connus
-let trail = "gr70", tried = "";   // chemin montré ; chemin essayé dans le formulaire
-const trailOf = k => examples.find(e => e.file.startsWith(k));
+let trail = "gr70", trailPicked = false, tried = "";   // chemin montré ; chemin essayé dans le formulaire
+// Tant qu'aucun chemin n'est choisi, chaque style est montré sur le chemin qui lui va le mieux (26/12)
+const VEDETTES = { carte: "tmb", recit: "gr65", frontiere: "gr70", partir: "gr65", pleine: "gr65", minimal: "tmb", crete: "gr20", horizons: "gr70", mosaique: "gr71", cahier: "gr65", pixel: "tmb", blocs: "gr20", manga: "gr71", kawaii: "gr70", pop: "gr20" };
+const trailOf = k => examples.find(e => e.file.startsWith(k)), shown = s => trailPicked ? trail : VEDETTES[s] || trail;
 // le style est repris avec les couleurs de l'affiche montrée
-function choosePoster(k) { pickStyle(k, trailOf(trail)?.colors[k]); renderHome(); }
+function choosePoster(k) { pickStyle(k, trailOf(shown(k))?.colors[k]); renderHome(); }
 function chooseTrail(k) {
-  trail = tried = k;
+  trail = tried = k; trailPicked = true;
   const ex = trailOf(k), [a, b] = ex.ends;
   pickStyle(picked.style, ex.colors[picked.style]);
   $("in-from").value = ex.from; $("in-from")._pick = { name: ex.from, where: "France", lat: a[0], lon: a[1] };
@@ -200,23 +208,29 @@ function trailChips(box, on, choose) {
   for (const b of box.children) b.setAttribute("aria-pressed", b.dataset.k === on);
 }
 const setSrc = (im, u) => { if (im.getAttribute("src") !== u) im.src = u; };
+// Bas de l'accueil : l'image n'est demandée qu'à l'approche de l'écran (loading="lazy" les prend toutes d'un coup quand le réseau est lent)
+const near = window.IntersectionObserver && new IntersectionObserver(l => {
+  for (const { target: im, isIntersecting } of l) if (isIntersecting) { near.unobserve(im); im._near = true; setSrc(im, im._src); }
+}, { rootMargin: "500px 0px" });
+function laterSrc(im, u) { im._src = u; if (im._near || !near) setSrc(im, u); else near.observe(im); }
 async function renderHome() {
   try { await loadExamples(); } catch { return; }   // sans les exemples, le formulaire marche quand même
-  const ex = trailOf(trail), k = picked.style;
-  pickStyle(k, ex.colors[k]);   // ce qu'on voit est ce qu'on obtient
+  const ex = trailOf(trail), k = picked.style, big = trailOf(shown(k));
+  pickStyle(k, big.colors[k]);   // ce qu'on voit est ce qu'on obtient
   for (const el of document.querySelectorAll("[data-wall]")) el.style.backgroundColor = WALLS[k];
-  setSrc($("home-poster"), exImage(ex, k)); $("home-poster").alt = `Affiche ${ex.title}, style ${STYLES[k].label}`;
-  $("home-style").textContent = STYLES[k].label;
+  setSrc($("home-poster"), exImage(big, k)); $("home-poster").alt = `Affiche ${exOf(big, k).title}, style ${STYLES[k].label}`;
+  $("home-style").textContent = STYLES[k].label; $("home-trail").textContent = big.short;
+  $("gal-lead").textContent = trailPicked ? "Un seul chemin" : "Des chemins phares";
   trailChips($("home-trails"), tried, chooseTrail);
-  trailChips($("gallery-trails"), trail, t => { trail = t; pickStyle(picked.style, trailOf(t).colors[picked.style]); renderHome(); });
+  trailChips($("gallery-trails"), trailPicked ? trail : "", t => { trail = t; trailPicked = true; pickStyle(picked.style, trailOf(t).colors[picked.style]); renderHome(); });
   const box = $("home-styles");
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=62" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=72`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -224,14 +238,14 @@ async function renderHome() {
   if (!grid.children.length) {
     for (const [s, v] of Object.entries(STYLES)) {
       const b = document.createElement("button"); b.type = "button"; b.dataset.k = s;
-      b.innerHTML = `<img alt="" width="560" height="747" loading="lazy" decoding="async">${esc(v.label)}`;
+      b.innerHTML = `<img alt="" width="560" height="747" loading="lazy" decoding="async"><span>${esc(v.label)}<small></small></span>`;
       b.setAttribute("aria-label", `Choisir le style ${v.label}`);
       b.addEventListener("click", () => { choosePoster(s); toTop(); }); grid.appendChild(b);
     }
     grid.insertAdjacentHTML("beforeend", `<a href="#infos" data-start><span>Et votre chemin&nbsp;?</span>Créer mon affiche</a>`);
   }
-  for (const b of grid.querySelectorAll("button")) setSrc(b.querySelector("img"), exImage(ex, b.dataset.k));
-  for (const im of document.querySelectorAll("#accueil [data-ex]")) setSrc(im, exImage(ex, im.dataset.ex));
+  for (const b of grid.querySelectorAll("button")) { const t = trailOf(shown(b.dataset.k)); laterSrc(b.querySelector("img"), exImage(t, b.dataset.k)); b.querySelector("small").textContent = t.short; }
+  for (const im of document.querySelectorAll("#accueil [data-ex]")) laterSrc(im, exImage(trailOf(shown(im.dataset.ex)), im.dataset.ex));
   const day = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   $("how-from").textContent = ex.from; $("how-to").textContent = ex.to;
   $("how-start").textContent = day(ex.start); $("how-end").textContent = day(ex.end);
@@ -255,7 +269,7 @@ const genLabel = () => {
   $("btn-generate").textContent = !f.classList.contains("home") ? "Générer ma première version" : ["ok", "direct"].includes(f.dataset.st) ? "Générer mon affiche" : "Créer mon affiche";
 };
 
-// Phrases d'accroche (Julie, 22/12) : elles tournent en tête de page et dans le dernier bloc.
+// Phrases d'accroche (22/12) : elles tournent en tête de page et dans le dernier bloc.
 // La première est fixe, les autres viennent dans un ordre tiré au sort à chaque visite.
 const HOOKS = [
   "Vos pas ont une histoire. Affichez-la.",
@@ -284,6 +298,7 @@ function setupHooks() {
     for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
     // écrites par le CSS (data-t) : le titre lu par les moteurs reste une seule phrase
     // toutes les phrases sont empilées dans la même case : la plus longue fixe la hauteur, rien ne bouge autour
+    while (box.children.length > 1) box.lastChild.remove();   // phrases écrites dans le HTML pour réserver la hauteur
     for (const t of rest) { const s = document.createElement("span"); s.dataset.t = t; box.appendChild(s); }
     return { box, k: 0 };
   });
@@ -347,7 +362,7 @@ function foundState(st) {
   updateDays();
 }
 // Tracé trouvé, dès que le chemin est prêt : grande mini-carte sur téléphone et tablette,
-// petite vignette dans l'encadré « On a trouvé » sur ordinateur (Julie, 22/12)
+// petite vignette dans l'encadré « On a trouvé » sur ordinateur (22/12)
 function drawMinimap(points) {
   const box = $("minimap");
   box.classList.toggle("empty", !points);
@@ -583,7 +598,7 @@ async function generate(ev) {
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank(); setKept(null);
-    // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (Julie, 22/12)
+    // nouvelle affiche : tout en noir (21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (22/12)
     Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
@@ -780,7 +795,7 @@ function lookAround(retry = false) {
     if (done && !$("assemblage").hidden) renderAsm();
   })();
 }
-// Traces → affiche modifiable, sous le voile vert d'attente jusqu'à ce que l'affiche soit dessinée (Julie, 23/12)
+// Traces → affiche modifiable, sous le voile vert d'attente jusqu'à ce que l'affiche soit dessinée (23/12)
 async function createFromTraces(mode) {
   const wait = $("gen-wait"), step = wait.querySelector(".wait-step"), say = t => { step.textContent = t; };
   if (wait.parentElement !== document.body) document.body.appendChild(wait);
@@ -934,7 +949,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=62`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=72`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -942,7 +957,7 @@ function renderStyles() {
   for (const e of document.querySelectorAll(".only-story")) e.hidden = !s.story;
   $("style-notes").hidden = cur === "carte"; $("style-notes").textContent = `Le style « ${s.label} » n'affiche pas ${[!s.quote && "la citation", !s.picto && "le pictogramme", "le sous-titre", "la mention au départ"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " ni $1")}.`;
   renderTextSize();
-  $("style-photo-note").hidden = !!s.photo;
+  $("style-photo-note").hidden = !!(s.photo || s.photos); $("photo-corner").hidden = !!s.photos; $("photo-slots").hidden = !s.photos; renderSlots();
   $("style-colors-box").hidden = !s.colors;
   renderPair();
   if (!s.colors) return;
@@ -970,7 +985,7 @@ function renderStyles() {
   $("style-color-name").textContent = s.colors[val]?.label || (s.pair ? "Vos deux couleurs" : "Couleur personnalisée");
   radioKeys(colors);
 }
-// Taille des textes : un réglage par style (Julie, 22/12)
+// Taille des textes : un réglage par style (22/12)
 function renderTextSize() {
   const v = Math.round(textSizeOf(state.textSize?.[styleOf(state.style)]) * 100);
   $("text-size").value = v; $("text-size-out").textContent = v + " %"; $("text-size-reset").hidden = v === 100;
@@ -1013,7 +1028,7 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.textSize, state.styleColors, state.story]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {
@@ -1031,7 +1046,7 @@ async function openCompare() {
     if (id !== compareId) return;
     const wrap = b.firstChild, cv = wrap.firstChild, off = document.createElement("canvas");
     try {
-      await renderPoster(off, withPhoto(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
+      await renderPoster(off, await withExample(buildModel({ ...state, style: k })), pageLayout(state, 560 / Math.min(f.w, f.h)), {});
       if (id !== compareId) return;
       cv.width = off.width; cv.height = off.height; cv.getContext("2d").drawImage(off, 0, 0);
       const t = document.createElement("canvas"); t.width = f.landscape ? 254 : 180; t.height = Math.round(t.width * f.h / f.w);
@@ -1084,7 +1099,7 @@ function buildStages(list) {
   list.innerHTML = "";
   const stops = lastModel?.stops || [];
   let j = 0;
-  // jour 0 : la ville de départ, avant la première étape (Julie, 21/12)
+  // jour 0 : la ville de départ, avant la première étape (21/12)
   if (state.start?.name || state.stages.length) {
     const d0 = parseDate(state.startDate);
     const zero = document.createElement("div"); zero.className = "stage-line";
@@ -1170,7 +1185,7 @@ function moveStart(p) {
   changed();
   return "";
 }
-// Où l'étape i peut se trouver, en km du tracé : de l'étape précédente à 50 km plus loin (Julie, 23/12),
+// Où l'étape i peut se trouver, en km du tracé : de l'étape précédente à 50 km plus loin (23/12),
 // jusqu'à l'arrivée au plus ; l'arrivée, elle, peut aller jusqu'au bout du chemin.
 const REACH = 50;
 function stageRange(i) {
@@ -1244,7 +1259,7 @@ function mergePlaces(...lists) {
 function bindOther(d, { say, range, pick, rename, place, dist = (km, lo) => `étape de ${fmtKm(Math.max(0, km - lo))} km` }) {
   const input = d.querySelector(".e-name"), list = d.querySelector(".sugg"), ok = d.querySelector(".e-ok"), owner = state;
   // coche : verte quand le lieu écrit est reconnu et enregistré (place.found = sa région et son pays), grise et cliquable
-  // tant qu'il reste à valider (Julie, 23/12)
+  // tant qu'il reste à valider (23/12)
   const checked = () => !!place.found && input.value === place.name;
   const tick = () => {
     const on = checked();
@@ -1476,7 +1491,7 @@ async function ensurePlaces(statusEl) {
   return places;
 }
 // Menu d'une étape : une seule liste, dans l'ordre du chemin, de l'étape précédente à 50 km plus loin.
-// Chaque distance est comptée depuis l'étape précédente, donc c'est la longueur de la journée (Julie, 23/12).
+// Chaque distance est comptée depuis l'étape précédente, donc c'est la longueur de la journée (23/12).
 let beyond = { key: "", job: null };   // villages d'une portion du chemin
 async function placesBetween(a, b) {
   const pts = kmTrack(), pa = pts.find(p => p[3] >= a), pb = pts.findLast(p => p[3] <= b);
@@ -1488,7 +1503,7 @@ async function placesBetween(a, b) {
   return r.places.map(p => ({ ...p, at: p.km + pa[3] }));
 }
 // Villages entre deux km du tracé. Seule la portion utile est demandée : recharger tout un Le Puy → Saint-Jacques
-// (1 500 km) pour ajouter une étape laissait le menu sur « Chargement » (Julie, 23/12).
+// (1 500 km) pour ajouter une étape laissait le menu sur « Chargement » (23/12).
 let windowPlaces = [];
 async function villagesFor(lo, hi, last) {
   const from = startKm(), owner = state, known = state.places?.length ? state.places.map(p => ({ ...p, at: p.km + from })) : null;
@@ -1620,7 +1635,7 @@ function doRedo() { if (!undo.future.length) return; clearTimeout(saveTimer); un
 function updUndo() { $("btn-undo").disabled = !undo.past.length; $("btn-redo").disabled = !undo.future.length; }
 
 // ---------------------------------------------------------------- partage par lien
-// Lien court valable 72 h (Julie, 22/12) : l'affiche, sans la photo, est déposée en ligne (js/history.js).
+// Lien court valable 72 h (22/12) : l'affiche, sans la photo, est déposée en ligne (js/history.js).
 // Avant, elle était compressée dans l'adresse elle-même (#p=…), sans expiration possible : ces anciens liens
 // s'ouvrent encore jusqu'à cette date, puis le site les refuse.
 const OLD_LINKS_UNTIL = Date.parse("2026-12-26T00:00:00+01:00");
@@ -1632,7 +1647,7 @@ async function unpack(t) {
 function sharedProject() {
   const c = projectCopy();
   delete c.places;
-  c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" };
+  c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" }; c.photos = blank().photos;
   if (state.start.showCoords === false) hideStart(c);
   if (c.route?.points?.length > 1500) {   // tracé GPX : allégé
     c.route.points = thin(c.route.points, Math.ceil(c.route.points.length / 1500), c.stages);
@@ -1815,7 +1830,7 @@ const zoom = createZoom(
   { box: $("zoom"), stage: $("zoom-stage"), canvas: $("zoom-canvas"), out: $("zoom-level"), minus: $("zoom-minus"), plus: $("zoom-plus"), fit: $("zoom-fit"), close: $("zoom-close"), status: $("zoom-status") },
   { render: async canvas => {
     const f = sizeOf(state), px = Math.min(ZOOM_PX / Math.min(f.w, f.h), Math.sqrt(15e6 / (f.w * f.h)));   // px par mm
-    await renderPoster(canvas, withPhoto(buildModel(state)), pageLayout(state, px), {});
+    await renderPoster(canvas, Object.assign(await withExample(buildModel(state)), { aide: true }), pageLayout(state, px), {});
     if (WATERMARK) await watermark(canvas);
   } });
 
@@ -1851,7 +1866,7 @@ async function drawWall() {
     if (id !== wallId) return;
     if (!wallPosters.has(k)) {
       const c = document.createElement("canvas"), s = { ...state, format: k };
-      await renderPoster(c, withPhoto(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
+      await renderPoster(c, await withExample(buildModel(s)), pageLayout(s, 900 / Math.min(f.w, f.h)), {});
       if (WATERMARK) await watermark(c);
       if (id !== wallId) return;
       wallPosters.set(k, c);
@@ -1880,19 +1895,127 @@ async function loadStoredPhoto() {
   try { const b = await idbDo("readonly", st => st.get("photo")); photoImg = b ? await blobToImg(b) : null; } catch { photoImg = null; }
 }
 // Photo réduite à 3000 px de côté : plus de 200 ppp même en grand sur un 50 × 70 cm
-async function setPhoto(file) {
+async function shrinkPhoto(file) {
   const img = await blobToImg(file);
   const max = 3000, r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  URL.revokeObjectURL(img.src);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("image illisible")), "image/jpeg", 0.9));
+}
+async function setPhoto(file) {
+  const blob = await shrinkPhoto(file);
   try { await idbDo("readwrite", st => st.put(blob, "photo")); } catch { /* navigation privée : la photo vit le temps de la page */ }
   photoImg = await blobToImg(blob);
   Object.assign(state.photo, { on: true, x: null, y: null });
 }
 function withPhoto(model) {
   if (!model.empty && state.photo?.on && photoImg) model.photo = { ...state.photo, img: photoImg };
+  if (!model.empty && STYLES[styleOf(model.style)].photos) model.photos = Object.fromEntries(STYLES[styleOf(model.style)].photos.map(k => [k, slotOf(k, model)]));
   return model;
+}
+// Tant que la personne n'a pas mis sa photo, l'aperçu montre une photo d'exemple. Elle ne va ni dans le fichier
+// téléchargé, ni dans l'image partagée, qui passent par withPhoto seul (26/12).
+const EXEMPLES = { depart: { x: .47, y: .5 }, arrivee: { x: .5, y: .5 }, pleine: { x: .5, y: .5 } }, exImgs = new Map();
+async function withExample(model) {
+  withPhoto(model);
+  await Promise.all(Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(async ([k, s]) => {
+    const u = `assets/photos/${k}.jpg?v=72`; let p = exImgs.get(u);
+    if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
+    try { s.exemple = { ...EXEMPLES[k], img: await p }; } catch { exImgs.delete(u); }
+  }));
+  return model;
+}
+// Photos des styles « Partir, arriver » et « Pleine page » : une par place, gardées chacune sous son numéro pour que
+// chaque affiche retrouve les siennes. L'affiche enregistrée ne contient que ce numéro, le cadrage et la légende ;
+// la date et le lieu lus dans le fichier restent avec l'image, dans ce navigateur.
+const SLOTS = {
+  depart: ["Photo du départ", "Le premier jour : elle va à gauche du chemin."],
+  arrivee: ["Photo de l'arrivée", "Le dernier jour : elle va à droite du chemin."],
+  pleine: ["Photo de l'affiche", "Elle remplit toute la feuille. Une photo avec du ciel en haut laisse la place au chemin."],
+};
+const PHOTOS_KEPT = 40, slotImgs = new Map();   // numéro → { img, when, lat, lon }, ou null si la photo n'est plus là
+const slotKeys = () => Object.keys(SLOTS).filter(k => state.photos[k].id);
+async function loadSlots() {
+  await Promise.all(slotKeys().map(async k => {
+    const id = state.photos[k].id; if (slotImgs.get(id)) return;
+    try { const r = await idbDo("readonly", st => st.get("photo-" + id)); slotImgs.set(id, r ? { img: await blobToImg(r.blob), when: r.when, lat: r.lat, lon: r.lon } : null); } catch { slotImgs.set(id, null); }
+  }));
+}
+async function setSlot(k, file) {
+  const [info, blob] = await Promise.all([lireExif(file), shrinkPhoto(file)]), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  slotImgs.set(id, { ...info, img: await blobToImg(blob) });
+  try {
+    await idbDo("readwrite", st => st.put({ ...info, blob }, "photo-" + id));
+    const old = (await idbDo("readonly", st => st.getAllKeys())).filter(x => String(x).startsWith("photo-")).sort().slice(0, -PHOTOS_KEPT);   // les plus anciennes d'abord
+    if (old.length) await idbDo("readwrite", st => { old.forEach(x => st.delete(x)); });
+  } catch { /* navigation privée : la photo vit le temps de la page */ }
+  state.photos = { ...state.photos, [k]: { ...newSlot(), pos: state.photos[k].pos, id } };
+}
+function slotOf(k, model) {
+  const s = state.photos[k], p = s.id && slotImgs.get(s.id); if (!p) return { ...s, id: "" };
+  let km = null;
+  if (s.at !== "") km = +String(s.at).replace(",", ".");
+  else if (p.lat != null) { let m = 1; for (const t of model.track) { const q = distKm([p.lat, p.lon], t); if (q < m) { m = q; km = t[3]; } } }   // à moins de 1 km du chemin
+  return { ...s, img: p.img, when: p.when, km: Number.isFinite(km) ? km : null };
+}
+const lostSlots = style => (STYLES[style].photos || []).filter(k => state.photos[k].id && !slotImgs.get(state.photos[k].id));
+function renderSlots() {
+  const box = $("photo-slots"), list = STYLES[styleOf(state.style)].photos || [], sig = list.map(k => k + state.photos[k].id + !!slotImgs.get(state.photos[k].id)).join();
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.innerHTML = `<p class="muted small">Vos photos restent dans ce navigateur : elles ne sont ni enregistrées dans votre compte, ni jointes aux liens de partage. Sans photo, l'aperçu montre un exemple, et le fichier téléchargé un paysage dessiné.</p>`;
+    for (const k of list) {
+      const s = state.photos[k], p = slotImgs.get(s.id), el = document.createElement("div"), range = (key, label, min, max) => `<label class="field">${label}<input type="range" data-k="${key}" min="${min}" max="${max}" step="1"></label>`;
+      el.className = "slot"; el.dataset.slot = k;
+      el.innerHTML = `<p class="strong">${SLOTS[k][0]}</p><p class="muted small">${SLOTS[k][1]}</p>
+        <div class="slot-top">${p ? '<img alt="">' : ""}<div class="buttons"><label class="pill ghost-b small file-btn">${p ? "Changer la photo" : "Choisir une photo"}<input type="file" accept="image/*" class="sr-file" aria-label="${SLOTS[k][0]}"></label>${s.id ? '<button type="button" class="pill ghost-b small" data-act="remove">Retirer</button>' : ""}</div></div>
+        <p class="status" role="status">${s.id && !p ? "Cette photo n'est plus dans ce navigateur : choisissez-la à nouveau." : ""}</p>`
+        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label>` : "")
+        + (p && k === "pleine" ? `<label class="check"><input type="checkbox" data-k="show"> Montrer sur le chemin l'endroit de la photo</label><label class="field">Kilomètre de la photo <small>(vide : lu dans la photo, si elle contient sa position)</small><input data-k="at" inputmode="decimal" maxlength="7"></label>` : "")
+        + (k === "pleine" ? range("pos", "Hauteur du tracé, de haut en bas", 0, 100) : "");
+      if (p) el.querySelector("img").src = p.img.src;
+      el.querySelector("input[type=file]").addEventListener("change", async e => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+        const st = el.querySelector(".status"); st.textContent = "Préparation de la photo…";
+        try { await setSlot(k, f); renderSlots(); changed(); } catch { st.textContent = "Cette image n'a pas pu être lue. Essayez un fichier JPG ou PNG."; }
+      });
+      el.querySelector("[data-act]")?.addEventListener("click", async () => {
+        const id = state.photos[k].id; state.photos = { ...state.photos, [k]: { ...newSlot(), pos: state.photos[k].pos } }; slotImgs.delete(id);
+        try { await idbDo("readwrite", st => st.delete("photo-" + id)); } catch { /* rien à effacer */ }
+        renderSlots(); changed();
+      });
+      for (const i of el.querySelectorAll("[data-k]")) i.addEventListener("input", () => {
+        const q = i.dataset.k; state.photos[k][q] = i.type === "checkbox" ? i.checked : i.type === "range" ? +i.value / 100 : i.value; changed();
+      });
+      box.append(el);
+    }
+  }
+  for (const el of box.querySelectorAll(".slot")) for (const i of el.querySelectorAll("[data-k]")) if (i !== document.activeElement) {
+    const v = state.photos[el.dataset.slot][i.dataset.k]; if (i.type === "checkbox") i.checked = v !== false; else i.value = i.type === "range" ? Math.round(v * 100) : v;
+  }
+}
+// Boutons posés sur l'aperçu tant qu'une photo manque : ils ouvrent l'onglet Photo, à la bonne place
+const PICK = { pleine: "Choisir ma photo", depart: "Photo du départ", arrivee: "Photo de l'arrivée" };
+function renderPickPhoto(model) {
+  const box = $("pick-photo"), list = model.empty ? [] : Object.entries(model.photos || {}).filter(([, s]) => !s.img).map(([k]) => k), sig = list.join();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig; box.hidden = !list.length; box.replaceChildren(...list.map(k => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pick " + k; b.textContent = PICK[k]; b.setAttribute("aria-label", k === "pleine" ? PICK[k] : "Choisir la " + PICK[k].toLowerCase());
+    b.addEventListener("click", () => {
+      selectTab("photo"); const el = $("photo-slots").querySelector(`[data-slot=${k}]`); if (!el) return;
+      el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" }); el.querySelector("input[type=file]").focus({ preventScroll: true });
+      el.classList.remove("vu"); void el.offsetWidth; el.classList.add("vu");
+    });
+    return b;
+  }));
+}
+// légendes proposées, visibles dans les champs vides
+function slotPlaceholders(model) {
+  for (const el of $("photo-slots").querySelectorAll(".slot")) {
+    const k = el.dataset.slot, s = model.photos?.[k], t = el.querySelector("[data-k=text]"), a = el.querySelector("[data-k=at]");
+    if (t) t.placeholder = legende(k, model, s); if (a) a.placeholder = s?.km != null ? fmtKm(s.km) : "inconnu";
+  }
 }
 function renderPhoto() {
   const on = !!(state.photo.on && photoImg);
@@ -1967,7 +2090,10 @@ window.addEventListener("hashchange", () => { if (location.hash !== "#editeur") 
 async function renderPreview() {
   if ($("editeur").hidden) return;
   const id = ++renderId;
-  const model = withPhoto(buildModel(state));
+  await loadSlots(); if (id !== renderId) return;   // après « Annuler » ou l'ouverture d'une autre affiche
+  renderSlots();
+  const model = await withExample(buildModel(state)); if (id !== renderId) return;
+  slotPlaceholders(model); renderPickPhoto(model);
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model); renderStory();
@@ -1995,7 +2121,7 @@ async function renderPreview() {
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
-// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
+// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (21/12).
 // Passer à true pour le remettre.
 const WATERMARK = false;
 async function watermark(c) {
@@ -2029,6 +2155,8 @@ function renderTurn(info) {
 function qualityIssues(info, style = styleOf(state.style)) {
   const out = [...(info?.issues || [])];
   if (info?.missingTiles) out.push(`${info.missingTiles} morceau(x) de carte n'ont pas pu être chargés : attendez un peu puis réessayez.`);
+  for (const k of lostSlots(style)) out.push(`${SLOTS[k][0]} : elle n'est plus dans ce navigateur. Choisissez-la à nouveau dans l'onglet Photo.`);
+  if (STYLES[style].photos) return out;
   if (state.photo.on && !photoImg) out.push("La photo n'est plus dans ce navigateur : choisissez-la à nouveau ou retirez-la.");
   if (state.photo.on && photoImg && !STYLES[style].photo) out.push(`Le style « ${STYLES[style].label} » n'affiche pas la photo.`);
   else if (state.photo.on && photoImg) {
@@ -2059,7 +2187,7 @@ function updatePlaceholders(model) {
 function setupDownload() {
   telecharger.setup({
     get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
-    photoKey: () => photoImg?.src || "", elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
+    photoKey: () => [photoImg, ...slotKeys().map(k => slotImgs.get(state.photos[k].id)?.img)].map(i => i?.src || "").join(), elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
     // Avant le 25/12, toute affiche naissait en A3 : sans choix de taille connu, l'écran propose l'A4. Une carte déjà enregistrée le reste.
     proposeA4() {
       if (state.sized || state.format !== "A3") return;
@@ -2105,6 +2233,8 @@ async function applyProject(p) {
   setKept(null);
   state = Object.assign(blank(), p);
   for (const k of ["start", "quote", "overrides", "map", "input", "photo"]) state[k] = Object.assign(blank()[k], p[k] || {});
+  state.photos = Object.fromEntries(Object.keys(SLOTS).map(k => [k, Object.assign(newSlot(), p.photos?.[k])]));
+  await loadSlots();
   state.stages = (p.stages || []).map(s => Object.assign(newStage(), s));
   // « Kilomètre zéro » d'origine : n'était pas un choix, il n'est plus affiché que s'il est saisi
   if (Object.values(LANGS).some(l => l.startLabel === state.start.label)) state.start.label = "";
@@ -2165,9 +2295,10 @@ async function renderExamples() {
       im.addEventListener("error", () => { im.remove(); sh.classList.remove("photo"); });
       sh.appendChild(im);
     }
-    card.querySelector("h2").textContent = ex.title;
+    const seen = exOf(ex, st);
+    card.querySelector("h2").textContent = seen.title;
     card.querySelector(".where").textContent = (ex.loop ? `Boucle au départ ${deFr(ex.from)}` : `${ex.from} → ${ex.to}`) + ` · ${ex.km} km · ${ex.days} jours`;
-    card.querySelector(".who").textContent = `${ex.who} · du ${fmt(ex.start)} au ${fmt(ex.end)}`;
+    card.querySelector(".who").textContent = `${seen.who ? seen.who + " · " : ""}du ${fmt(seen.start)} au ${fmt(seen.end)}`;
     const pal = PALETTES[ex.palette] || PALETTES.noir;
     card.style.setProperty("--ex", pal.accent);
     card.querySelector(".look").innerHTML = `<b>${esc(STYLES[st].label)}</b><span>· ${esc(formatOf(ex.format).label)}</span>`;
@@ -2181,7 +2312,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + ex.file + "?v=62")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=72")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
@@ -2296,7 +2427,7 @@ async function renderCards() {
   }
 }
 
-// Supprimer son compte (Julie, 24/12) : Google redemande de se connecter, puis cartes, liens de partage et compte sont effacés.
+// Supprimer son compte (24/12) : Google redemande de se connecter, puis cartes, liens de partage et compte sont effacés.
 let leaving = false;
 function askLeave() {
   $("leave-who").textContent = history.currentUser()?.email || "Google";
@@ -2329,7 +2460,7 @@ async function keepCard() {
     if (!put) { info.textContent = "Carte non enregistrée : rien n'a été supprimé."; return; }
     setKept(put.id, put.project); countSave(history.currentUser() ? "compte" : "navigateur");
     info.textContent = (history.currentUser() ? "Carte enregistrée dans votre compte." : "Carte enregistrée dans ce navigateur.")
-      + (state.photo.on ? " La photo, elle, reste seulement sur cet appareil." : "");
+      + (state.photo.on || slotKeys().length ? " Les photos, elles, restent seulement sur cet appareil." : "");
   } catch (e) { tell("Carte non enregistrée", `${e.message} Votre affiche est toujours là : réessayez dans un instant.`); }
   finally { keeping = false; updKeep(); }
 }
