@@ -210,7 +210,7 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
   <div class="ch-idees ch-trois">
     {idee("fichier", "1. Déposez vos fichiers", "Un seul pour une course ou une sortie, plusieurs pour un voyage.")}
     {idee("etapes", "2. Vérifiez les étapes", "Le site propose les villages de départ et d'arrivée. Vous corrigez ce que vous voulez.")}
-    {idee("mur", "3. Choisissez le style et le format", "Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.")}
+    {idee("affiche", "3. Choisissez le style et le format", "Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.")}
   </div>
 </section>
 <section>
@@ -371,7 +371,7 @@ ecrire("cadeau-traileur.html", "Idées de cadeaux pour un traileur",
   <h3>2. Son ravitaillement préféré</h3><p>Regardez les emballages qui traînent dans son sac et rachetez les mêmes. Une découverte, c'est pour l'entraînement : l'estomac n'aime pas les surprises un jour de course.</p>
   <h3>3. Une flasque souple</h3><p>Ces gourdes se percent, s'égarent et prennent un goût. Vérifiez la contenance et la forme de celles de son sac.</p>
   <h3>4. Une lampe frontale</h3><p>Une bonne idée s'il court tôt, tard ou longtemps. S'il en a une, demandez-lui ce qui l'agace dans la sienne. Il vous répondra pendant vingt minutes, et vous saurez quoi choisir.</p>
-  <h3>5. Un dossard</h3><p>Le cadeau qui fait le plus plaisir, et le plus mal aux jambes. Laissez-le choisir la course et la distance, puis payez l'inscription. Si elle n'est pas encore ouverte, offrez une promesse sur papier.</p>""", 'chaussettes-trail gels flasque frontale dossard'.split(), photo(*P_CLOU))}
+  <h3>5. Un dossard</h3><p>Le cadeau qui fait le plus plaisir, et le plus mal aux jambes. Laissez-le choisir la course et la distance, puis payez l'inscription. Si elle n'est pas encore ouverte, offrez une promesse sur papier.</p>""", 'chaussettes gels flasque frontale dossard'.split(), photo(*P_CLOU))}
 </section>
 <section>
   <h2>Des cadeaux pour tout le reste</h2>
