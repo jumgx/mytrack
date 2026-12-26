@@ -41,7 +41,8 @@ Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/fire
 
 Pull request vers `preprod` → essai sur la préprod → pull request de `preprod` vers `main`.
 
-## À vérifier sur le vrai serveur
+## Vérifié sur le vrai serveur le 26/12/2026
 
-- `https://preprod.mytrackeditions.com` demande le mot de passe, et `https://mytrackeditions.com` ne le demande pas.
-- `http://`, `www.` et `.fr` arrivent sur `https://mytrackeditions.com`.
+- `https://preprod.mytrackeditions.com` demande le mot de passe, `https://mytrackeditions.com` ne le demande pas.
+- `http://preprod.mytrackeditions.com` renvoie vers `https://`, et la préprod porte la consigne « ne pas indexer ».
+- `maj-preprod.php` copie la branche chez OVH ; il répond 404 en prod.
