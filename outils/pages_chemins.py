@@ -54,7 +54,7 @@ e = html.escape
 PRIX = ("Combien ça coûte ?", "Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.")
 def questions(faq): return "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)
 # Gabarit commun : en-tête, pied et mesures. `avis` ajoute les avis publiés.
-def ecrire(file, title, desc, lead, body, avis=True, cta="./"):
+def ecrire(file, title, desc, lead, body, avis=True, cta="./", css=""):
     url = SITE + file
     head = f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n<script>if (location.hostname === "jumgx.github.io") location.replace("{url}");</script>\n' if SITE else ""
     base = SITE or "https://jumgx.github.io/mytrack/"
@@ -79,7 +79,7 @@ def ecrire(file, title, desc, lead, body, avis=True, cta="./"):
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css?v={V}">
 <link rel="stylesheet" href="css/chemins.css?v={V}">
-""" + (f"""<link rel="stylesheet" href="css/avis.css?v={V}">
+{css}""" + (f"""<link rel="stylesheet" href="css/avis.css?v={V}">
 <script type="importmap">{{ "imports": {{ "./js/firebase-config.js": "./js/firebase-config.js?v={V}" }} }}</script>
 """ if avis else "") + f"""</head>
 <body>
@@ -88,7 +88,7 @@ def ecrire(file, title, desc, lead, body, avis=True, cta="./"):
   <a class="brand" href="./"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions, accueil" width="275" height="80"></a>
   <div class="bar-links"><a href="{cta}">Créer mon affiche ›</a></div>
 </nav>
-<main class="ch">
+<main class="{"ch ap" if css else "ch"}">
 {body}
 </main>
 <p class="foot"><a href="./">Accueil</a> · <a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
@@ -247,23 +247,144 @@ ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idé
   <p>Voir des exemples : {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)} · <a href="affiche-trace-gpx.html">Trace GPX</a></p>
 </section>""", avis=False)
 
-# ---------------------------------------------------------------- à propos : aucun nom de personne (demande du 26/12)
+# ---------------------------------------------------------------- à propos : prénoms seuls, aucun nom de famille (demandes du 26/12). Photos sans métadonnées dans assets/a-propos/
 ap_lead = "MY TRACK Editions est un site français qui transforme un parcours à pied, à vélo ou en trail en affiche à imprimer."
+def ap_photo(f, alt, lieu, w=825, h=1100, lazy=True):
+    return f'<figure><img src="assets/a-propos/{f}.jpg" alt="{alt}" width="{w}" height="{h}"{" loading=" + chr(34) + "lazy" + chr(34) if lazy else ""} decoding="async"><figcaption>{lieu}</figcaption></figure>'
 ecrire("a-propos.html", "À propos",
- "MY TRACK Editions, site français d'affiches personnalisées de rando, de vélo et de trail : ce que fait le site, d'où viennent les cartes et comment nous écrire.", ap_lead, f"""<header class="ch-top">
-  <h1>À propos</h1>
-  <p class="ch-lead">{ap_lead}</p>
+ "MY TRACK Editions, site français d'affiches personnalisées de rando, de vélo et de trail : ce que fait le site, d'où viennent les cartes et comment nous écrire.", ap_lead, f"""<header class="ap-hero">
+  <picture><source media="(max-width:760px)" srcset="assets/a-propos/aube-haut.jpg"><img src="assets/a-propos/aube-large.jpg" alt="Un chemin de terre au soleil levant, sur le plateau de l'Aubrac" width="2000" height="1200" fetchpriority="high"></picture>
+  <div class="ap-w">
+    <h1>Un sac trop lourd, dix jours de marche et une affiche introuvable</h1>
+    <p>Je m'appelle Julie. Voici comment un chemin que je regardais de très loin est devenu MY TRACK Editions.</p>
+    <p class="ap-lieu">Photo : plateau de l'Aubrac, Lozère</p>
+  </div>
 </header>
-<section>
-  <h2>Pourquoi ce site</h2>
-  <p>Après une grande marche ou un voyage à vélo, il reste des photos dans un téléphone et une trace dans une application. L'idée est d'en faire un objet : une affiche avec le vrai tracé, vos étapes, vos dates et vos prénoms.</p>
-  <p>La première affiche dessinée racontait un chemin de Stevenson. Le site connaît aujourd'hui de nombreux chemins balisés, lit les traces GPX et propose {N} styles.</p>
+<div class="ap-w ap-route">
+<section class="ap-step ap-debut">
+  <div class="ap-txt">
+    <p class="ap-km">2026, sur mon écran</p>
+    <h2>Le chemin des autres</h2>
+    <p>Une de mes proches part du Puy pour rejoindre Saint-Jacques à pied. C'est sa façon de fêter son départ à la retraite. D'autres choisissent une croisière.</p>
+    <p>Je la suis en ligne, étape après étape, avec attention, amusement, fascination. Et de très loin. Un périple pareil, je ne m'en voyais pas les ressources.</p>
+    <p>Puis je découvre qu'on n'est pas obligé de tout faire d'une traite. On peut partir dix jours. Au début de l'été, c'est décidé : en septembre, j'y vais.</p>
+    <p>Véro me coache, et je ne suis pas sûre que je serais partie sans elle. Nadège, elle, sait déjà que je vais aimer et que je vais y arriver. À ce stade, elle est la seule au courant.</p>
+  </div>
+  <div class="ap-side">
+    {ap_photo("ombre", "Ombre d'une marcheuse avec ses bâtons sur une route de l'Aubrac", "Moi, en version longue. Marchastel, Aubrac", 975, 1300)}
+  </div>
 </section>
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Septembre, Le Puy-en-Velay</p>
+    <h2>Chaque gramme pesé, et trop lourd quand même</h2>
+    <p>J'ai testé mon équipement dans les Pyrénées. J'ai pesé chaque gramme. J'ai obtenu un sac trop lourd, mais avec une grande précision.</p>
+    <p>Première rando itinérante. Premières vacances seule. Bientôt, premier dortoir mixte. Cela faisait beaucoup de premières fois à porter, en plus du sac.</p>
+    <p>Mon conjoint et les enfants prennent le relais à la maison, et m'encouragent. Alors je pars.</p>
+    <p class="ap-fort">Je pensais rentrer le lendemain.</p>
+  </div>
+  <div class="ap-side">
+    {ap_photo("sac", "Sac à dos de randonnée et bâtons posés contre un mur", "L'accusé, avant le départ")}
+    <aside class="ap-tampon"><p>Tout ce qu'on emporte « au cas où » se porte à coup sûr.</p><p>Loi du sac à dos</p></aside>
+  </div>
+</section>
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Premier soir, Saint-Privat-d'Allier</p>
+    <h2>Partie seule, entourée dès le premier soir</h2>
+    <p>J'arrive au gîte d'étape La Cabourne. La première journée est faite, et c'est moi qui l'ai faite. Immense fierté. Finalement, je ne rentrerai pas demain.</p>
+    <p>Autour de moi, il y a Jeanne, Virginie, Mel, Noémie, Thierry et Jean-Mich. Une formidable équipe. Mon sac devient leur blague, et il va le rester.</p>
+    <p>Ensuite, il y en a eu des dizaines d'autres. Des gens du coin, des gens venus d'Australie, du Canada, d'Autriche, de Corée. Des croyants, des sportifs, des profs, des infirmières, des gendarmes, un géologue, des apprentis séminaristes et une mamie de 84 ans. On dirait le début d'une histoire drôle. C'était juste le chemin.</p>
+    <p class="ap-fort">Des gens qui, un jour, ont décidé de faire un bout de chemin.</p>
+    <p>Pour prendre des nouvelles, il y a Radio Camino. Elle n'a ni antenne ni batterie : les histoires passent de pèlerin en pèlerin. On apprend ainsi comment vont ceux qu'on a croisés trois jours plus tôt, sur une autre étape. Et parfois des choses très improbables.</p>
+  </div>
+  <div class="ap-side">
+    {ap_photo("puy", "Toits et cathédrale du Puy-en-Velay vus par une petite ouverture", "La veille du départ, Le Puy-en-Velay")}
+    <aside class="ap-tampon"><p>Au dortoir, il y a ceux qui ronflent et ceux qui le racontent au petit-déjeuner.</p><p>Sagesse de pèlerin</p></aside>
+  </div>
+</section>
+</div>
+<figure class="ap-pause"><img src="assets/a-propos/anneau-large.jpg" alt="Soleil levant au centre d'un grand anneau de pierre sur le plateau" width="2000" height="1300" loading="lazy" decoding="async"><figcaption>Marchastel, Aubrac</figcaption></figure>
+<div class="ap-w ap-route">
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Sixième jour, 7 h 46, Marchastel</p>
+    <h2>Le soleil dans l'oculus</h2>
+    <p>Je marche dans l'Aubrac et le jour se lève. Sur le plateau, il y a ce grand anneau, l'oculus. Le soleil est juste au milieu.</p>
+    <p>Grosse émotion.</p>
+    <p class="ap-fort">Six jours plus tôt, je pensais rentrer le lendemain.</p>
+  </div>
+</section>
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Dixième jour, Conques</p>
+    <h2>Vivre à 4 km/h</h2>
+    <p>J'arrive à Conques à pied, depuis Le Puy. La même immense fierté qu'au premier soir, avec neuf jours de plus dans les jambes.</p>
+    <p>J'ai traversé l'Aubrac et des villages où le temps est suspendu. J'ai entendu des centaines de « bon chemin ! ». C'était à la fois exigeant et reposant. Je sais, ça paraît étrange.</p>
+    <p>Chaque jour, il y a eu de la bienveillance, des rires, quelqu'un pour aider. J'ai ressenti beaucoup d'émotions, et j'en garde deux : la joie de vivre l'instant présent, et la fierté du dépassement de soi.</p>
+    <p class="ap-fort">Moi qui ne m'en voyais pas les ressources.</p>
+    <p>Le retour a pris un bus, deux trains et huit heures. À la maison, ils avaient géré comme des chefs.</p>
+  </div>
+  <div class="ap-side">
+    <aside class="ap-tampon"><p>On part chercher le sens de la vie. On passe surtout ses journées à chercher le sens du balisage.</p><p>Proverbe de randonneur</p></aside>
+  </div>
+  <div class="ap-large">
+    <dl class="ap-bilan">
+      <div><dt>km, selon mon guide</dt><dd>205</dd></div>
+      <div><dt>ampoules</dt><dd>4</dd></div>
+      <div><dt>courbature</dt><dd>0</dd></div>
+      <div><dt>lits</dt><dd>11</dd></div>
+      <div><dt>tampons sur la crédenciale</dt><dd>16</dd></div>
+      <div><dt>aligots</dt><dd>2</dd></div>
+    </dl>
+    <p>Et des centaines de vaches, de toutes les couleurs. Aucune n'a voulu tamponner la crédenciale.</p>
+  </div>
+</section>
+<section class="ap-step">
+  <div class="ap-txt">
+    <p class="ap-km">Octobre, voie d'Arles</p>
+    <h2>Évidemment, je suis repartie</h2>
+    <p>Cette fois avec Magali, une amie rencontrée il y a 21 ans, à l'époque des adresses mail en @libertysurf. Six jours d'Arles à Saint-Guilhem-le-Désert, avec des milliers (milliards) de moustiques. Un matin, nous sommes parties dans le mauvais sens, ce qui nous a permis de croiser deux fois le même chasseur. Ça l'a bien fait marrer.</p>
+    <p>Et Jeanne était là. Jeanne, du premier soir à Saint-Privat. Un mois après, elle nous a emmenées dîner à Aigues-Mortes, et le lendemain elle est venue prendre le petit-déjeuner avec nous. On croit croiser des gens pour une soirée.</p>
+  </div>
+  <div class="ap-side">
+    <aside class="ap-tampon"><p>« C'est encore loin ? » Sur un chemin, la réponse est toujours : « Deux petits kilomètres. »</p><p>Mensonge de randonneur</p></aside>
+  </div>
+  <div class="ap-large ap-trio">
+    {ap_photo("deux", "Ombres de deux marcheuses sur une mare ocre", "À deux, Saint-Gilles, Gard")}
+    {ap_photo("chat", "Chat endormi dans une boîte marquée « La Feuille du Mois, servez-vous », dans une église", "Servez-vous, Saint-Gilles, Gard")}
+    {ap_photo("clou", "Chaussures de part et d'autre d'un clou de bronze « Camin Roumieu, Montpellier »", "Dans le bon sens, Montpellier")}
+  </div>
+</section>
+<section class="ap-step ap-fin">
+  <div class="ap-txt">
+    <p class="ap-km">Décembre 2026, MY TRACK Editions</p>
+    <h2>L'affiche que je ne trouvais pas</h2>
+    <p>Nadège, celle qui savait avant moi, avait fait le chemin de Stevenson en 2022. Pour son anniversaire, je voulais lui offrir un souvenir de ce chemin. Le sien, avec ses étapes.</p>
+    <p>J'ai cherché, et j'ai eu du mal à trouver. Alors je l'ai créée à ma façon, avec l'aide de l'IA, et grâce à Damien et Stéphanie pour les étapes de 2022.</p>
+    <p>Il y a eu une première affiche. Puis une seconde. Puis une idée : et si d'autres que moi en avaient envie ? MY TRACK Editions est né de cette question.</p>
+    <p>On part pour la foi, pour le sport, pour voir du pays. Quelle que soit la raison, on revient rarement tout à fait pareil. Ensuite le quotidien reprend, et le chemin finit dans un téléphone, entre deux captures d'écran.</p>
+    <p class="ap-fort">Je voulais qu'on puisse passer devant tous les jours, et se rappeler qu'on l'a fait.</p>
+    <p>J'espère que ce site vous rendra un peu de ces moments vécus sur les chemins. Et si votre sac était trop lourd, sachez que ça arrive à des gens très bien.</p>
+    <p>Quant à Nadège, au moment où j'écris ces mots, elle n'a encore rien vu, ni l'affiche, ni ce site. Je lui offrirai son affiche dans quelques jours. Elle savait avant moi que j'y arriverais.</p>
+    <p class="ap-fort">Cette fois, c'est moi qui sais quelque chose avant elle.</p>
+    <p class="ap-sign">Julie</p>
+    <a class="h-cta" href="./">Créer mon affiche</a>
+  </div>
+  <div class="ap-side">
+    <figure class="ap-poster"><img src="exemples/styles/gr70-stevenson-frontiere.jpg?v={V}" alt="Affiche d'exemple du chemin de Stevenson, style {STYLES["frontiere"]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>Le chemin de Stevenson, exemple d'affiche du site</figcaption></figure>
+  </div>
+</section>
+</div>
+<div class="ap-pratique"><div class="ap-w">
 <section>
   <h2>Ce que fait le site, et ce qu'il ne fait pas</h2>
+  <p>{ap_lead}</p>
   <ul class="ch-steps">
     <li>Il retrouve un chemin balisé entre un départ et une arrivée, ou reprend votre trace GPX.</li>
-    <li>Il propose des étapes, que vous corrigez, puis dessine l'affiche.</li>
+    <li>Il propose des étapes, que vous corrigez, puis dessine l'affiche dans l'un de ses {N} styles.</li>
+    <li>Il peut y mettre vos photos : une petite photo sur la carte, ou une affiche entière faite avec elles. Elles restent dans votre navigateur. Deux styles proposent une photo du site en attendant la vôtre.</li>
+    <li>Il garde vos affiches dans « Mes cartes », sur votre appareil, ou dans un compte facultatif pour les retrouver ailleurs, avec Google.</li>
     <li>Il vous donne un fichier PDF, JPG ou PNG. Il n'imprime pas et n'expédie rien.</li>
     <li>Il ne sert pas à préparer une randonnée : pour cela, prenez un topo-guide et une carte à jour.</li>
   </ul>
@@ -278,12 +399,15 @@ ecrire("a-propos.html", "À propos",
 </section>
 <section>
   <h2>Nous écrire</h2>
-  <p>Une erreur sur un chemin, une idée, une question d'association, de gîte ou de blog : <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> ou la page <a href="contact.html">Votre avis</a>. L'hébergeur et le statut du site sont dans les <a href="mentions-legales.html">mentions légales</a>.</p>
+  <p>Une erreur sur un chemin, une idée, une question d'association, de gîte ou de blog : <a href="mailto:hello@mytrackeditions.com">hello@mytrackeditions.com</a> ou la page <a href="contact.html">Votre avis</a>. L'hébergeur et le statut du site sont dans les <a href="mentions-legales.html">mentions légales</a>, et ce que deviennent vos données dans la <a href="confidentialite.html">politique de confidentialité</a>.</p>
 </section>
+</div></div>
+<div class="ap-w">
 <section class="ch-end">
   <a class="h-cta" href="./">Créer mon affiche</a>
   <p>Voir des exemples : {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)} · <a href="affiche-trace-gpx.html">Trace GPX</a></p>
-</section>""", avis=False)
+</section>
+</div>""", avis=False, css='<link rel="stylesheet" href="css/a-propos.css?v=2">\n')
 # le nombre écrit en lettres sur l'accueil (index.html) suit aussi
 s = open("index.html", encoding="utf-8").read()
 s, n = re.subn(r"(<span data-nb-styles>)[^<]*(</span>)", rf"\g<1>{LETTRES}\g<2>", s)

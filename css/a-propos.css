@@ -1,0 +1,76 @@
+/* page « a-propos.html » : le récit se lit comme un tracé, une étape après l'autre (outils/pages_chemins.py) */
+.ch.ap{max-width:none;padding:0 0 32px}
+.ap-w{max-width:1100px;margin:0 auto;padding:0 20px}
+.ap figure{margin:0}
+.ap img{display:block;width:100%;height:auto}
+.ap figcaption{padding-top:10px;font-size:14px;line-height:1.4;color:var(--muted)}
+
+/* ouverture : le chemin à l'aube */
+.ap-hero{position:relative;display:flex;align-items:flex-end;min-height:min(78vh,720px);background:#2b1f14;color:#fff;overflow:hidden}
+.ap-hero picture,.ap-hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(20,13,7,.88),rgba(20,13,7,.62) 38%,rgba(20,13,7,0) 78%)}
+.ap-hero>.ap-w{position:relative;z-index:1;width:100%;padding-top:180px;padding-bottom:44px}
+.ap .ap-hero h1{max-width:17ch;font-size:clamp(34px,5.4vw,66px);line-height:1.06;color:#fff}
+.ap .ap-hero p{margin-top:20px;max-width:46ch;font-size:clamp(18px,1.6vw,21px);line-height:1.5;color:#fff}
+.ap .ap-hero p.ap-lieu{margin-top:26px;font-size:14px;color:#efe3d3}
+
+/* le tracé : une ligne verte, un point par étape */
+.ap-route{position:relative}
+.ap section.ap-step{position:relative;display:grid;grid-template-columns:minmax(0,60ch) minmax(0,340px);justify-content:space-between;column-gap:56px;align-items:start;padding:72px 0 0 56px}
+.ap-step::before{content:"";position:absolute;left:10px;top:0;bottom:0;border-left:3px dotted var(--trail)}
+.ap-debut::before{top:84px}
+.ap-fin::before{bottom:auto;height:84px}
+.ap-step::after{content:"";position:absolute;left:0;top:74px;width:23px;height:23px;box-sizing:border-box;border:6px solid var(--trail);border-radius:50%;background:var(--bg)}
+.ap-fin::after{background:var(--trail)}
+.ap .ap-km{font-size:15px;font-weight:600;color:var(--trail-text);line-height:27px}
+.ap .ap-step h2{margin:6px 0 20px;font-size:clamp(26px,3.2vw,40px);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+.ap .ap-step .ap-txt p:not(.ap-km){font-size:18px;line-height:1.7;max-width:60ch}
+.ap .ap-step .ap-txt p+p{margin-top:16px}.ap .ap-step .ap-txt .ap-km+p{margin-top:0}
+.ap .ap-step .ap-txt p.ap-fort{margin:26px 0;font-family:var(--font-display);font-size:clamp(21px,2.2vw,27px);font-weight:600;line-height:1.35;color:var(--ink);text-wrap:balance}
+.ap-side{display:grid;gap:36px;padding-top:33px}
+.ap-large{grid-column:1/-1;margin-top:36px}
+
+/* les blagues : un coup de tampon sur la crédenciale */
+.ap-tampon{justify-self:center;max-width:300px;padding:20px 22px;border:3px double var(--trail);border-radius:18px;transform:rotate(-2.5deg);text-align:center;color:var(--trail-text)}
+.ap-step:nth-of-type(even) .ap-tampon{transform:rotate(2deg)}
+.ap .ap-tampon p{color:inherit;font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.4;text-wrap:balance}
+.ap .ap-tampon p+p{margin-top:10px;font:500 13px/1.3 var(--font);color:var(--muted)}
+
+/* le bilan */
+.ap-bilan{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0;padding:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ap-bilan div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding-right:12px}
+.ap-bilan dt{font-size:14px;line-height:1.35;color:var(--ink2)}
+.ap-bilan dd{margin:0;font-family:var(--font-display);font-weight:700;font-size:clamp(28px,3.4vw,42px);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.ap .ap-large>p{margin-top:14px;font-size:15px}
+
+/* respiration : l'anneau au soleil levant */
+.ap-pause{position:relative;margin-top:72px!important;background:#1d1712}
+.ap-pause img{height:min(76vh,680px);object-fit:cover}
+.ap .ap-pause figcaption{position:absolute;right:20px;bottom:16px;padding:5px 10px;border-radius:4px;background:rgba(20,13,7,.72);color:#fff}
+
+.ap-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ap-poster img{box-shadow:0 18px 44px rgba(26,28,25,.22)}
+.ap .ap-step .ap-txt p.ap-sign{font-family:var(--font-display);font-weight:700;font-size:22px;color:var(--ink)}
+.ap .ap-sign+.h-cta{margin-top:26px}
+
+/* le site en pratique, plus discret que le récit */
+.ap-pratique{margin-top:88px;border-top:1px solid var(--line);background:var(--grey);padding-bottom:56px}
+.ap-pratique .ap-w{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:64px;align-items:start}
+.ap .ap-pratique section{padding:44px 0 0}
+.ap-pratique section:first-child{grid-row:span 3}
+.ap .ap-pratique h2{font-size:22px;margin-bottom:12px}
+
+@media (max-width:860px){
+  .ap section.ap-step{grid-template-columns:minmax(0,1fr);padding:56px 0 0 38px}
+  .ap-step::before{left:6px}.ap-debut::before{top:68px}.ap-fin::before{height:68px}
+  .ap-step::after{top:60px;width:16px;height:16px;border-width:4px}
+  .ap .ap-step .ap-txt p:not(.ap-km){font-size:17px;line-height:1.65}
+  .ap-side{padding-top:30px;gap:30px}
+  .ap-side figure{max-width:420px}
+  .ap-bilan{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}
+  .ap-trio{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+  .ap-trio figure:first-child{grid-column:1/-1}.ap-trio figure:first-child img{aspect-ratio:1;object-fit:cover}
+  .ap-pause{margin-top:56px!important}.ap-pause img{height:62vh}
+  .ap-pratique .ap-w{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){.ap .ap-step .h-cta{width:100%}}
