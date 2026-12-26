@@ -91,7 +91,7 @@ export async function partir(c, d, { fit, line, fitTxt, poserNoms, nord }) {
   poserNoms(c, d, it, [...all.filter((_, i) => i % 3 === 0), ...(d.loop ? P.filter((_, i) => i % 3 === 0) : [])], { S: it.length > 11 ? 16 : 18, F, INK: "#fff", halo: HALO, bas: haut, r: 7, gras: 400 });
   if (rot) nord(c, 72, 84, rot, "#fff", F);
   // bas de l'affiche : départ à gauche, arrivée à droite, de part et d'autre du chemin
-  const fin = d.stops.at(-1), g = Math.max(150, xe - M - 26), dr = Math.max(150, W - M - xe - 26), leg = k => d.photos?.[k]?.text || legende(k, d, d.photos?.[k]);
+  const fin = d.stops.at(-1), g = Math.max(150, xe - M - 26), dr = Math.max(150, W - M - xe - 26), leg = k => d.photos?.[k]?.leg === false ? "" : d.photos?.[k]?.text || legende(k, d, d.photos?.[k]);
   const bloc = (mot, nom, l, x, al, room) => { fitTxt(c, mot, x, Y1, 400, 86, F, "#fff", al, room, 30); fitTxt(c, nom, x, Y1 + 40, 400, 23, F, "#fff", al, room, 11); c.globalAlpha = .88; fitTxt(c, l, x, Y1 + 66, 400, 16, F, "#fff", al, room, 9); c.globalAlpha = 1; };
   bloc(D.a, d.start.name, leg("depart"), M, "left", g); bloc(D.b, fin.name, leg("arrivee"), W - M, "right", dr);
   fitTxt(c, d.title, M, lg.y + lg.h / 2 - 3, 400, 17, F, "#fff", "left", g, 8); fitTxt(c, d.join(d.names, d.dist), M, lg.y + lg.h / 2 + 20, 400, 17, F, "#fff", "left", g, 8);
@@ -108,7 +108,7 @@ export async function pleine(c, d, { fit, line, txt, fitTxt, fitSize, poserNoms,
   L.forEach((t, i) => txt(c, t, W / 2, 46 + z * .84 + i * z * .98, font(z), "#fff", "center"));
   const yT = 46 + z * .84 + (L.length - 1) * z * .98;
   // pied
-  const leg = s.text || legende("pleine", d, s), li = [[d.join(d.rest ? d.ref : "", d.dist, d.dates), 700, 29], [d.names, 700, 26], [leg, 500, 20]].filter(l => l[0]), room = lg.x - M - 30; let y = H - 30;
+  const leg = s.leg === false ? "" : s.text || legende("pleine", d, s), li = [[d.join(d.rest ? d.ref : "", d.dist, d.dates), 700, 29], [d.names, 700, 26], [leg, 500, 20]].filter(l => l[0]), room = lg.x - M - 30; let y = H - 30;
   for (const [t, w, q] of [...li].reverse()) { fitTxt(c, t, M, y, w, q, F, "#fff", "left", room, 11); y -= q * 1.22; }
   // chemin, nord en haut
   const P0 = d.samp(0, d.totalKm, .08, 3), X = P0.map(p => p[0]), Y = P0.map(p => p[1]), ext = a => a.reduce((m, v) => Math.max(m, v), -9) - a.reduce((m, v) => Math.min(m, v), 9), debout = ext(Y) > ext(X) * .8;

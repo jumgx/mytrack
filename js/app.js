@@ -27,7 +27,7 @@ const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOSt
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
-const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true });   // id : numéro de la photo dans ce navigateur
+const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true, leg: true });   // id : numéro de la photo dans ce navigateur
 const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
@@ -141,8 +141,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=74";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=74")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=75";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=75")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -154,7 +154,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=74`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=75`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -230,7 +230,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=74`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=75`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -949,7 +949,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=74`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=75`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1917,7 +1917,7 @@ async function withPhoto(model) {
   const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
   model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
   await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=74`; let p = exImgs.get(u);
+    const u = `assets/photos/${k}.jpg?v=75`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
     try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
@@ -1968,7 +1968,7 @@ function renderSlots() {
       el.innerHTML = `<p class="strong">${SLOTS[k][0]}</p><p class="muted small">${SLOTS[k][1]}</p>
         <div class="slot-top">${p ? '<img alt="">' : ""}<div class="buttons"><label class="pill ghost-b small file-btn">${p ? "Changer la photo" : "Choisir une photo"}<input type="file" accept="image/*" class="sr-file" aria-label="${SLOTS[k][0]}"></label>${s.id ? '<button type="button" class="pill ghost-b small" data-act="remove">Retirer</button>' : ""}</div></div>
         <p class="status" role="status">${s.id && !p ? "Cette photo n'est plus dans ce navigateur : choisissez-la à nouveau." : ""}</p>`
-        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label>` : "")
+        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label><label class="check"><input type="checkbox" data-k="leg"> Écrire la légende sur l'affiche</label>` : "")
         + (p && k === "pleine" ? `<label class="check"><input type="checkbox" data-k="show"> Montrer sur le chemin l'endroit de la photo</label><label class="field">Kilomètre de la photo <small>(vide : lu dans la photo, si elle contient sa position)</small><input data-k="at" inputmode="decimal" maxlength="7"></label>` : "")
         + (k === "pleine" ? range("pos", "Hauteur du tracé, de haut en bas", 0, 100) : "");
       if (p) el.querySelector("img").src = p.img.src;
@@ -2309,7 +2309,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=74")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=75")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
