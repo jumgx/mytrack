@@ -110,7 +110,7 @@ export function render() {
 // Les trois usages. La résolution annoncée est celle du fichier que l'on obtiendra pour la taille choisie.
 function renderUses() {
   const f = sizeOf(app.state), dpi = hdDpi(f.w, f.h);
-  const uses = [["print", "Imprimer", `PDF HD, ${dpi} dpi, au format exact`], ["photo", "Tirage photo", `JPG HD, ${dpi} dpi, pour un labo photo`], ["share", "Réseaux sociaux", "JPG léger, facile à partager"]];
+  const uses = [["print", "Imprimer", `PDF haute définition, ${dpi} dpi, au format exact`], ["photo", "Tirage photo", `JPG haute définition, ${dpi} dpi, pour un labo photo`], ["share", "Réseaux sociaux", "JPG léger pour e-mail, WhatsApp, Facebook…"]];
   radios($("dl-mode"), uses.map(([k, n, d]) => ({ key: k, on: k === mode, cls: "dl-row", html: `<i aria-hidden="true"></i><span class="dl-t"><b>${n}</b><small>${d}</small></span>` })), pickUse);
 }
 function pickUse(k) {
@@ -146,17 +146,17 @@ function renderPrint() {
     : row(`Feuille ${p.name}`, `${total === 1 ? cm(p.W, p.H) : `${p.n} par feuille`}, ${p.cut ? "à couper" : "rien à couper"}`, pl(p.pages, "feuille"), i === 0 && plans.length > 1 ? "Conseillée" : "") })),
     i => { paper = +i; pageNo = 0; reset(); render(); });
   // fichier et définition
-  radios($("dl-def"), [{ key: "hd", on: !low, html: "HD" }, { key: "bd", on: low, html: "Plus légère" }], k => { low = k === "bd"; paper = pageNo = 0; reset(); render(); });
+  radios($("dl-def"), [{ key: "hd", on: !low, html: "Haute définition" }, { key: "bd", on: low, html: "Plus légère" }], k => { low = k === "bd"; paper = pageNo = 0; reset(); render(); });
   const guess = kind => { const d = dpiOf(f, plan, kind), mpx = f.w * f.h * (d / 25.4) ** 2 / 1e6; return styles.reduce((t, k) => t + weightOf(k, kind, mpx), 0) * (kind === "pdf" ? 1 : copies); };   // PDF : une image répétée n'est écrite qu'une fois
   const zip = many ? " (ZIP)" : "";
-  const files = [mode === "photo" ? ["jpg", (low ? "JPG" : "JPG HD") + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : "Le format demandé par les labos photo."]
-    : ["pdf", low ? "PDF" : "PDF HD", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : "Garde la taille exacte de l'affiche."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans perte de compression.` : "Sans perte de compression. Pour retoucher ou archiver."]];
+  const files = [mode === "photo" ? ["jpg", (low ? "JPG" : "JPG haute définition") + zip, many ? `${pl(plan.pages, "image")} dans un dossier ZIP.` : "Le format demandé par les labos photo."]
+    : ["pdf", low ? "PDF" : "PDF haute définition", many ? `Un seul fichier de ${pl(plan.pages, "page")}.` : "Garde la taille exacte de l'affiche."], ["png", "PNG" + zip, many ? `${pl(plan.pages, "image")} sans perte de compression.` : "Sans perte de compression. Pour retoucher ou archiver."]];
   radios($("dl-files"), files.map(([k, n, d]) => ({ key: k, on: output === k, cls: "dl-row", html: row(n, d, "≈ " + mo(guess(k))) })), k => { png = k === "png"; reset(); render(); });
-  $("dl-dpi").innerHTML = low ? `<b>${dpi} dpi.</b> Pour un essai sur votre imprimante ou un envoi. Pour un beau tirage, gardez la HD.` : `<b>${dpi} dpi, réglés selon la taille.</b> Textes et tracé nets à partir de ${SEEN[dpi]} cm de distance.${hasPhoto(styles) ? " Votre photo garde sa propre définition : si elle est trop petite pour ce format, le contrôle qualité vous le dit." : ""}${dpiFor(f.w, f.h) > hdDpi(f.w, f.h) ? ` Sur un ordinateur, cette taille sort en ${dpiFor(f.w, f.h)} dpi.` : ""}`;
+  $("dl-dpi").innerHTML = low ? `<b>${dpi} dpi.</b> Pour un essai sur votre imprimante ou un envoi. Pour un beau tirage, gardez la haute définition.` : `<b>${dpi} dpi, réglés selon la taille.</b> Textes et tracé nets à partir de ${SEEN[dpi]} cm de distance.${hasPhoto(styles) ? " Votre photo garde sa propre définition : si elle est trop petite pour ce format, le contrôle qualité vous le dit." : ""}${dpiFor(f.w, f.h) > hdDpi(f.w, f.h) ? ` Sur un ordinateur, cette taille sort en ${dpiFor(f.w, f.h)} dpi.` : ""}`;
   $("bleed-f").hidden = !(!low && output === "pdf" && plan.n === 1 && !plan.cut); $("bleed").checked = !!s.bleed;
   // résumé et bouton
-  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "version légère" : "HD"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
-  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${files.find(x => x[0] === output)[1].replace(zip, "")}, ≈ ${mo(guess(output))}`; }
+  $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "version légère" : "haute définition"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
+  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${output.toUpperCase()}, ≈ ${mo(guess(output))}`; }
   // au centre
   $("dl-name").textContent = plan.exact ? `Papier ${dims}` : `Feuille ${plan.name}, ${cm(plan.W, plan.H)}`;
   $("dl-how").textContent = plan.exact ? mode === "photo" ? `${total > 1 ? `Commandez ${total} tirages` : "Commandez un tirage"} de ${dims}. Il n'y a rien à couper.`
@@ -331,7 +331,7 @@ const PRO = BLEED_MM + 10;   // place autour de l'affiche pour le fond perdu et 
 const proPlan = p => ({ ...p, W: p.W + 2 * PRO, H: p.H + 2 * PRO, cut: true, cells: [{ ...p.cells[0], x: PRO, y: PRO }] });
 
 // ------------------------------------------------------------------ images légères à partager
-const SHARE = { mail: ["Affiche entière", "WhatsApp, Facebook, e-mail", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
+const SHARE = { mail: ["Affiche entière", "Sans bordure ajoutée", 0, 0, 1], post: ["Publication Instagram", "Format 4:5", 1080, 1350, .6], story: ["Story", "Format 9:16", 1080, 1920, .75] };
 // Mo mesurés sur la rando Stevenson pour l'image entière ; les deux autres formats pèsent environ 0,6 et 0,75 fois autant (dernier nombre ci-dessus)
 const SHARE_MO = { carte: .37, recit: .58, frontiere: .22, partir: .35, pleine: .19, horizons: .25, cahier: .34, mosaique: .29, crete: .41, minimal: .13, pixel: .44, blocs: .41, manga: .55, kawaii: .31, pop: .69 };
 const SHARE_PX = 1200, FRAME = "#f6f5f1";   // petit côté de l'image entière ; fond du cadre des publications
