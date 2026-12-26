@@ -265,7 +265,7 @@ ecrire("a-propos.html", "À propos",
     <li>Il retrouve un chemin balisé entre un départ et une arrivée, ou reprend votre trace GPX.</li>
     <li>Il propose des étapes, que vous corrigez, puis dessine l'affiche.</li>
     <li>Il peut y mettre vos photos : une petite photo sur la carte, ou une affiche entière faite avec elles. Elles restent dans votre navigateur. Deux styles proposent une photo du site en attendant la vôtre.</li>
-    <li>Il garde vos affiches dans « Mes cartes », sur votre appareil, ou dans un compte facultatif pour les retrouver ailleurs.</li>
+    <li>Il garde vos affiches dans « Mes cartes », sur votre appareil, ou dans un compte facultatif pour les retrouver ailleurs, avec Google ou une adresse e-mail.</li>
     <li>Il vous donne un fichier PDF, JPG ou PNG. Il n'imprime pas et n'expédie rien.</li>
     <li>Il ne sert pas à préparer une randonnée : pour cela, prenez un topo-guide et une carte à jour.</li>
   </ul>
