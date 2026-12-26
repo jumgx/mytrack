@@ -32,6 +32,7 @@ PAGES = [
   <ul class="ch-steps"><li>sa ville de départ et sa ville d'arrivée ;</li><li>ses dates, même approximatives ;</li><li>son prénom, et ceux des personnes qui ont marché avec lui.</li></ul>
   <p>Le site propose un découpage en étapes. S'il vous a envoyé des photos ou des messages en route, ils vous aideront à corriger les villages où il a dormi. Vous pouvez aussi ajouter une phrase ou une photo.</p>
   <p>Vous recevez un fichier à faire imprimer : comptez le délai de l'imprimeur, et celui du cadre.</p>
+  <p>Vous hésitez encore ? Voici d'autres <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a>.</p>
 </section>""",
   intro="Cet exemple couvre le début du GR 65, la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
   stages=[("Saint-Privat-d'Allier","23,6"),("Saugues","19,8"),("Chanaleilles","14,1"),("Saint-Alban-sur-Limagnole","18,5"),("La Chaze-de-Peyre","20,1"),("Nasbinals","21,0"),("Saint-Chély-d'Aubrac","16,5"),("Espalion","24,8"),("Golinhac","26,9"),("Conques","20,9")],
@@ -48,7 +49,7 @@ PAGES = [
   stages=[("Les Contamines-Montjoie","17,1"),("Les Chapieux","18,8"),("Lex Blanche","14,0"),("Courmayeur","15,9"),("Lavachey","11,2"),("La Fouly","20,4"),("Champex-Lac","14,9"),("Trient","16,0"),("Tré-le-Champ","13,6"),("Les Houches","24,0")],
   faq=[("Pourquoi 166 km et pas 170 ?","L'office de tourisme et les guides arrondissent souvent <a href=\"https://www.montourdumontblanc.com/\" rel=\"noopener\">à 170 km environ</a>. Le chiffre de l'exemple est mesuré sur le tracé d'OpenStreetMap, sans les variantes. Vous pouvez le corriger sur l'affiche."),
        ("J'ai dormi en refuge ou pris une variante.","Tapez le nom du refuge ou du col : le site le cherche dans OpenStreetMap le long du chemin. Pour une variante, importez plutôt la trace GPX de votre montre, car l'affiche suivra alors votre parcours réel."),
-       ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le sous-titre.")]),
+       ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le titre, ou dans le sous-titre du style Carte.")]),
 ]
 e = html.escape
 PRIX = ("Combien ça coûte ?", "Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.")
@@ -138,7 +139,7 @@ def page(p):
 <section class="ch-end">
   <a class="h-cta" href="{go}">Créer mon affiche</a>
   <p>Autres chemins : {others} · <a href="affiche-trace-gpx.html">votre trace GPX</a></p>
-  <p><a href="souvenir-de-randonnee.html">Cinq idées pour garder ou offrir un souvenir de rando</a></p>
+  <p><a href="souvenir-de-randonnee.html">Cinq idées pour garder ou offrir un souvenir de rando</a> · <a href="cadeau-randonneur.html">Idées de cadeaux pour un randonneur</a></p>
 </section>""")
 for p in PAGES:
     km = sum(float(k.replace(",", ".")) for _, k in p["stages"])
@@ -153,7 +154,7 @@ gpx_faq = [
  ("Où trouver mon fichier GPX sur Strava ?", "Sur le site de Strava, depuis un ordinateur, car <a href=\"https://support.strava.com/en-us/articles/15401919-exporting-your-data-and-bulk-export\" rel=\"noopener\">l'export n'existe pas dans l'application</a>. Ouvrez votre activité, cliquez sur le menu « … », puis sur l'export GPX."),
  ("Et sur Komoot ?", "Dans votre profil, ouvrez l'activité terminée puis choisissez de télécharger le fichier GPX, <a href=\"https://support.komoot.com/hc/en-us/articles/10115477099674-Export-and-import-Routes-and-Activities\" rel=\"noopener\">sur le site ou dans l'application</a>."),
  ("Mon fichier GPX est-il envoyé quelque part ?", "Le fichier est lu dans votre navigateur. Le tracé n'est gardé en ligne que si vous enregistrez l'affiche dans votre compte ou créez un lien de partage. Pour dessiner la carte et trouver le nom des villages, le navigateur interroge des services de cartographie sur la zone parcourue. Le détail est dans la <a href=\"confidentialite.html\">politique de confidentialité</a>."),
- ("Peut-on afficher mon temps ou mon numéro de dossard ?", "Il n'y a pas encore de champ pour cela. Vous pouvez les écrire dans le sous-titre de l'affiche."),
+ ("Peut-on afficher mon temps ou mon numéro de dossard ?", "Il n'y a pas encore de champ pour cela. Vous pouvez les écrire dans le titre de l'affiche, ou dans le sous-titre du style Carte."),
  ("Et si je n'ai pas de trace GPX ?", "Pour un chemin balisé, donnez votre départ et votre arrivée : le site cherche l'itinéraire. Pour un road trip, saisissez vos étapes, elles sont reliées en ligne droite."),
  ("Où faire imprimer l'affiche ?", "Vous téléchargez un fichier PDF, JPG ou PNG, de la carte postale au A1, ou à la taille de votre cadre. Le site indique des imprimeurs adaptés au format choisi."),
  PRIX]
@@ -184,6 +185,7 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
 <section>
   <h2>La même trace, dans quatre autres styles</h2>
   <div class="ch-grid">{"".join(f'<figure><img src="{G(s)}" alt="Affiche du canal du Midi à vélo, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in ("carte", "frontiere", "minimal", "horizons"))}</div>
+  <p>Pour une course d'une journée, voyez <a href="cadeau-traileur.html">l'exemple de trail et nos idées de cadeaux pour un traileur</a>.</p>
   <p>Le site propose {N} styles. Certains textes parlent surtout de marche : vous pouvez les réécrire ou choisir un style sans texte.</p>
 </section>
 <section data-avis="gpx" hidden></section>
@@ -237,6 +239,7 @@ ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idé
     <li><b>Les prénoms</b> et, si vous l'avez, une phrase dite pendant le voyage.</li>
   </ol>
   <p>Vous recevez un fichier, pas un colis : prévoyez le délai de l'imprimeur et du cadre. Pour un cadeau pressé, un format A4 ou une carte postale s'imprime plus facilement.</p>
+  <p>Vous cherchez autre chose ? Voici des <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> et <a href="cadeau-traileur.html">pour un traileur</a>.</p>
 </section>
 <section class="ch-faq">
   <h2>Questions fréquentes</h2>
@@ -245,6 +248,121 @@ ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idé
 <section class="ch-end">
   <a class="h-cta" href="./">Créer une affiche</a>
   <p>Voir des exemples : {" · ".join(f'<a href="{o["file"]}">{o["court"]}</a>' for o in PAGES)} · <a href="affiche-trace-gpx.html">Trace GPX</a></p>
+</section>""", avis=False)
+
+# ---------------------------------------------------------------- idées de cadeaux : ni lien rémunéré, ni prix. Faits vérifiés le 26/12/2026 : Pass Prévention Santé (pps.athle.fr), carte sur mesure (boutique.ign.fr), premiers secours dès 10 ans (croix-rouge.fr)
+def tableau(lignes): return '<table><thead><tr><th scope="col">Idée</th><th scope="col">Il vous faut savoir</th><th scope="col">Dans le sac ?</th></tr></thead><tbody>' + "".join(f"<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>" for a, b, c in lignes) + "</tbody></table>"
+cr_lead = "Un randonneur a souvent déjà son matériel, et une idée très précise du poids de son sac. Voici dix cadeaux qui lui feront plaisir sans finir au fond d'un placard."
+cr_faq = [
+ ("Quel cadeau pour un randonneur qui a déjà tout ?", "Quelque chose qui ne s'ajoute pas à son sac : une nuit en refuge, une carte centrée sur son coin préféré, une journée libérée pour marcher ou l'affiche d'un chemin qu'il a terminé."),
+ ("Quel petit cadeau offrir à un randonneur ?", "Une bonne paire de chaussettes, un carnet ou un récit de marche. Les trois se glissent dans une enveloppe un peu épaisse."),
+ ("Et pour quelqu'un qui part à Compostelle ?", "Avant le départ, restez léger : un carnet mince ou une étape payée d'avance dans un gîte. Au retour, voyez <a href=\"affiche-chemin-de-compostelle.html#cadeau\">le cadeau pour un pèlerin de Compostelle</a>."),
+ ("Que faire à la dernière minute ?", "Un mot écrit à la main et une promesse datée : « le 14 mai, je garde les enfants et tu pars marcher ». L'affiche se prépare aussi le jour même, si vous avez de quoi l'imprimer en A4."),
+ PRIX]
+ecrire("cadeau-randonneur.html", "Idées de cadeaux pour un randonneur",
+ "Dix idées de cadeaux pour un randonneur ou une randonneuse, avec ce qu'il faut savoir avant d'offrir, et ce qu'il vaut mieux éviter. Sans lien rémunéré.", cr_lead, f"""<header class="ch-hero">
+  <div>
+    <h1>Idées de cadeaux pour un randonneur</h1>
+    <p class="ch-lead">{cr_lead}</p>
+    <p class="muted small">Aucun lien de cette page n'est rémunéré. La dixième idée est la nôtre, et elle est signalée.</p>
+  </div>
+  <img src="exemples/styles/gr70-stevenson-crete.jpg?v={V}" alt="Affiche du chemin de Stevenson, style {STYLES['crete']}" width="560" height="747" fetchpriority="high">
+</header>
+<section>
+  <h2>Les dix idées en un coup d'œil</h2>
+  {tableau([("Des chaussettes","Sa pointure","Oui"),("Une carte sur mesure","Son coin préféré","Oui"),("Une nuit en refuge","Ses dates","Non"),("Un récit de marche","Ce qu'il a déjà lu","Non"),("Un carnet","Rien","Oui, mince"),("Un drap de sac","S'il en a un","Oui, léger"),("Un repas qui change","Ses goûts","Le temps d'un midi"),("Une formation aux premiers secours","Ses dates","Non"),("Une journée libérée","Son agenda","Non"),("L'affiche de son chemin","Départ, arrivée, dates","Non, au mur")])}
+</section>
+<section>
+  <h2>Des cadeaux qui partent en rando</h2>
+  <h3>1. De très bonnes chaussettes</h3><p>Offrir des chaussettes a mauvaise réputation. En rando, c'est l'exception : elles s'usent, elles servent à chaque sortie et la pointure suffit pour choisir. Prenez un modèle prévu pour la marche, sans grosse couture au bout du pied.</p>
+  <h3>2. Une carte centrée sur son coin préféré</h3><p>L'IGN propose des <a href="https://boutique.ign.fr/creez-votre-carte-ign-sur-mesure" rel="noopener">cartes papier sur mesure</a> : vous choisissez la zone. Son village au milieu, pour une fois, et plus jamais dans la pliure.</p>
+  <h3>3. Un carnet mince</h3><p>Trois lignes par soir suffisent pour se souvenir. Choisissez-le petit : un beau carnet de 400 pages restera à la maison, avec les regrets.</p>
+  <h3>4. Un drap de sac léger</h3><p>C'est le drap que l'on glisse sous les couvertures d'un refuge. On le demande souvent aux marcheurs, et celui des débuts est rarement le plus léger.</p>
+  <h3>5. Un repas qui change du sandwich</h3><p>Un bon saucisson, un fromage qui voyage bien, des fruits secs choisis avec soin. C'est le seul cadeau de la liste qui allège le sac en cours de route.</p>
+</section>
+<section>
+  <h2>Des cadeaux qui ne pèsent rien</h2>
+  <h3>6. Une nuit en refuge ou en gîte</h3><p>Réservez avec lui plutôt que par surprise, car les places partent vite en été et la météo décide aussi. Glissez le nom du refuge dans une enveloppe, avec deux ou trois dates.</p>
+  <h3>7. Un récit de marche</h3><p>Pour les jours de pluie. Trois auteurs dont on entend souvent parler sur les chemins : Robert Louis Stevenson et son ânesse, Jean-Christophe Rufin sur le Camino del Norte, Sylvain Tesson à travers la France. Demandez à un proche s'il les a déjà.</p>
+  <h3>8. Une formation aux premiers secours</h3><p>Ce n'est pas le paquet le plus drôle à ouvrir, mais il peut servir à tout le monde. La <a href="https://www.croix-rouge.fr/formation/prevention-et-secours-civique-de-niveau-1-psc1" rel="noopener">formation de la Croix-Rouge</a> est ouverte dès 10 ans, sans connaissances de départ.</p>
+  <h3>9. Une journée libérée</h3><p>Garder les enfants, sortir le chien, aller le chercher en voiture au bout du chemin. Beaucoup de randos tiennent grâce à quelqu'un qui n'a pas marché.</p>
+  <h3>10. L'affiche de son chemin</h3><p>Celle-ci, c'est la nôtre. Le site dessine une rando déjà faite : le tracé, les étapes, les dates et les prénoms. Il vous faut la ville de départ, celle d'arrivée et les dates, ou sa <a href="affiche-trace-gpx.html">trace GPX</a>. Vous recevez un fichier, à faire imprimer où vous voulez. Pour une rando à venir, gardez l'idée pour le retour.</p>
+</section>
+<section>
+  <h2>Ce qu'il vaut mieux éviter</h2>
+  <ul class="ch-steps">
+    <li><b>Les chaussures.</b> Elles s'essaient en fin de journée, avec ses chaussettes et son mauvais caractère.</li>
+    <li><b>Le sac à dos.</b> Il se règle sur un dos précis. Un bon d'achat fera mieux.</li>
+    <li><b>Le gadget « au cas où ».</b> Tout ce qu'on emporte au cas où se porte à coup sûr.</li>
+  </ul>
+</section>
+<section class="ch-faq">
+  <h2>Questions fréquentes</h2>
+  {questions(cr_faq)}
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./">Créer une affiche à offrir</a>
+  <p>Voir aussi : <a href="cadeau-traileur.html">idées de cadeaux pour un traileur</a> · <a href="souvenir-de-randonnee.html">garder un souvenir de sa rando</a> · <a href="affiche-chemin-de-compostelle.html#cadeau">un cadeau pour un pèlerin</a></p>
+</section>""", avis=False)
+
+# exemple de trail : une partie du Tour du Mont-Blanc d'OpenStreetMap, importée en GPX dans le site ; coureuse et date fictives
+TR = lambda s: f"exemples/gpx/trail-houches-{s}.jpg?v={V}"
+ct_lead = "Un traileur dit qu'il n'a besoin de rien. Il a pourtant trois sacs, deux montres et un tiroir de gels périmés. Voici dix idées qui ne finiront pas dans le tiroir."
+ct_faq = [
+ ("Quel cadeau pour un traileur qui a déjà tout ?", "Du temps ou un souvenir : votre présence sur sa prochaine course, un week-end pour reconnaître un parcours, un massage ou l'affiche d'une course qu'il a terminée."),
+ ("Peut-on offrir un dossard ?", "Oui, avec son accord. En France, un adulte sans licence doit avoir un <a href=\"https://pps.athle.fr/\" rel=\"noopener\">Pass Prévention Santé</a>, valable un an, qu'il demande lui-même. Lisez aussi les règles de la course sur l'annulation et le changement de nom."),
+ ("L'affiche peut-elle montrer son temps de course ?", "Il n'y a pas encore de champ pour le temps ni pour le dossard. Vous pouvez les écrire dans le titre, ou dans le sous-titre du style Carte. L'allure et les temps de passage n'apparaissent pas."),
+ ("Où trouver la trace de sa course ?", "Dans sa montre ou son application de sport, donc souvent avec sa complicité. Certains organisateurs publient aussi la trace du parcours. <a href=\"affiche-trace-gpx.html\">Comment récupérer un fichier GPX</a>."),
+ PRIX]
+ecrire("cadeau-traileur.html", "Idées de cadeaux pour un traileur",
+ "Dix idées de cadeaux pour un traileur ou une traileuse : ravitaillement, dossard, coup de main le jour de la course, affiche du parcours. Et ce qu'il faut éviter.", ct_lead, f"""<header class="ch-hero">
+  <div>
+    <h1>Idées de cadeaux pour un traileur</h1>
+    <p class="ch-lead">{ct_lead}</p>
+    <p class="muted small">Aucun lien de cette page n'est rémunéré. La dixième idée est la nôtre, et elle est signalée.</p>
+  </div>
+  <img src="{TR('crete')}" alt="Affiche d'un trail des Houches aux Chapieux, style {STYLES['crete']}" width="560" height="747" fetchpriority="high">
+</header>
+<section>
+  <h2>Les dix idées en un coup d'œil</h2>
+  {tableau([("Des chaussettes de trail","Sa pointure","Aux pieds"),("Son ravitaillement préféré","Ses marques","Oui"),("Une flasque souple","Le modèle de son sac","Oui"),("Une lampe frontale","S'il court la nuit","Oui"),("Un dossard","Son accord","Épinglé"),("Votre présence sur la course","La date","Non"),("Un week-end de reconnaissance","Son prochain objectif","Non"),("Un massage","Rien","Non"),("Un porte-médailles","S'il les garde","Non, au mur"),("L'affiche de sa course","Sa trace GPX","Non, au mur")])}
+</section>
+<section>
+  <h2>Des cadeaux pour courir</h2>
+  <h3>1. Des chaussettes de trail</h3><p>Elles s'usent vite et on en manque toujours une. Prenez sa pointure exacte et, si vous le pouvez, le modèle qu'il porte déjà.</p>
+  <h3>2. Son ravitaillement préféré</h3><p>Regardez les emballages qui traînent dans son sac et rachetez les mêmes. Une découverte, c'est pour l'entraînement : l'estomac n'aime pas les surprises un jour de course.</p>
+  <h3>3. Une flasque souple</h3><p>Ces gourdes se percent, s'égarent et prennent un goût. Vérifiez la contenance et la forme de celles de son sac.</p>
+  <h3>4. Une lampe frontale</h3><p>Une bonne idée s'il court tôt, tard ou longtemps. S'il en a une, demandez-lui ce qui l'agace dans la sienne. Il vous répondra pendant vingt minutes, et vous saurez quoi choisir.</p>
+  <h3>5. Un dossard</h3><p>Le cadeau qui fait le plus plaisir, et le plus mal aux jambes. Laissez-le choisir la course et la distance, puis payez l'inscription. Si elle n'est pas encore ouverte, offrez une promesse sur papier.</p>
+</section>
+<section>
+  <h2>Des cadeaux pour tout le reste</h2>
+  <h3>6. Votre présence sur la course</h3><p>Conduire à quatre heures du matin, attendre au ravitaillement sous la pluie, crier son prénom au bon moment, puis mentir : « tu as l'air en forme ». Renseignez-vous avant sur les endroits où l'aide est permise.</p>
+  <h3>7. Un week-end de reconnaissance</h3><p>Deux jours sur le parcours de son prochain objectif. Il court, vous visitez, et vous vous retrouvez pour le dîner.</p>
+  <h3>8. Un massage</h3><p>À prévoir quelques jours après la course. Le lendemain, même les escaliers sont une épreuve qualificative.</p>
+  <h3>9. Un porte-médailles</h3><p>Pour sortir les médailles de leur boîte à chaussures. Vérifiez d'abord qu'il ne les a pas laissées exprès dans la boîte à chaussures.</p>
+  <h3>10. L'affiche de sa course</h3><p>Celle-ci, c'est la nôtre. Vous déposez la trace GPX, le site dessine le parcours, le relief, la distance et le dénivelé, et vous ajoutez son prénom et la date. Vous recevez un fichier, à faire imprimer où vous voulez.</p>
+</section>
+<section>
+  <h2>Un exemple : 36 km des Houches aux Chapieux</h2>
+  <div class="ch-grid">{"".join(f'<figure><img src="{TR(s)}" alt="Affiche d&#39;un trail des Houches aux Chapieux, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in ("carte", "frontiere", "minimal"))}<a class="ch-mine" href="./#gpx"><b>Et sa course ?</b><span>Importer une trace GPX</span></a></div>
+  <p class="muted small">Tracé d'une partie du Tour du Mont-Blanc dans OpenStreetMap (© contributeurs OpenStreetMap). La coureuse et la date sont fictives. Cet exemple montre une affiche, il ne prépare pas une sortie.</p>
+</section>
+<section>
+  <h2>Ce qu'il vaut mieux éviter</h2>
+  <ul class="ch-steps">
+    <li><b>Les chaussures.</b> Il a un avis sur chaque millimètre de semelle. Ne vous mêlez pas de cela.</li>
+    <li><b>Le gilet et les bâtons.</b> Tout dépend de sa taille et de ses habitudes. Un bon d'achat fera mieux.</li>
+    <li><b>La montre surprise.</b> Il compare les modèles depuis six mois et en a déjà choisi un.</li>
+  </ul>
+</section>
+<section class="ch-faq">
+  <h2>Questions fréquentes</h2>
+  {questions(ct_faq)}
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./#gpx">Créer l'affiche de sa course</a>
+  <p>Voir aussi : <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> · <a href="affiche-trace-gpx.html">affiche à partir d'une trace GPX</a> · <a href="affiche-tour-du-mont-blanc.html">affiche du Tour du Mont-Blanc</a></p>
 </section>""", avis=False)
 
 # ---------------------------------------------------------------- à propos : prénoms seuls, aucun nom de famille (demandes du 26/12). Photos sans métadonnées dans assets/a-propos/
