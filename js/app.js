@@ -27,7 +27,7 @@ const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOSt
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
-const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true });   // id : numéro de la photo dans ce navigateur
+const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true, leg: true });   // id : numéro de la photo dans ce navigateur
 const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
@@ -1968,7 +1968,7 @@ function renderSlots() {
       el.innerHTML = `<p class="strong">${SLOTS[k][0]}</p><p class="muted small">${SLOTS[k][1]}</p>
         <div class="slot-top">${p ? '<img alt="">' : ""}<div class="buttons"><label class="pill ghost-b small file-btn">${p ? "Changer la photo" : "Choisir une photo"}<input type="file" accept="image/*" class="sr-file" aria-label="${SLOTS[k][0]}"></label>${s.id ? '<button type="button" class="pill ghost-b small" data-act="remove">Retirer</button>' : ""}</div></div>
         <p class="status" role="status">${s.id && !p ? "Cette photo n'est plus dans ce navigateur : choisissez-la à nouveau." : ""}</p>`
-        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label>` : "")
+        + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label><label class="check"><input type="checkbox" data-k="leg"> Écrire la légende sur l'affiche</label>` : "")
         + (p && k === "pleine" ? `<label class="check"><input type="checkbox" data-k="show"> Montrer sur le chemin l'endroit de la photo</label><label class="field">Kilomètre de la photo <small>(vide : lu dans la photo, si elle contient sa position)</small><input data-k="at" inputmode="decimal" maxlength="7"></label>` : "")
         + (k === "pleine" ? range("pos", "Hauteur du tracé, de haut en bas", 0, 100) : "");
       if (p) el.querySelector("img").src = p.img.src;
