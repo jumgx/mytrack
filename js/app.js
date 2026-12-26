@@ -27,7 +27,7 @@ const isoDate = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOSt
 const fmtKm = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
 
 // ================================================================== état
-const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: "", at: "", show: true });   // id : numéro de la photo dans ce navigateur
+const newSlot = () => ({ id: "", x: .5, y: .5, z: 1, text: "", pos: 0, at: "", show: true });   // id : numéro de la photo dans ce navigateur
 const blank = () => ({
   version: 2,
   input: { from: "", to: "", startDate: "", endDate: "" },
@@ -140,8 +140,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=68";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=68")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=69";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=69")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -153,7 +153,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=68`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=69`) {
   const focus = box.contains(document.activeElement);
   if (box.children.length !== Object.keys(STYLES).length) {
     box.innerHTML = "";
@@ -218,7 +218,7 @@ async function renderHome() {
   if (!box.children.length) for (const [s, v] of Object.entries(STYLES)) {
     const b = document.createElement("button"); b.type = "button"; b.dataset.k = s; b.title = v.label;
     b.setAttribute("role", "radio"); b.setAttribute("aria-label", v.label);
-    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=68" alt="" width="180" height="254" decoding="async">`;
+    b.innerHTML = `<img src="assets/styles/${s}.jpg?v=69" alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
   for (const b of box.children) b.setAttribute("aria-checked", b.dataset.k === k);
@@ -939,7 +939,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=68`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=69`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1951,7 +1951,7 @@ function renderSlots() {
         <p class="status" role="status">${s.id && !p ? "Cette photo n'est plus dans ce navigateur : choisissez-la à nouveau." : ""}</p>`
         + (p ? range("x", "Cadrage, de gauche à droite", 0, 100) + range("y", "Cadrage, de haut en bas", 0, 100) + range("z", "Zoom", 100, 300) + `<label class="field">Légende <small>(vide : texte proposé)</small><input data-k="text" maxlength="120"></label>` : "")
         + (p && k === "pleine" ? `<label class="check"><input type="checkbox" data-k="show"> Montrer sur le chemin l'endroit de la photo</label><label class="field">Kilomètre de la photo <small>(vide : lu dans la photo, si elle contient sa position)</small><input data-k="at" inputmode="decimal" maxlength="7"></label>` : "")
-        + (k === "pleine" ? `<label class="field">Place du chemin<select data-k="pos"><option value="">En haut</option><option value="milieu">Au milieu</option><option value="bas">En bas</option></select></label>` : "");
+        + (k === "pleine" ? range("pos", "Hauteur du tracé, de haut en bas", 0, 100) : "");
       if (p) el.querySelector("img").src = p.img.src;
       el.querySelector("input[type=file]").addEventListener("change", async e => {
         const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -2274,7 +2274,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=68")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=69")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }

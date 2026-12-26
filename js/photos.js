@@ -115,17 +115,12 @@ export async function pleine(c, d, { fit, line, txt, fitTxt, fitSize, poserNoms,
   for (const [t, w, q] of [...li].reverse()) { fitTxt(c, t, M, y, w, q, F, "#fff", "left", room, 11); y -= q * 1.22; }
   // chemin, nord en haut
   const P0 = d.samp(0, d.totalKm, .08, 3), X = P0.map(p => p[0]), Y = P0.map(p => p[1]), ext = a => a.reduce((m, v) => Math.max(m, v), -9) - a.reduce((m, v) => Math.min(m, v), 9), debout = ext(Y) > ext(X) * .8;
-  const y0 = yT + 62, y1 = Math.min(y, lg.y) - 46, h = Math.min((y1 - y0), H * (d.large ? .5 : debout ? .4 : .27)), yy = s.pos === "bas" ? y1 - h : s.pos === "milieu" ? (y0 + y1 - h) / 2 : y0;
+  const y0 = yT + 62, y1 = Math.min(y, lg.y) - 46, h = Math.min((y1 - y0), H * (d.large ? .5 : debout ? .4 : .27)), yy = y0 + Math.max(0, y1 - h - y0) * Math.min(1, Math.max(0, +s.pos || 0));   // pos : hauteur du chemin, 0 en haut, 1 en bas
   const f = fit(P0, W * .14, yy, W * .72, h), P = P0.map(f), it = [d.zero, d.stops.at(-1)].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
   const ici = s.id && s.show !== false && s.km != null && s.km >= 0 && s.km <= d.totalKm ? f(d.at(s.km)) : null;
   trait(c, line, P, 7, () => { if (d.loop) boucler(c, P); });
   for (const o of it) rond(c, o.p, 10);
-  if (ici) { rond(c, ici, 12); rond(c, ici, 8.5, d.mono ? "#333" : "#F0892B"); }
-  const noms = poserNoms(c, d, it, P.filter((_, i) => i % 3 === 0), { S: 27, F, INK: "#fff", halo: "rgba(12,10,8,.32)", bas: y1 + 40, r: 10, gras: 700, evite: ici ? [[ici[0] - 14, ici[1] - 14, ici[0] + 14, ici[1] + 14]] : [] });
-  // pointillé du point orange vers la photo, sauf s'il devait traverser le chemin ou un nom
-  if (ici && !s.pos) {
-    const y1 = ici[1] + 14, y2 = Math.max(ici[1] + 90, yy + h + 40), gene = P.some(p => p[1] > ici[1] + 24 && Math.abs(p[0] - ici[0]) < 22) || noms.some(b => b[0] < ici[0] + 12 && b[0] + b[2] > ici[0] - 12 && b[1] + b[3] > ici[1] + 24);
-    if (!gene) { c.save(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.lineCap = "round"; c.setLineDash([1, 8]); c.beginPath(); c.moveTo(ici[0], y1); c.lineTo(ici[0], y2); c.stroke(); c.restore(); }
-  }
+  if (ici) rond(c, ici, 11);
+  poserNoms(c, d, it, P.filter((_, i) => i % 3 === 0), { S: 27, F, INK: "#fff", halo: "rgba(12,10,8,.32)", bas: y1 + 40, r: 10, gras: 700, evite: ici ? [[ici[0] - 14, ici[1] - 14, ici[0] + 14, ici[1] + 14]] : [] });
   return { logo: { blanc: true } };
 }
