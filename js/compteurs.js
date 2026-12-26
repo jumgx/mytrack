@@ -59,6 +59,8 @@ export const countSave = where => { add("enregistree", where); track("affiche_en
 export const countShare = (how, format) => { add("partagee", how); track("share", { method: how, content_type: "affiche", ...(format && { format_partage: format }) }); };
 export const countLinkOpened = () => { add("lienouvert"); track("lien_partage_ouvert"); };
 export const countAccount = (what, method = "google") => { add("compte", what); track({ cree: "sign_up", connexion: "login", supprime: "compte_supprime" }[what], { method }); };   // cree | connexion | supprime
+// Question « affiche imprimée » (js/souhait.js) : oui | non, puis detail avec le format et le prix en euros, « vide » si non rempli
+export const countWish = (what, ...more) => add("imprimee", what, ...more);
 
 // ---------------------------------------------------------------- page #compteurs, réservée à la propriétaire
 const $ = id => document.getElementById(id);
@@ -66,11 +68,12 @@ const NAMES = {
   commencee: { chemin: "Départ et arrivée saisis", gpx: "Traces GPX importées", exemple: "Exemple ouvert" },
   enregistree: { compte: "Dans un compte", navigateur: "Dans le navigateur, sans compte" },
   partagee: { lien: "Lien créé", menu: "Image envoyée depuis l'appareil", image: "Image de partage téléchargée", message: "Message copié" },
+  imprimee: { oui: "Oui", non: "Non" },
   compte: { cree: "Compte créé", connexion: "Connexion à un compte existant", supprime: "Compte supprimé" },
 };
 const TOTALS = [["visite", "visites"], ["commencee", "affiches commencées"], ["enregistree", "enregistrements"], ["telechargee", "téléchargements"], ["partagee", "partages"], ["compte.cree", "comptes créés"]];
 const TABLES = [["source", "Provenance des visites"], ["commencee", "Affiches commencées"], ["format", "Téléchargements par format"], ["style", "Téléchargements par style"], ["fichier", "Téléchargements par type de fichier"],
-  ["enregistree", "Enregistrements"], ["partagee", "Partages"], ["compte", "Comptes"]];
+  ["enregistree", "Enregistrements"], ["partagee", "Partages"], ["compte", "Comptes"], ["imprimee", "« Auriez-vous souhaité recevoir cette affiche imprimée ? »"], ["souhait", "Format souhaité, parmi les oui"]];
 let days = 30, run = 0;
 export function setupCounters() {
   for (const b of $("stats-period").children) b.addEventListener("click", () => { days = +b.dataset.days; renderCounters(); });
@@ -96,11 +99,17 @@ export async function renderCounters() {
     return;
   }
   if (me !== run) return;
-  const sum = {}, by = Object.fromEntries(TABLES.map(([k]) => [k, {}]));
+  const sum = {}, prices = {}, by = Object.fromEntries(TABLES.map(([k]) => [k, {}]));
   const plus = (o, k, n) => { o[k] = (o[k] || 0) + n; };
   for (const { id, n } of rows) {
     const [, what, a, b, c] = id.split(".");
     plus(sum, what === "compte" ? "compte." + a : what, n);
+    if (what === "imprimee" && a === "detail") {
+      const size = b === "vide" ? "Format non précisé" : b === "autre" ? "Autre format" : FORMATS[b]?.label || b;
+      plus(by.souhait, size, n);
+      if (c !== "vide") for (const k of ["Tous formats", size]) (prices[k] ||= []).push(...Array(n).fill(+c));
+      continue;
+    }
     if (NAMES[what]) plus(by[what], NAMES[what][a] || a, n);
     if (what === "source") plus(by.source, SOURCES[a]?.[0] || a, n);
     if (what === "telechargee") {
@@ -120,6 +129,15 @@ export async function renderCounters() {
     if (!list.length) continue;
     const t = el("table"); t.append(el("caption", title));
     for (const [k, n] of list) { const r = el("tr"), h = el("th", k); h.scope = "row"; r.append(h, el("td", fr(n))); t.append(r); }
+    box.append(t);
+  }
+  if (prices["Tous formats"]) {
+    const t = el("table"); t.append(el("caption", "Prix souhaité, livraison comprise (déclaré : ce n'est pas un prix payé)"));
+    for (const [k, v] of Object.entries(prices).sort((a, b) => b[1].length - a[1].length)) {
+      v.sort((a, b) => a - b); const m = v.length >> 1, mid = v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+      const r = el("tr"), h = el("th", k); h.scope = "row";
+      r.append(h, el("td", v.length > 1 ? `médiane ${fr(mid)} €, de ${fr(v[0])} à ${fr(v.at(-1))} € (${fr(v.length)} réponses)` : `${fr(mid)} € (1 réponse)`)); t.append(r);
+    }
     box.append(t);
   }
 }

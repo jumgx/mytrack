@@ -223,20 +223,24 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const mono = !!model.mono, gray = mono ? " grayscale(1)" : "";
   ctx.fillStyle = mono ? COLORS.monoBackground : COLORS.mapBackground; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
   const hasFilter = "filter" in ctx;
-  if (hasFilter) ctx.filter = TILES.base.filter + gray;
-  base.jobs.forEach((j, i) => baseImgs[i] && ctx.drawImage(baseImgs[i], j.x, j.y, j.w, j.h));
-  if (hasFilter) ctx.filter = "none";
-  ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = mono ? COLORS.monoTint : COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
-  // relief : dessiné à part pour que l'opacité s'applique à la couche entière
-  const rl = document.createElement("canvas");
+  // Les morceaux sont assemblés à part, puis réglés d'un coup : un filtre par morceau prenait plusieurs minutes en grand format
+  const rl = document.createElement("canvas"), rx = Math.round(mapOut.x), ry = Math.round(mapOut.y);
   rl.width = Math.ceil(mapOut.w) + 2; rl.height = Math.ceil(mapOut.h) + 2;
   const rctx = rl.getContext("2d");
-  rctx.fillStyle = "#fff"; rctx.fillRect(0, 0, rl.width, rl.height);
-  if (hasFilter) rctx.filter = TILES.relief.filter + gray;
-  relief.jobs.forEach((j, i) => reliefImgs[i] && rctx.drawImage(reliefImgs[i], j.x - Math.round(mapOut.x), j.y - Math.round(mapOut.y), j.w, j.h));
+  if (!rctx) throw new Error("Image trop grande pour ce navigateur");
+  const layer = (jobs, list, filter) => {
+    rctx.clearRect(0, 0, rl.width, rl.height);
+    jobs.forEach((j, i) => list[i] && rctx.drawImage(list[i], j.x - rx, j.y - ry, j.w, j.h));
+    if (hasFilter) ctx.filter = filter + gray;
+    ctx.drawImage(rl, rx, ry);
+    if (hasFilter) ctx.filter = "none";
+  };
+  layer(base.jobs, baseImgs, TILES.base.filter);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = mono ? COLORS.monoTint : COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
   ctx.globalAlpha = TILES.relief.opacity;
-  ctx.drawImage(rl, Math.round(mapOut.x), Math.round(mapOut.y));
+  layer(relief.jobs, reliefImgs, TILES.relief.filter);
+  rl.width = rl.height = 0;   // libère la mémoire tout de suite (téléphone)
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   // mer, lacs et fleuves en bleu : sur le fond Esri « Light Gray », l'eau est le seul gris bleuté (208,207,212)
   const water = waterLayer(base.jobs, baseImgs, mapOut, mono ? COLORS.monoWater : COLORS.water);

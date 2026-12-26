@@ -34,8 +34,8 @@ if (location.hostname === "jumgx.github.io") {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&family=Oswald:wght@400;500;600&family=IBM+Plex+Sans+Condensed:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:ital,wght@1,500&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=84">
-<link rel="stylesheet" href="css/avis.css?v=84">
+<link rel="stylesheet" href="css/app.css?v=89">
+<link rel="stylesheet" href="css/avis.css?v=89">
 </head>
 <body>
 <script>
@@ -98,7 +98,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="wait" id="gen-wait" hidden role="status" aria-live="polite"><svg class="walker" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><clipPath id="wc"><circle cx="100" cy="100" r="86"/></clipPath><g clip-path="url(#wc)" stroke="#1a1c19" stroke-width="5"><path d="M4 138 L46 96 L58 106 L80 66 L90 76 L100 46 L113 72 L124 64 L146 98 L156 90 L196 138"/><path d="M30 160 L66 146 L92 150 L122 136"/></g><circle cx="100" cy="100" r="86" stroke="#1a1c19" stroke-width="5"/><path class="trail" pathLength="100" d="M84 186 C92 170 120 164 122 150 C124 134 86 138 88 122 C90 108 114 104 110 90 C107 78 96 72 100 48" stroke="#2a9d55" stroke-width="6"/><g stroke="#2a9d55" stroke-width="4.5" fill="#f6f5f1"><circle class="d1" cx="117.5" cy="157.5" r="7"/><circle class="d2" cx="93" cy="117" r="7"/><circle class="d3" cx="105.5" cy="76" r="7"/></g></g></svg><p class="wait-msg"></p><p class="wait-step muted small"></p></div>
       <button type="submit" class="big primary" id="btn-generate">Créer mon affiche</button>
       <p class="status center" id="gen-status" role="status"></p>
-      <p class="home-only">Sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
+      <p class="home-only">Gratuit en version Beta, sans compte. PDF, JPG ou PNG à imprimer.</p>
       </div>
     </form>
         </div>
@@ -110,13 +110,13 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
           </div>
           <p class="status" id="gpx-status" role="status"></p>
           <details><summary>Où trouver mes fichiers GPX&nbsp;?</summary><p>Sur le site de Strava, depuis un ordinateur&nbsp;: ouvrez votre sortie, cliquez sur le menu «&nbsp;…&nbsp;», puis sur l'export GPX. La plupart des GPS et des applications de sport proposent aussi un export GPX.</p></details>
-          <p class="h-free">Sans compte. Fichier PDF, JPG ou PNG à imprimer.</p>
+          <p class="h-free">Gratuit en version Beta, sans compte. PDF, JPG ou PNG à imprimer.</p>
         </div>
       </div>
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=84" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=89" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>onze</span> styles<small id="home-trail">GR 70 · Stevenson</small></p>
@@ -127,6 +127,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <section class="h-styles" id="styles-galerie" aria-labelledby="gal-title"><div class="h-w">
       <div class="h-head"><h2 id="gal-title"><span id="gal-lead">Des chemins phares</span>, <span data-nb-styles>onze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
+      <figure class="h-mur"><img src="assets/situation/trois-styles.jpg?v=89" alt="Trois affiches du chemin de Stevenson côte à côte sur un mur : styles Carte, La frontière et Le récit" width="1800" height="900" loading="lazy" decoding="async"><figcaption>Le même chemin, trois styles&nbsp;: Carte, La frontière, Le récit.</figcaption></figure>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
       <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">GR 70, chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>. Vous avez votre propre trace&nbsp;? Voyez <a href="affiche-trace-gpx.html">l'affiche à partir d'un fichier GPX</a>. Pour un cadeau ou pour vous, lisez <a href="souvenir-de-randonnee.html">cinq idées de souvenirs de rando</a>, nos <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> et <a href="cadeau-traileur.html">pour un traileur</a>.</p>
     </div></section>
@@ -143,6 +144,17 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       </div>
     </div></section>
 
+    <section class="h-situ" id="en-situation" aria-labelledby="situ-title"><div class="h-w">
+      <h2 id="situ-title">Le chemin est fini. Il reste au mur.</h2>
+      <div class="h-scenes">
+        <figure><img src="assets/situation/salon.jpg?v=89" alt="Affiche du chemin de Stevenson, encadrée de bois clair, au-dessus d'un buffet dans un salon" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Dans le salon.</b> Le chemin de Stevenson, style Carte.</figcaption></figure>
+        <figure><img src="assets/situation/randonneur.jpg?v=89" alt="Une personne de dos, sac de randonnée sur les épaules, regarde l'affiche du GR 20" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Devant ses quinze jours de marche.</b> Le GR&nbsp;20, style La ligne de crête.</figcaption></figure>
+        <figure><img src="assets/situation/cadeau.jpg?v=89" alt="Deux mains tiennent une affiche encadrée du Puy-en-Velay à Conques, tout juste déballée sur une table" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Offerte à un proche.</b> Du Puy à Conques, style Partir, arriver.</figcaption></figure>
+        <figure><img src="assets/situation/photo-affiche.jpg?v=89" alt="Une photo prise au lever du jour sur le chemin du Puy et, à côté, l'affiche faite avec cette photo" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De la photo à l'affiche.</b> Une photo du chemin, le tracé par-dessus, style Pleine page.</figcaption></figure>
+      </div>
+      <p class="muted small">Mises en scène&nbsp;: les affiches sont celles du site, les décors et les personnes sont des images générées par intelligence artificielle.</p>
+    </div></section>
+
     <section class="h-formats" id="tailles"><div class="h-w">
       <h2>De la carte postale au mur du salon.</h2>
       <p>Vous téléchargez un fichier PDF, JPG ou PNG en qualité d'impression, puis vous l'imprimez où vous voulez. Voici cinq des formats, dessinés à la même échelle&nbsp;; vous pouvez aussi saisir la taille de votre cadre.</p>
@@ -153,6 +165,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <figure style="--w:30;--h:40"><img data-ex="minimal" alt="" loading="lazy" decoding="async"><figcaption>30 × 40 cm</figcaption></figure>
         <figure style="--w:50;--h:70"><img data-ex="frontiere" alt="" loading="lazy" decoding="async"><figcaption>50 × 70 cm</figcaption></figure>
       </div>
+      <figure class="h-detail"><img src="assets/situation/detail.jpg?v=89" alt="Détail agrandi d'une affiche du GR 20 : relief de la Corse, tracé rouge, étapes numérotées et profil des altitudes" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De près.</b> Un morceau du fichier A4 en 300 points par pouce, agrandi&nbsp;: le relief, le tracé et le profil restent nets. Le rendu sur papier dépend ensuite de votre imprimeur et du papier choisi.</figcaption></figure>
     </div></section>
 
     <section class="h-faq" id="questions"><div class="h-w">
@@ -162,9 +175,9 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <details><summary>Et si mon chemin n'est pas trouvé&nbsp;?</summary><p>Saisissez vos étapes&nbsp;: on les relie en ligne droite, sans suivre de chemin. Ou importez vos traces GPX&nbsp;: un seul fichier, ou plusieurs que l'on met bout à bout.</p></details>
         <details><summary>Et pour le vélo, le trail ou un road trip&nbsp;?</summary><p>À vélo ou en trail, importez votre trace GPX&nbsp;: l'affiche reprend votre parcours réel. Pour un road trip, saisissez vos étapes, reliées en ligne droite, ou importez une trace&nbsp;: le site ne cherche pas encore les routes. Les textes proposés parlent surtout de marche, et vous pouvez les réécrire.</p></details>
         <details><summary>Je pourrai modifier l'affiche&nbsp;?</summary><p>Oui. Étapes, titre, noms des marcheurs, couleurs, style et format se changent autant de fois que vous voulez avant de télécharger.</p></details>
-        <details><summary>Combien ça coûte&nbsp;?</summary><p>Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.</p></details>
+        <details><summary>Combien ça coûte&nbsp;?</summary><p>Le site est gratuit pendant la version Beta&nbsp;: aucun paiement ne vous est demandé. L'impression se règle à part, chez l'imprimeur de votre choix.</p></details>
         <details><summary>Est-ce que je reçois l'affiche chez moi&nbsp;?</summary><p>Non, vous recevez un fichier prêt à imprimer. Le site indique des imprimeurs adaptés au format choisi.</p></details>
-        <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites et sites d'où elles viennent, affiches commencées, enregistrées, téléchargées et partagées, comptes créés. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie. Si vous l'acceptez, et seulement dans ce cas, Google Analytics mesure aussi votre visite avec des cookies. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p></details>
+        <details><summary>Que retient le site de ma visite&nbsp;?</summary><p>Des nombres par jour&nbsp;: visites et sites d'où elles viennent, affiches commencées, enregistrées, téléchargées et partagées, comptes créés, réponses à la question sur l'affiche imprimée. Ces compteurs ne contiennent ni nom, ni lieu, ni identifiant, et n'utilisent pas de cookie. Si vous l'acceptez, et seulement dans ce cas, Google Analytics mesure aussi votre visite avec des cookies. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p></details>
       </div>
     </div></section>
 
@@ -185,7 +198,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       </div>
       <div class="h-trio"><img data-ex="crete" alt="" loading="lazy" decoding="async"><img data-ex="partir" alt="" loading="lazy" decoding="async"><img data-ex="recit" alt="" loading="lazy" decoding="async"></div>
     </div></section>
-    <p class="foot">Version Beta. Imaginé en France with Love&nbsp;❤️ <button type="button" class="hooks-pause" id="hooks-pause" aria-pressed="false">Arrêter les phrases qui défilent</button><br><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+    <p class="foot">Gratuit en version Beta. Imaginé en France with Love&nbsp;❤️ <button type="button" class="hooks-pause" id="hooks-pause" aria-pressed="false">Arrêter les phrases qui défilent</button><br><a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
     <div class="h-bar"><a class="h-cta" href="#infos" data-start>Créer mon affiche</a></div>
   </div>
 </section>
@@ -601,11 +614,8 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
   <header class="dl-bar">
     <a class="dl-back" href="#editeur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Retour à l'affiche</span></a>
     <h1>Télécharger l'affiche</h1>
-    <div class="seg h-seg" id="dl-mode" role="group" aria-label="Pour quoi faire ?">
-      <button type="button" data-mode="print">Imprimer</button>
-      <button type="button" data-mode="share">Partager</button>
-    </div>
   </header>
+  <div class="dl-uses" id="dl-mode" role="radiogroup" aria-label="Pour quel usage ?"></div>
 
   <div class="dl-body" id="dl-print">
     <section class="dl-col dl-a" aria-labelledby="dl-size-t">
@@ -632,33 +642,36 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <p class="dl-how" id="dl-how"></p>
     </section>
     <section class="dl-col dl-c" aria-label="Impression et fichier">
-      <h2 id="scope-label">À imprimer</h2>
-      <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label"></div>
-      <div class="dl-copies" role="group" aria-labelledby="copies-label"><span id="copies-label">Exemplaires</span>
-        <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
-      <h2 id="paper-t">Papier de l'imprimeur</h2>
-      <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
-      <h2 id="def-t">Définition</h2>
-      <div class="seg duo-seg" id="dl-def" role="radiogroup" aria-labelledby="def-t"></div>
-      <p class="muted small" id="dl-dpi"></p>
-      <h2 id="file-t">Fichier</h2>
-      <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
-      <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
+      <h2>Votre fichier</h2>
+      <p class="dl-recap" id="dl-recap"></p>
+      <details class="dl-tips dl-adv" id="dl-adv"><summary>Papier, PNG et réglages avancés</summary>
+        <h3 id="paper-t">Papier</h3>
+        <div class="dl-list" id="dl-papers" role="radiogroup" aria-labelledby="paper-t"></div>
+        <h3 id="file-t">Type de fichier</h3>
+        <div class="dl-list" id="dl-files" role="radiogroup" aria-labelledby="file-t"></div>
+        <h3 id="def-t">Définition</h3>
+        <div class="seg duo-seg" id="dl-def" role="radiogroup" aria-labelledby="def-t"></div>
+        <p class="muted small" id="dl-dpi"></p>
+        <label class="check" id="bleed-f"><input type="checkbox" id="bleed"> Fonds perdus (3 mm) et traits de coupe, pour un imprimeur professionnel</label>
+        <h3 id="scope-label">Styles et exemplaires</h3>
+        <div class="seg duo-seg" id="export-scope" role="radiogroup" aria-labelledby="scope-label"></div>
+        <div class="dl-copies" role="group" aria-labelledby="copies-label"><span id="copies-label">Exemplaires</span>
+          <button type="button" class="icon-b" id="copies-less" aria-label="Un exemplaire de moins">−</button><output id="copies" aria-live="polite">1</output><button type="button" class="icon-b" id="copies-more" aria-label="Un exemplaire de plus">+</button></div>
+      </details>
       <div id="quality" class="quality" aria-live="polite" hidden></div>
       <div class="dl-cta">
-        <p id="dl-recap"></p>
         <button type="button" class="big primary" id="btn-export">Télécharger</button>
         <p class="status" id="export-status" role="status"></p>
       </div>
-      <details class="dl-tips"><summary>Où l'imprimer&nbsp;?</summary><div class="print-tips" id="print-tips"></div></details>
+      <details class="dl-tips"><summary id="tips-t">Où l'imprimer ?</summary><div class="print-tips" id="print-tips"></div></details>
     </section>
   </div>
 
   <div class="dl-body" id="dl-share" hidden>
     <section class="dl-col dl-a" aria-labelledby="share-kind-t">
-      <h2 id="share-kind-t">Pour quel usage&nbsp;?</h2>
+      <h2 id="share-kind-t">Format de l'image</h2>
       <div class="dl-list" id="share-kinds" role="radiogroup" aria-labelledby="share-kind-t"></div>
-      <p class="muted small">Images légères, pour les écrans. Pour imprimer, choisissez plutôt «&nbsp;Imprimer&nbsp;».</p>
+      <p class="muted small">Images légères, pour les écrans. Pour le papier, choisissez «&nbsp;Imprimer&nbsp;» ou «&nbsp;Tirage photo&nbsp;».</p>
     </section>
     <section class="dl-col dl-b" aria-label="Image à partager">
       <p class="dl-name" id="share-name"></p>
@@ -696,38 +709,39 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
      ne mélangent pas d'anciens et de nouveaux fichiers (GitHub Pages les garde 10 min en cache). -->
 <script type="importmap">
 { "imports": {
-  "./js/avis.js": "./js/avis.js?v=84",
-  "./js/avis-publies.js": "./js/avis-publies.js?v=84",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=84",
-  "./js/bd.js": "./js/bd.js?v=84",
-  "./js/blocs.js": "./js/blocs.js?v=84",
-  "./js/compteurs.js": "./js/compteurs.js?v=84",
-  "./js/config.js": "./js/config.js?v=84",
-  "./js/connexion.js": "./js/connexion.js?v=84",
-  "./js/credits.js": "./js/credits.js?v=84",
-  "./js/envoi.js": "./js/envoi.js?v=84",
-  "./js/exif.js": "./js/exif.js?v=84",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=84",
-  "./js/generate.js": "./js/generate.js?v=84",
-  "./js/gpx.js": "./js/gpx.js?v=84",
-  "./js/history.js": "./js/history.js?v=84",
-  "./js/mesure.js": "./js/mesure.js?v=84",
-  "./js/model.js": "./js/model.js?v=84",
-  "./js/photos.js": "./js/photos.js?v=84",
-  "./js/pictos.js": "./js/pictos.js?v=84",
-  "./js/pixel.js": "./js/pixel.js?v=84",
-  "./js/poster.js": "./js/poster.js?v=84",
-  "./js/print.js": "./js/print.js?v=84",
-  "./js/recit.js": "./js/recit.js?v=84",
-  "./js/relief.js": "./js/relief.js?v=84",
-  "./js/salon.js": "./js/salon.js?v=84",
-  "./js/sources.js": "./js/sources.js?v=84",
-  "./js/styles.js": "./js/styles.js?v=84",
-  "./js/telecharger.js": "./js/telecharger.js?v=84",
-  "./js/traces.js": "./js/traces.js?v=84",
-  "./js/voies.js": "./js/voies.js?v=84",
-  "./js/zip.js": "./js/zip.js?v=84",
-  "./js/zoom.js": "./js/zoom.js?v=84"
+  "./js/avis.js": "./js/avis.js?v=89",
+  "./js/avis-publies.js": "./js/avis-publies.js?v=89",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=89",
+  "./js/bd.js": "./js/bd.js?v=89",
+  "./js/blocs.js": "./js/blocs.js?v=89",
+  "./js/compteurs.js": "./js/compteurs.js?v=89",
+  "./js/config.js": "./js/config.js?v=89",
+  "./js/connexion.js": "./js/connexion.js?v=89",
+  "./js/credits.js": "./js/credits.js?v=89",
+  "./js/envoi.js": "./js/envoi.js?v=89",
+  "./js/exif.js": "./js/exif.js?v=89",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=89",
+  "./js/generate.js": "./js/generate.js?v=89",
+  "./js/gpx.js": "./js/gpx.js?v=89",
+  "./js/history.js": "./js/history.js?v=89",
+  "./js/mesure.js": "./js/mesure.js?v=89",
+  "./js/model.js": "./js/model.js?v=89",
+  "./js/photos.js": "./js/photos.js?v=89",
+  "./js/pictos.js": "./js/pictos.js?v=89",
+  "./js/pixel.js": "./js/pixel.js?v=89",
+  "./js/poster.js": "./js/poster.js?v=89",
+  "./js/print.js": "./js/print.js?v=89",
+  "./js/recit.js": "./js/recit.js?v=89",
+  "./js/relief.js": "./js/relief.js?v=89",
+  "./js/salon.js": "./js/salon.js?v=89",
+  "./js/souhait.js": "./js/souhait.js?v=89",
+  "./js/sources.js": "./js/sources.js?v=89",
+  "./js/styles.js": "./js/styles.js?v=89",
+  "./js/telecharger.js": "./js/telecharger.js?v=89",
+  "./js/traces.js": "./js/traces.js?v=89",
+  "./js/voies.js": "./js/voies.js?v=89",
+  "./js/zip.js": "./js/zip.js?v=89",
+  "./js/zoom.js": "./js/zoom.js?v=89"
 } }
 </script>
 <script>
@@ -737,6 +751,6 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 }
 </script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script type="module" src="js/app.js?v=84"></script>
+<script type="module" src="js/app.js?v=89"></script>
 </body>
 </html>

@@ -1,51 +1,57 @@
-"""Petits dessins des pages de contenu (cadeaux, souvenirs, traces GPX), écrits dans la page en SVG : rien à télécharger.
-Utilisés par outils/pages_chemins.py. Aperçu : python3 outils/dessins.py > /tmp/dessins.html"""
-I, G, D, O, P, B, S, Y, W, K = "#1a1c19", "#2a9d55", "#1f8443", "#fd7e14", "#ff9fb4", "#2438c4", "#a9d6ea", "#f7c948", "#ffffff", "#c98f5a"
-VERT, SABLE, ROSE, CIEL = "#e2f3e7", "#f6e7cc", "#ffe1e7", "#dcedf6"
-def _r(x, y, w, h, c, r=4, t=""): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{c}"{" transform=" + chr(34) + t + chr(34) if t else ""}/>'
-def _p(d, c="none"): return f'<path d="{d}" fill="{c}"/>'
-def _c(x, y, r, c): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>'
-def _n(*a): return '<g stroke="none">' + "".join(a) + "</g>"   # sans contour
-def _chaussettes(a, b):
-    s = lambda c, d: _p("M44 24h24v36c0 6 2 9 7 12l12 8c9 6 5 20-7 20H66c-6 0-10-2-14-6l-4-4c-3-3-4-6-4-10z", c) + _r(42, 20, 28, 12, d, 4) + _p("M44 42h24M44 50h24") + _p("M76 100c-4-8 0-17 9-21")
-    return f'<g transform="translate(16 -4) rotate(8 60 60)">{s(b, a)}</g><g transform="translate(-14 6)">{s(a, b)}</g>'
-_affiche = _r(32, 18, 56, 78, W, 2) + _n(_r(37, 23, 46, 68, B, 0), _p("M37 23h22c6 8-6 14-2 22s14 10 8 20-10 12-4 26H37z", P)) + _p("M59 23c6 8-6 14-2 22s14 10 8 20-10 12-4 26") + _c(59, 25, 3, W) + _c(61, 88, 3, W)
-# « secours » : croix verte exprès, la croix rouge sur fond blanc est un emblème protégé.
+"""Pictos des pages de contenu (cadeaux, souvenirs, traces GPX), écrits dans la page en SVG : rien à télécharger.
+Même famille que les pictos des affiches (js/pictos.js) : disque encre, dessin blanc plein, un seul détail en vert.
+Grille : carré de 120, disque de rayon 60, dessin dans le carré 26-94. Traits de 4, bouts ronds. Aucune autre couleur.
+Utilisés par outils/pages_chemins.py. Planche : python3 outils/dessins.py > /tmp/dessins.html"""
+import math
+ENCRE, BLANC, PAPIER, PIERRE, VERT, VERT_CLAIR, TEINTE = "#1a1c19", "#ffffff", "#f6f5f1", "#d8d6cf", "#2a9d55", "#3dbb6e", "#e2f3e7"   # charte (css/app.css) ; VERT_CLAIR : le vert du logo sur fond sombre
+def b(d, t=""): return f'<path d="{d}" fill="{BLANC}"{t}/>'                                   # plein blanc
+def v(d, t=""): return f'<path d="{d}" fill="{VERT_CLAIR}"{t}/>'                              # plein vert
+def _t(d, c): return f'<path d="{d}" fill="none" stroke="{c}"/>'
+def n(d): return _t(d, ENCRE)          # trait creusé dans le blanc
+def tb(d): return _t(d, BLANC)         # trait blanc
+def tv(d): return _t(d, VERT_CLAIR)    # trait vert
+def rond(x, y, r): return f"M{x-r} {y}a{r} {r} 0 1 0 {2*r} 0a{r} {r} 0 1 0 {-2*r} 0z"
+def rect(x, y, w, h, r=3): return f"M{x+r} {y}h{w-2*r}a{r} {r} 0 0 1 {r} {r}v{h-2*r}a{r} {r} 0 0 1 {-r} {r}h{-(w-2*r)}a{r} {r} 0 0 1 {-r} {-r}v{-(h-2*r)}a{r} {r} 0 0 1 {r} {-r}z"
+def tourne(a, s, x=60, y=60): return f'<g transform="rotate({a} {x} {y})">{s}</g>'
+def detoure(d, plein=b): return f'<path d="{d}" fill="{ENCRE}" stroke="{ENCRE}" stroke-width="8"/>' + plein(d)   # posé devant une autre forme, avec un jour autour
+_CH = "M46 30h20v28c0 5 2 8 6 10l9 6c8 5 5 17-6 17H64c-5 0-8-1-11-4l-4-4c-2-2-3-5-3-8z"
+def _coquille():
+    p = lambda a, r: (60 + math.sin(math.radians(a)) * r, 91 - math.cos(math.radians(a)) * r)
+    s = "M60 91" + "".join("L%.1f %.1f" % p(d, 50) for d in range(-50, 51, 5)) + "z"; s = b(s)
+    for i in range(5):
+        x0, y0 = p(-50 + 20 * i, 50); x1, y1 = p(-30 + 20 * i, 50); s += b(rond(round((x0 + x1) / 2, 1), round((y0 + y1) / 2, 1), round(math.hypot(x1 - x0, y1 - y0) / 2, 1)))
+    return s
 DESSINS = {
- "chaussettes": (VERT, _chaussettes(G, Y)),
- "chaussettes-trail": (CIEL, _chaussettes(O, B)),
- "carte": (SABLE, _p("M20 36l26-10 28 10 26-10v58l-26 10-28-10-26 10z", W) + _n(_p("M22 60l24-8 28 12 24-10v28l-24 9-28-10-24 9z", "#cfe8c9"), _p("M74 37l24-9v18c-10 6-16 2-24 6z", S)) + _p("M46 26v58M74 36v58") + '<path d="M30 80c8-14 14 0 20-12s10-4 14-12" fill="none" stroke="#fd7e14" stroke-dasharray="1 7" stroke-width="4"/>' + _p("M66 52c-8-10-10-14-10-19a10 10 0 0 1 20 0c0 5-2 9-10 19z", O) + _c(66, 33, 3.5, W)),
- "carnet": (ROSE, _r(34, 22, 50, 74, G, 6, "rotate(-6 60 60)") + '<g transform="rotate(-6 60 60)">' + _r(44, 34, 32, 18, W, 3) + _p("M50 43h20") + _p("M76 22v74") + "</g>" + '<g transform="rotate(32 88 66)">' + _r(84, 34, 9, 50, Y, 1) + _p("M84 84h9l-4.500 11z", W) + _r(84, 30, 9, 8, P, 2) + "</g>"),
- "drap": (CIEL, _r(26, 38, 68, 34, W, 17) + _c(42, 55, 17, S) + _p("M42 47a8 8 0 1 1-8 8c0-3 2-5 5-5s4 2 4 5") + _p("M64 38v34M80 38v34") + _p("M22 90h76") + _p("M74 24h12l-12 10h12M92 16h8l-8 7h8")),
- "pique-nique": (SABLE, _r(18, 72, 84, 14, K, 7) + _r(28, 48, 46, 22, "#a8323a", 11, "rotate(-8 50 60)") + _p("M28 60l-8 4M34 53l4 14M46 51l4 15") + _c(70, 58, 9, "#e8838a") + _n(_c(67, 55, 1.6, W), _c(73, 58, 1.6, W), _c(69, 62, 1.600, W)) + _p("M78 72l22-10v10z", Y) + _p("M78 72l22-10-6-8-22 12z", "#fbe08a") + _n(_c(94, 68, 1.8, K))),
- "refuge": (CIEL, _n(_p("M8 86l26-42 16 24 18-34 42 52z", "#9fb8c4"), _p("M34 44l-8 13 7-3 5 5 4-3zM68 34l-9 17 8-4 7 6 7-4z", W)) + _p("M10 98h100") + _r(38, 66, 46, 32, K, 1) + _p("M32 68l29-22 29 22z", "#b3262e") + _r(55, 78, 12, 20, "#6d4526", 1) + _r(42, 74, 9, 9, Y, 1) + _r(71, 74, 9, 9, Y, 1) + _p("M76 57V44h7v18", W) + _p("M80 38c-4-5 5-6 1-13")),
- "livre": (ROSE, _p("M60 36c-10-8-24-9-38-6v54c14-3 28-2 38 6 10-8 24-9 38-6V30c-14-3-28-2-38 6z", W) + _p("M60 36v54") + _p("M30 42c8-1 15 0 22 3M30 54c8-1 15 0 22 3M30 66c8-1 15 0 22 3") + _n(_p("M66 78c6-4 14-6 24-5V58l-8-12-8 14-3-4-5 8z", G)) + _p("M66 78c6-4 14-6 24-5") + _c(74, 44, 3.500, Y)),
- "secours": (VERT, _p("M46 38v-8a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v8") + _r(22, 38, 76, 54, G, 9) + _c(60, 65, 19, W) + _n(_p("M54.500 52h11v7.500H73v11h-7.500V78h-11v-7.500H47v-11h7.500z", D))),
- "journee": (SABLE, _r(24, 28, 62, 62, W, 6) + _p("M24 46h62V34a6 6 0 0 0-6-6H30a6 6 0 0 0-6 6z", G) + _p("M40 20v14M70 20v14") + _n(*[_c(x, y, 3, "#d8d6cf") for x in (36, 48, 62, 74) for y in (56, 68, 80)]) + _p("M80 100c-20-14-26-20-26-29a12 12 0 0 1 26-7 12 12 0 0 1 26 7c0 9-6 15-26 29z", P)),
- "affiche": (VERT, _affiche + _p("M22 106h76")),
- "gels": (SABLE, _p("M30 30h26l3 8-4 50H31l-4-50z", O) + _p("M30 30l3-8h20l3 8M29 80h28") + _p("M44 42l-7 14h7l-3 12 11-16h-7l4-10z", W) + _r(62, 52, 40, 20, G, 4, "rotate(-14 82 62)") + _p("M62 57l-6-3 1 17 7-2M100 48l7-5 2 17-6 1") + _c(82, 88, 9, Y) + _c(96, 86, 7, "#8c5a2e")),
- "flasque": (CIEL, _p("M44 42c0-8 32-8 32 0l4 44c1 12-41 12-40 0z", S) + _n(_p("M42 64c8 5 14-5 22 0s10 2 14 0l2 22c1 10-39 10-38 0z", "#5bb1d6")) + _p("M44 42c0-8 32-8 32 0l4 44c1 12-41 12-40 0z") + _r(49, 24, 22, 14, B, 4) + _r(55, 14, 10, 11, O, 4) + _p("M92 44c5 7 6 9 6 12a6 6 0 0 1-12 0c0-3 1-5 6-12z", W)),
- "frontale": ("#2b3040", _n(_p("M64 58L112 31a60 60 0 0 1 0 58z", Y)) + '<g stroke="#fff">' + _p("M18 48c12-14 34-16 46-6M18 72c12 12 34 12 46 2") + _r(12, 48, 12, 24, G, 5) + _r(50, 40, 22, 38, O, 8) + _c(64, 59, 9, W) + "</g>" + _n(_c(30, 22, 1.800, W), _c(52, 16, 1.500, W), _c(78, 20, 1.800, W), _c(24, 98, 1.500, W), _c(58, 100, 1.800, W))),
- "dossard": (ROSE, _r(20, 32, 80, 58, W, 5) + _n(_p("M20 46V37a5 5 0 0 1 5-5h70a5 5 0 0 1 5 5v9z", G)) + _r(20, 32, 80, 58, "none", 5) + f'<text x="60" y="78" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="700" font-size="29" fill="{I}" stroke="none">128</text>' + "".join(_c(x, y, 2.4, S) for x in (27, 93) for y in (39, 83))),
- "cloche": (SABLE, '<g transform="rotate(14 60 60)">' + _p("M50 30c0-12 20-12 20 0") + _p("M42 32h36l10 48H32z", Y) + _r(28, 78, 64, 9, O, 4) + _c(60, 94, 6, K) + _p("M42 32h36l2 9H40z", G) + "</g>" + _p("M14 46c-5 8-5 16-1 24M104 34c6 7 9 15 8 24M22 54c-2 5-2 9 0 14")),
- "reconnaissance": (VERT, _n(_p("M6 96l32-52 16 22 20-38 40 68z", "#8fbf9f"), _p("M74 28l-11 21 9-4 7 6 8-3z", W)) + '<path d="M22 98c10-16 30-6 34-18s-6-10 4-20 10-8 14-22" fill="none" stroke="#fff" stroke-width="5"/><path d="M22 98c10-16 30-6 34-18s-6-10 4-20 10-8 14-22" fill="none" stroke-dasharray="1 7"/>' + _p("M74 36V10") + _p("M74 10l20 7-20 8z", O) + _p("M6 98h108")),
- "massage": (CIEL, _r(22, 62, 70, 28, O, 14) + _p("M40 62v28M52 62v28M64 62v28M76 62v28") + _c(34, 76, 14, "#ffb06b") + _c(34, 76, 5, W) + _c(84, 44, 14, G) + _n(*[_c(x, y, 2.200, W) for x, y in ((79, 39), (88, 38), (84, 45), (77, 48), (91, 48), (84, 53))]) + _p("M18 98h84") + _p("M56 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z", Y)),
- "medailles": (ROSE, _r(16, 24, 88, 10, K, 4) + "".join(_p(f"M{x-7} 34l5 {h}h4l5-{h}z", c) + _c(x, 34 + h + 11, 11, m) + _c(x, 34 + h + 11, 5, W) for x, h, c, m in ((32, 26, B, Y), (60, 38, G, "#d6d9dc"), (88, 22, O, "#d99a5b")))),
- "album": (CIEL, _r(24, 26, 44, 52, W, 2, "rotate(-10 46 52)") + '<g transform="rotate(-10 46 52)">' + _n(_r(29, 31, 34, 32, S, 0), _p("M29 63V54l10-11 9 10 6-6 9 10v6z", G), _c(54, 38, 4, Y)) + "</g>" + _r(54, 40, 44, 52, W, 2, "rotate(8 76 66)") + '<g transform="rotate(8 76 66)">' + _n(_r(59, 45, 34, 32, "#ffd9b0", 0), _c(76, 70, 13, P), _c(76, 57, 7, K), _p("M67 55h18l-4-7h-10z", G)) + "</g>"),
- "credencial": (SABLE, _p("M16 32l22-6 22 6 22-6 22 6v56l-22-6-22 6-22-6-22 6z", W) + _p("M38 26v56M60 32v56M82 26v56") + '<g fill="none" stroke-width="2.200">' + f'<circle cx="27" cy="46" r="7" stroke="{B}"/><path d="M23 46h8" stroke="{B}"/><rect x="42" y="38" width="13" height="11" stroke="#b3262e" transform="rotate(-8 48 43)"/><path d="M71 40l7 12H64z" stroke="{D}"/><circle cx="93" cy="44" r="6.500" stroke="#b3262e"/><path d="M27 62l6 5-3 8h-6l-3-8z" stroke="{D}"/><circle cx="49" cy="68" r="7" stroke="{B}"/><path d="M71 62v14M66 67h10" stroke="#b3262e"/></g>'),
- "coquille": (VERT, _p("M60 94c-6 0-12-2-14-6-18-10-26-24-22-38 4-16 20-26 36-26s32 10 36 26c4 14-4 28-22 38-2 4-8 6-14 6z", "#fff3dc") + _p("M60 90V26M54 88L38 32M66 88l16-56M50 86L26 48M70 86l24-38") + _p("M44 88h32") + '<path d="M60 24c0-8-4-10-2-16" fill="none" stroke="#b3262e"/>'),
- "fichier": (CIEL, _p("M34 18h34l18 18v62a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z", W) + _p("M68 18v18h18") + f'<path d="M40 74c6-18 12 2 18-14s12-2 18-12" fill="none" stroke="{G}" stroke-width="4"/>' + _c(40, 74, 4, W) + _c(76, 48, 4, W) + f'<text x="58" y="93" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="700" font-size="13" fill="{I}" stroke="none">GPX</text>'),
- "etapes": (SABLE, f'<path d="M24 90c0-24 34-10 34-32s34-6 36-34" fill="none" stroke="{G}" stroke-width="5"/>' + _c(24, 90, 8, W) + _c(57, 60, 8, Y) + _p("M94 34c-9-10-11-14-11-19a11 11 0 0 1 22 0c0 5-2 9-11 19z", O) + _c(94, 15, 4, W) + _r(66, 66, 38, 12, W, 6) + _r(36, 84, 44, 12, W, 6) + _p("M73 72h24M44 90h28")),
- "mur": (ROSE, _p("M36 22l24-12 24 12") + _affiche.replace('fill="#ffffff"/><g', f'fill="{K}"/><g', 1) + _n(_p("M14 110h92v-6H14z", "#e9b8c2"))),
+ "chaussettes": f'<g transform="translate(11 -3)">{b(_CH)}</g><g transform="translate(-11 3)">{detoure(_CH)}{v("M46 30h20v9H46z")}{n("M46 41h20")}</g>',
+ "carte": b("M28 40l21-8 22 8 21-8v48l-21 8-22-8-21 8z") + n("M49 32v48M71 40v48") + detoure("M71 65c-8-10-11-14-11-20a11 11 0 0 1 22 0c0 6-3 10-11 20z", v) + b(rond(71, 45, 4)),
+ "carnet": tourne(-8, b(rect(36, 28, 44, 62, 5)) + n("M46 28v62M56 42h14M56 52h14")) + tourne(34, detoure("M82 38h9v36l-4.500 9-4.500-9z", v), 86, 60),
+ "drap": b(rect(26, 40, 7, 46, 3) + rect(26, 66, 68, 13, 3) + rect(87, 66, 7, 20, 3)) + b(rect(37, 53, 16, 10, 4)) + b("M56 63v-5a6 6 0 0 1 6-6h24a8 8 0 0 1 8 8v3z") + v("M76 26a12 12 0 1 0 10 18 10 10 0 0 1-10-18z"),
+ "pique-nique": b(rect(26, 80, 68, 8, 4)) + b("M28 58l32-20a22 22 0 0 1 8 20zM28 62h40v14H28z") + n("M40 69h.1M54 68h.1M56 51h.1") + v("M82 56c-7-4-12 1-12 8 0 7 5 12 9 12 1 0 2-1 3-1s2 1 3 1c4 0 9-5 9-12 0-7-5-12-12-8z") + tv("M82 53c0-4 2-7 5-8"),
+ "refuge": b("M60 28l34 28H84v32H36V56H26z") + n("M50 88V70h20v18") + v(rect(53, 73, 14, 15, 1)) + b("M76 30h8v14l-8-7z"),
+ "livre": b("M58 40c-9-7-20-8-32-5v46c12-3 23-2 32 5zM62 40c9-7 20-8 32-5v46c-12-3-23-2-32 5z") + n("M34 48c6-1 11 0 16 2M34 59c6-1 11 0 16 2") + v("M68 70l9-16 6 9 3-4 5 10c-8-1-16-1-23 1z"),
+ "secours": _t("M50 42v-5a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v5", BLANC) + b(rect(28, 42, 64, 46, 7)) + v("M55 52h10v8h8v10h-8v8H55v-8h-8V60h8z"),
+ "journee": b(rect(30, 34, 54, 52, 6)) + n("M30 49h54") + tb("M43 28v10M71 28v10") + n("M42 60h.1M54 60h.1M42 72h.1") + detoure("M75 92c-12-9-17-14-17-21a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 7-5 12-17 21z", v),
+ "gels": tourne(-8, b("M38 32h26v8l3 6-3 38H38l-3-38 3-6z") + n("M38 41h26") + v("M54 50L43 65h8l-3 12 11-15h-8z"), 50, 60) + b(rect(74, 62, 14, 26, 4) + "M72 54h18l-4 6H76z"),
+ "flasque": b(rect(52, 26, 16, 9, 3)) + b("M46 39h28c-1 6 5 10 5 17v29c0 4-3 7-7 7H48c-4 0-7-3-7-7V56c0-7 6-11 5-17z") + v("M46 66c5-4 9 3 14 0s9-3 14 0v18c0 2-1 3-3 3H49c-2 0-3-1-3-3z"),
+ "frontale": tb("M50 50c-14 0-22 4-22 11s8 11 22 11") + b(rect(46, 44, 20, 34, 6)) + n(rond(58, 61, 5)) + v("M71 54l22-14v42L71 68z"),
+ "dossard": b(rect(27, 36, 66, 48, 5)) + v("M27 48v-7a5 5 0 0 1 5-5h56a5 5 0 0 1 5 5v7z") + n("M40 58l5-3v20M56 58c1-5 11-4 10 2-1 5-7 8-10 15h11M76 55h8c0 0 1 8-5 9 7 0 7 11-1 11-3 0-4-1-5-3"),
+ "cloche": tourne(14, tb("M53 36c0-9 14-9 14 0") + b("M46 36h28l8 38H38z") + b(rect(33, 77, 54, 7, 3.500)) + v(rond(60, 90, 5)) + n("M44 48h32")) + tv("M26 50c-3 6-3 12 0 18M95 44c3 6 3 13 1 19"),
+ "reconnaissance": b("M24 86l24-36 11 15 17-26 20 47z") + n("M68 52l4 5 5-5 4 5") + tb("M76 40V22") + v("M76 22l16 6-16 6z") + n("M42 86c4-9 15-4 18-12"),
+ "massage": b(rect(28, 60, 64, 24, 12)) + n(rond(40, 72, 5)) + n("M58 60v24M68 60v24M78 60v24") + v(rond(74, 41, 12)) + n("M70 38h.1M78 38h.1M74 45h.1"),
+ "medailles": b(rect(26, 30, 68, 8, 4)) + b("M34 42h10l-3 14h-4zM76 42h10l-3 14h-4z" + rond(39, 65, 8) + rond(81, 65, 8)) + v("M54 42h12l-3 22h-6z" + rond(60, 76, 11)) + n(rond(60, 76, 3)),
+ "album": tourne(-10, b(rect(28, 32, 38, 46, 3)) + n("M34 64h26"), 47, 55) + tourne(8, detoure(rect(52, 40, 38, 46, 3)) + v("M57 71V45h28v26z") + b("M57 71l9-13 7 8 4-4 8 9z"), 71, 63),
+ "credencial": b("M26 38l17-5 17 5 17-5 17 5v44l-17-5-17 5-17-5-17 5z") + n("M43 33v44M60 38v44M77 33v44") + v(rond(34.5, 50, 5) + rond(68.5, 64, 5) + "M46 48h11v11H46zM80 62h11v11H80z"),
+ "coquille": _coquille(),
+ "fichier": b("M40 26h27l17 17v46a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5V31a5 5 0 0 1 4-5z") + n("M66 26v18h18") + tv("M46 80c4-16 12 2 16-10s7-6 12-12"),
+ "etapes": tb("M34 84c0-18 24-8 26-24s16-6 20-18") + b(rond(34, 84, 8) + rond(59, 62, 8)) + n("M34 84h.1M59 62h.1") + detoure("M82 54c-8-10-11-14-11-19a11 11 0 0 1 22 0c0 5-3 9-11 19z", v) + b(rond(82, 35, 4)),
+ "reglages": b(rect(30, 28, 44, 62, 3)) + n("M40 78h24M40 68h12") + v(rond(45, 43, 6)) + n(rond(61, 43, 4)) + detoure(rect(70, 50, 22, 40, 3)) + v("M75 55h12v12H75z") + n("M76 76h10"),
 }
 def dessin(nom):
-    f, d = DESSINS[nom]
-    return f'<svg class="ch-dessin" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="60" fill="{f}"/><g fill="none" stroke="{I}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{d}</g></svg>'
+    return f'<svg class="ch-dessin" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle cx="60" cy="60" r="60" fill="{ENCRE}"/><g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">{DESSINS[nom]}</g></svg>'.replace(".500", ".5")
 def canal():
-    """À vélo le long d'un canal bordé d'arbres (dessin large, page GPX)."""
-    arbres = "".join(f'<path d="M{x} 150V92" stroke="#8c5a2e" stroke-width="7"/><ellipse cx="{x}" cy="{y}" rx="34" ry="42" fill="{c}"/>' for x, y, c in ((50, 70, G), (150, 62, "#57b877"), (250, 72, G), (440, 62, "#57b877"), (540, 70, G), (620, 60, "#57b877")))
-    def velo(x, m, casque):
-        return f'<g transform="translate({x} 0)"><circle cx="0" cy="146" r="17" fill="none"/><circle cx="50" cy="146" r="17" fill="none"/><path d="M0 146l14-26h26l10 26M14 120l10 26 16-26M24 146H0M12 116h-8M40 120l-2-10h9" fill="none"/><path d="M9 112c2-20 10-28 20-28l12 24" fill="none" stroke="{m}" stroke-width="10"/><path d="M13 114l14 12-3 20" fill="none" stroke="{B}" stroke-width="6"/><circle cx="33" cy="70" r="8.5" fill="#e8b48c"/><path d="M23 69c0-14 20-14 21-1z" fill="{casque}"/><rect x="-14" y="116" width="17" height="15" rx="3" fill="{O}"/></g>'
-    return f'<svg class="ch-large" viewBox="0 0 640 220" role="img" aria-label="Dessin de deux cyclistes avec des sacoches, le long d\'un canal bordé d\'arbres"><rect width="640" height="220" fill="{CIEL}"/><circle cx="350" cy="44" r="20" fill="{Y}"/><rect y="146" width="640" height="26" fill="{SABLE}"/><rect y="172" width="640" height="48" fill="{S}"/><g stroke="{I}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{arbres}<path d="M0 172h640"/><path d="M420 196h120l-10 16H436z" fill="#b3262e"/><path d="M446 196v-14h58v14" fill="{W}"/><path d="M456 189h8M472 189h8M488 189h8" fill="none"/><path d="M40 196h36M120 206h50M250 194h40M330 208h30M580 202h34" fill="none" stroke="{W}"/>{velo(290, G, W)}{velo(376, P, Y)}</g></svg>'
+    """À vélo le long d'un canal bordé d'arbres (dessin large, page GPX), avec les seules couleurs de la charte."""
+    arbres = "".join(f'<path d="M{x} 148V84" stroke="{ENCRE}" stroke-width="5"/><ellipse cx="{x}" cy="{y}" rx="33" ry="42" fill="{c}"/>' for x, y, c in ((44, 72, VERT), (140, 62, "#1f8443"), (236, 72, VERT), (440, 62, "#1f8443"), (532, 72, VERT), (618, 62, "#1f8443")))
+    def velo(x, corps): return f'<g transform="translate({x} 0)" fill="none" stroke="{ENCRE}" stroke-width="4"><circle cy="146" r="17"/><circle cx="50" cy="146" r="17"/><path d="M0 146l14-26h26l10 26M14 120l10 26 16-26M24 146H0M40 120l-2-10h9"/><path d="M13 113l15 13-4 20" stroke-width="7"/><path d="M10 111c2-18 9-25 19-26l12 23" stroke="{corps}" stroke-width="11"/><circle cx="34" cy="70" r="9" fill="{ENCRE}" stroke="none"/><rect x="-14" y="115" width="17" height="15" rx="3" fill="{ENCRE}" stroke="none"/></g>'
+    return f'<svg class="ch-large" viewBox="0 0 640 220" role="img" aria-label="Dessin de deux cyclistes avec des sacoches, le long d\'un canal bordé d\'arbres"><rect width="640" height="220" fill="{TEINTE}"/><circle cx="340" cy="42" r="19" fill="{BLANC}"/><g stroke-linecap="round" stroke-linejoin="round">{arbres}<path d="M0 163h640v57H0z" fill="{ENCRE}"/><path d="M0 146h640v18H0z" fill="{PIERRE}"/><path d="M424 192h112l-10 15h-90z" fill="{BLANC}"/><path d="M448 176h54v13h-54z" fill="{VERT_CLAIR}"/><path d="M40 190h36M120 204h50M250 188h40M330 204h30M580 198h34" fill="none" stroke="{VERT_CLAIR}" stroke-width="4"/>{velo(286, BLANC)}{velo(372, VERT_CLAIR)}</g></svg>'
 if __name__ == "__main__":
-    print('<body style="margin:10px;display:grid;grid-template-columns:repeat(7,190px);gap:14px;font:12px sans-serif">' + "".join(f"<div>{dessin(n)}{n}</div>" for n in DESSINS) + f'<div style="grid-column:1/6">{canal()}</div>')
+    print(f'<meta charset="utf-8"><body style="margin:32px;background:{PAPIER};color:{ENCRE};display:grid;grid-template-columns:repeat(8,120px);gap:22px 26px;font:13px Inter,sans-serif;text-align:center">' + "".join(f"<div>{dessin(x)}{x}</div>" for x in DESSINS) + f'<div style="grid-column:1/9">{canal()}</div>')
