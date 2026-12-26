@@ -1747,7 +1747,7 @@ const SITE = () => location.origin + location.pathname;
 const NOT_SHARED = ["Le tracé exact. Sans le bruit.", "Ce que vos chaussures ont vu, en format A3."];
 const shareHooks = HOOKS.filter(t => !NOT_SHARED.includes(t)).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 const nextShareText = () => { shareHooks.push(shareHooks.shift()); };
-const shareText = () => `${shareHooks[0]} Créez votre affiche : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
+const shareText = () => `${shareHooks[0]} Affiche créée avec @mytrackeditions. Créez la vôtre : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {

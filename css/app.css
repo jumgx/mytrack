@@ -732,6 +732,7 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .cookies button{height:44px;border:1px solid var(--ink);border-radius:980px;background:#fff;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}.cookies button:hover{background:var(--grey)}
 @media(min-width:760px){.cookies{left:20px;right:auto;bottom:20px}}
 .foot-b{padding:0;border:0;background:none;color:var(--trail-text);font:inherit;cursor:pointer}.foot-b:hover{text-decoration:underline}.legal .foot-b{text-decoration:underline}
+.insta{display:inline-flex;vertical-align:middle;padding:8px;margin:-8px}
 
 /* styles photo : boutons posés sur l'aperçu tant que la photo manque */
 #pick-photo .pick{position:absolute;top:60%;left:50%;transform:translate(-50%,-50%);min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
