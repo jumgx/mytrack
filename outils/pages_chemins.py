@@ -11,12 +11,12 @@ STYLES = dict(re.findall(r'^  (\w+):\s+\{ label: "([^"]+)"', open("js/config.js"
 N = len(STYLES)
 LETTRES = dict(enumerate("dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt".split(), 10)).get(N, str(N))
 PAGES = [
- dict(file="affiche-chemin-de-stevenson.html", key="gr70", img="gr70-stevenson", hero="frontiere", nom="chemin de Stevenson", court="Chemin de Stevenson",
+ dict(file="affiche-chemin-de-stevenson.html", key="gr70", img="gr70-stevenson", hero="frontiere", nom="GR 70, chemin de Stevenson", court="GR 70 · Chemin de Stevenson",
   title="Affiche du chemin de Stevenson à personnaliser",
   desc="Créez l'affiche de votre chemin de Stevenson : vos étapes, vos dates, vos prénoms. Exemple en 12 jours et 228 km, du Monastier à Saint-Jean-du-Gard. À imprimer.",
   lead="Vos étapes entre le Velay et les Cévennes, avec vos dates et vos prénoms (celui de l'âne aussi). Vous téléchargez le fichier et vous l'imprimez où vous voulez.",
   start="Le Monastier-sur-Gazeille", total="228 km en 12 jours",
-  intro="Cet exemple suit le trajet du livre : Robert Louis Stevenson part du Monastier-sur-Gazeille en 1878 avec l'ânesse Modestine et s'arrête à Saint-Jean-du-Gard.",
+  intro="Cet exemple suit le GR 70 sur le trajet du livre : Robert Louis Stevenson part du Monastier-sur-Gazeille en 1878 avec l'ânesse Modestine et s'arrête à Saint-Jean-du-Gard.",
   stages=[("Le Bouchet-Saint-Nicolas","23,6"),("Pradelles","21,1"),("Cheylard-l'Évêque","23,0"),("Laveyrune","13,9"),("La Bastide","13,9"),("Chasseradès","11,4"),("Le Bleymard","17,7"),("Le Pont-de-Montvert","19,5"),("Cocurès","23,0"),("Saint-Julien-d'Arpaon","15,7"),("Saint-Germain-de-Calberte","22,8"),("Saint-Jean-du-Gard","22,3")],
   faq=[("Je suis parti du Puy ou arrivé à Alès, ça marche ?","Oui. L'itinéraire balisé complet va du Puy-en-Velay à Alès, soit 272 km selon <a href=\"https://www.chemin-stevenson.org/\" rel=\"noopener\">l'association Sur le chemin de Robert Louis Stevenson</a>. Vous saisissez votre départ et votre arrivée, et l'affiche ne montre que la partie parcourue."),
        ("Mes étapes ne sont pas celles de l'exemple.","Le site propose un découpage en journées à partir de vos dates. Vous changez ensuite chaque village, vous ajoutez un jour de repos ou vous collez votre liste depuis Excel."),
@@ -33,7 +33,7 @@ PAGES = [
   <p>Le site propose un découpage en étapes. S'il vous a envoyé des photos ou des messages en route, ils vous aideront à corriger les villages où il a dormi. Vous pouvez aussi ajouter une phrase ou une photo.</p>
   <p>Vous recevez un fichier à faire imprimer : comptez le délai de l'imprimeur, et celui du cadre.</p>
 </section>""",
-  intro="Cet exemple couvre le début de la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
+  intro="Cet exemple couvre le début du GR 65, la voie du Puy, de la cathédrale du Puy-en-Velay jusqu'à l'abbatiale de Conques, en passant par la Margeride et l'Aubrac.",
   stages=[("Saint-Privat-d'Allier","23,6"),("Saugues","19,8"),("Chanaleilles","14,1"),("Saint-Alban-sur-Limagnole","18,5"),("La Chaze-de-Peyre","20,1"),("Nasbinals","21,0"),("Saint-Chély-d'Aubrac","16,5"),("Espalion","24,8"),("Golinhac","26,9"),("Conques","20,9")],
   faq=[("Je marche une semaine par an. Puis-je faire une seule affiche ?","Oui, avec vos traces GPX : vous déposez les fichiers de chaque année et le site les met bout à bout. Sans GPX, vous pouvez faire une affiche par tronçon, avec son départ et son arrivée."),
        ("Le site connaît-il les chemins espagnols ?","Il relie la voie du Puy au Camino Francés à Saint-Jean-Pied-de-Port, et connaît aussi le Camino del Norte depuis Irun. Un trajet du Puy à Santiago tient donc sur une seule affiche."),
