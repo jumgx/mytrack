@@ -432,5 +432,6 @@ export function setup(api) {
   $("bleed").addEventListener("change", e => { app.state.bleed = e.target.checked; reset(); app.changed({ preview: false }); });
   $("btn-export").addEventListener("click", exportHD);
   $("btn-share-save").addEventListener("click", saveShare); $("btn-share-go").addEventListener("click", sendShare); $("share-copy").addEventListener("click", copyText);
+  $("share-other").addEventListener("click", () => { app.nextShareText(); $("share-text").textContent = app.shareText(); $("share-copy").textContent = "Copier"; });
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (on && mode !== "share") drawStage(); }, 150); });
 }
