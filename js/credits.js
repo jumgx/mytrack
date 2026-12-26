@@ -60,13 +60,12 @@ function moyenne(c, x, y, w, h, a, b) {
   }
   g.drawImage(src, sx, sy, sw, sh, 0, 0, a, b); return { o, px: g.getImageData(0, 0, a, b).data };
 }
-const vert = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), M = Math.max(r, g, b); return M === g && M - Math.min(r, g, b) > M * .15 && b < g * .97; };
 
 const logos = {};
 const loadLogo = name => logos[name] ||= new Promise(ok => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { delete logos[name]; ok(null); }; i.src = new URL(`../assets/${name}.png`, import.meta.url).href; });
 export async function loadBand() {   // tout ce qu'il faut avant de mesurer et de dessiner
-  const [ink, white] = await Promise.all([loadLogo("logo-affiche"), loadLogo("logo-affiche-blanc"), document.fonts.load(`400 20px "IBM Plex Sans Condensed"`).catch(() => null)]);
-  return { ink, white };
+  const [ink, white, uni] = await Promise.all([loadLogo("logo-affiche"), loadLogo("logo-affiche-blanc"), loadLogo("logo-affiche-uni"), document.fonts.load(`400 20px "IBM Plex Sans Condensed"`).catch(() => null)]);
+  return { ink, white, uni };
 }
 
 const pret = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; if ("filter" in c) c.filter = "none"; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; };
@@ -99,11 +98,15 @@ export function drawCredits(c, band, { w, h, k, text }) {
 export function drawLogo(c, logos, { x, y, w, fondu, contour, blanc, mono }) {
   if (!logos.ink || !logos.white) return;
   const h = w * LOGO_R, { px } = moyenne(c, Math.max(0, Math.round(x)), Math.max(0, Math.round(y)), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 1, 1), bg = hex(px), clair = blanc || contraste(bg, WHITE) > contraste(bg, INK);
-  let img = clair ? logos.white : logos.ink;
+  // fond coloré ou photo : logo d'une seule couleur, blanc ou noir selon le fond (26/12) ; le vert reste sur les fonds neutres
+  const zone = moyenne(c, Math.max(0, Math.round(x)), Math.max(0, Math.round(y)), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 12, 4).px;   // case par case : deux couleurs voisines ne s'annulent pas
+  let vif = 0; for (let i = 0; i < zone.length; i += 4) vif += (Math.max(zone[i], zone[i + 1], zone[i + 2]) - Math.min(zone[i], zone[i + 1], zone[i + 2])) / 48;
+  const uni = logos.uni && (blanc || vif > 20);
+  let img = uni ? logos.uni : clair ? logos.white : logos.ink;
   const teinte = col => { const o = document.createElement("canvas"); o.width = img.width; o.height = img.height; const g = o.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, o.width, o.height); return o; };
   c.save(); pret(c);
   if (contour) { const t = teinte(contour), e = w * .009; for (let i = 0; i < 12; i++) c.drawImage(t, x + Math.cos(i * Math.PI / 6) * e, y + Math.sin(i * Math.PI / 6) * e, w, h); }
-  if (clair && (blanc || vert(bg))) img = teinte(WHITE);
+  if (uni) img = teinte(clair ? WHITE : INK);
   if (mono && "filter" in c) c.filter = "grayscale(1)";
   // dans la carte, l'encre se mêle au relief au lieu d'être posée dessus
   if (fondu && !clair) { c.globalCompositeOperation = "multiply"; c.globalAlpha = .88; }
