@@ -29,8 +29,8 @@ async function outils(c, d, { fit }) {
     c.fill();
   };
   // carte dans un cadre [x, y, w, h] : tracé, relief lissé, sommets
-  o.carte = async (X, Y, w, h, [mx, my], flou = 3, ecart = 28) => {
-    const P0 = d.samp(0, d.totalKm, d.totalKm / 1600, 5), f = fit(P0, X + w * mx, Y + my, w * (1 - 2 * mx), h - 2 * my), P = P0.map(f), g = 4, nx = Math.ceil(w / g) + 3, ny = Math.ceil(h / g) + 3;
+  o.carte = async (X, Y, w, h, [mx, my], flou = 3, ecart = 28, haut = 0) => {
+    const P0 = d.samp(0, d.totalKm, d.totalKm / 1600, 5), f = fit(P0, X + w * mx, Y + my + haut, w * (1 - 2 * mx), h - 2 * my - haut), P = P0.map(f), g = 4, nx = Math.ceil(w / g) + 3, ny = Math.ceil(h / g) + 3;
     const ele = await d.relief([...f.inv(X - 8, Y - 8), ...f.inv(X + w + 12, Y + h + 12)], g / 2 / f.s); d.fillEle(ele);
     let E = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) E[j * nx + i] = ele(...f.inv(X + (i - 1) * g, Y + (j - 1) * g)) ?? 0;
     const lisse = (a, r) => { for (const [n, m, p, q] of [[ny, nx, nx, 1], [nx, ny, 1, nx]]) { const b = new Float32Array(a.length); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { let s = 0, k = 0; for (let t = -r; t <= r; t++) if (i + t >= 0 && i + t < m) { s += a[j * p + (i + t) * q]; k++; } b[j * p + i * q] = s / k; } a = b; } return a; };
@@ -58,7 +58,7 @@ async function outils(c, d, { fit }) {
     for (let t = 0; t < 80; t++) for (let i = 0; i < k.its.length; i++) for (let j = 0; j < i; j++) { const a = k.its[i].p, b = k.its[j].p, D = Math.hypot(a[0] - b[0], a[1] - b[1]) || .01; if (D < ecart) { const m = (ecart - D) / 4 / D, u = (a[0] - b[0]) * m, v = (a[1] - b[1]) * m; a[0] += u; a[1] += v; b[0] -= u; b[1] -= v; } }
     const T = P.filter((_, i) => i % 4 === 0); k.T = T;
     k.sur = (b, m = 14) => T.some(t => t[0] > b[0] - m && t[0] < b[2] + m && t[1] > b[1] - m && t[1] < b[3] + m);
-    k.pose = (b, m = 6) => b[0] > X + 8 && b[1] > Y + 8 && b[2] < X + w - 8 && b[3] < Y + h - 8 && !k.pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m);
+    k.pose = (b, m = 6) => b[0] > Math.max(X + 8, d.cote) && b[1] > Y + 8 + haut && b[2] < Math.min(X + w - 8, d.W - d.cote) && b[3] < Y + h - 8 && !k.pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m);
     // noms : boîte (largeur, hauteur) donnée par mesure(s), à la place libre la plus proche du repère
     k.noms = (mesure, r0, rep) => {
       k.pris.push(...k.its.map(({ p }) => [p[0] - rep, p[1] - rep, p[0] + rep, p[1] + rep])); const out = [];
@@ -97,14 +97,14 @@ export async function manga(c, d, choix, aide) {
   const o = await outils(c, d, aide), { W, H, WF, lg } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane";
   // en paysage : le titre, la marche et les étapes à gauche, la carte à droite sur toute la hauteur
   const gd = d.large, X0 = M, X1 = gd ? W * .4 : W - M, L1 = X1 - X0, mil = (X0 + X1) / 2;
-  c.fillStyle = BL; c.fillRect(0, 0, WF, H);
+  c.fillStyle = BL; c.fillRect(0, d.y0, WF, H - d.y0);
   // logo : dans la dernière case en portrait ; en paysage, dans un cartouche au coin de la carte
   const e = gd ? o.colonne(X0 + 26, X1 - 26, '"Comic Neue"', 700, 38) : o.etapes(X0 + 26, X1 - 26, d.small ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38, undefined, [lg.w, lg.h - 24]), LH = e.z * 2.35, hD = e.n * LH + 56, hC = 150, yD = H - M - hD, xL = W - M - 18 - lg.w; lg.a(xL, H - M - 14 - lg.h); const yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
   const cadre = (P, dessin) => { c.save(); o.poly(P); c.clip(); dessin(); c.restore(); o.poly(P); c.strokeStyle = N; c.lineWidth = 6; c.lineJoin = "miter"; c.stroke(); };
   // ---- case 1 : le titre, sur des lignes de vitesse
-  const A = [[X0, M], [X1, M], [X1, M + hA - (gd ? 22 : 34)], [X0, M + hA + 8]], cx = mil, cy = M + hA * .46;
+  const st = d.y0 < 0, HA = st ? d.y0 - 12 : M, A = [[X0, HA], [X1, HA], [X1, M + hA - (gd ? 22 : 34)], [X0, M + hA + 8]], cx = mil, cy = M + hA * .46;
   cadre(A, () => {
-    c.fillStyle = BL; c.fillRect(0, 0, W, H); c.fillStyle = N;
+    c.fillStyle = BL; c.fillRect(0, d.y0, W, H - d.y0); c.fillStyle = N;
     for (let i = 0; i < 150; i++) { const a = i / 150 * TAU + hash(i, 3) * .03, r = .62 + hash(i, 9) * .5, w = .004 + hash(i, 5) * .013, q = [cx + Math.cos(a) * L1 * .43 * r, cy + Math.sin(a) * hA * .52 * r]; o.poly([q, [cx + Math.cos(a - w) * W, cy + Math.sin(a - w) * W], [cx + Math.cos(a + w) * W, cy + Math.sin(a + w) * W]]); c.fill(); }
     const T = (d.rest ? d.ref : d.title).toUpperCase(), mots = T.split(" "); let li = [T];   // titre sans sigle : deux lignes équilibrées
     if (!d.rest && mots.length > 1) li = mots.slice(1).map((_, i) => [mots.slice(0, i + 1).join(" "), mots.slice(i + 1).join(" ")]).sort((a, b) => Math.max(...a.map(t => t.length)) - Math.max(...b.map(t => t.length)))[0];
@@ -191,7 +191,8 @@ export async function kawaii(c, d, choix, aide) {
   // montagne ronde, bonnet de neige
   const mont = (x, y, w, h, face, coul = A.mont[0]) => { const f = () => { c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w * .62, y - h * .2, x - w * .42, y - h, x, y - h); c.bezierCurveTo(x + w * .42, y - h, x + w * .62, y - h * .2, x + w, y); c.quadraticCurveTo(x, y + h * .14, x - w, y); c.closePath(); }; f(); c.strokeStyle = "#FFFFFF"; c.lineWidth = 7; c.stroke(); c.fillStyle = coul; c.fill(); c.save(); f(); c.clip(); c.fillStyle = "#FFFFFF"; c.beginPath(); c.moveTo(x - w, y - h * 1.1); c.lineTo(x + w, y - h * 1.1); c.lineTo(x + w, y - h * .66); for (let i = 5; i >= -5; i--) c.quadraticCurveTo(x + (i + .5) * w / 5, y - h * (i & 1 ? .5 : .56), x + i * w / 5, y - h * .68); c.closePath(); c.fill(); c.restore(); if (face) visage(x, y - h * .27, w / 34); };
   // fond vichy
-  c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, WF, HF); const v = 26; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < WF; x += v * 2) c.fillRect(x, 0, v, HF); for (let y = 0; y < HF; y += v * 2) c.fillRect(0, y, WF, v); c.globalAlpha = 1;
+  c.fillStyle = "#FFFFFF"; c.fillRect(0, d.y0, WF, HF - d.y0); const v = 26, v0 = -Math.ceil(-d.y0 / v / 2) * v * 2; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < WF; x += v * 2) c.fillRect(x, d.y0, v, HF - d.y0); for (let y = v0; y < HF; y += v * 2) c.fillRect(0, y, WF, v); c.globalAlpha = 1;
+  if (d.y0) for (const [x, y, z, f] of [[.2, .62, 1.7, 1], [.72, .4, 1.3], [.9, .8, .9]]) { nuage(W * x, d.y0 * y, z, f); }   // Story : nuages dans la bande du haut
   const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = gd ? o.colonne(X0 + 30, X1 - 30, "Fredoka", 500, 42) : o.etapes(X0 + 30, X1 - 30, d.small ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42, undefined, [lg.w - 10, lg.h + 4]), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 34 - hL, hP = 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
     z2 = d.rest ? o.taille(d.rest, d.small ? 32 : 38, 14, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : 250)) : 0, yM = gd ? M : Math.max(H * .15, y + z2 * 1.5 + 44), hM = gd ? H - 2 * M : yL - hP + 14 - yM, xM = gd ? X1 + 34 : M, wM = W - M - xM;
   let yP = yM;   // hauteur du bandeau des marcheurs
@@ -245,11 +246,11 @@ export async function pop(c, d, choix, aide) {
   let e = gd ? liste(1, q0) : liste(d.small && o.liste.length <= 8 ? 2 : 3, q0); if (gd && e.z < 15) e = liste(2, q0);
   const LH = e.z * 2.3, hL = e.n * LH + (gd || d.rest ? 44 : 62), yL = H - hL, hT = gd ? yL : Math.min(H * .165, H / 3 - hL), yT = yL - hT, cX = gd ? X1 : 0, cH = gd ? H : yT;
   // ---- carte
-  c.save(); c.beginPath(); c.rect(cX, 0, WF - cX, cH); c.clip();
-  const k = await o.carte(cX, 0, WF - cX, cH, [.2, 78], 4, 38); lg.a(W - 30 - lg.w, H - 22 - lg.h); k.pris.push([W, 0, WF, cH]); if (gd) k.pris.push(lg.b); k.aplats(A.sol, A.mer, [N, 3.2]);
-  o.trame(cX, 0, WF, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
-  o.trame(cX, 0, WF, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
-  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < WF; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
+  c.save(); c.beginPath(); c.rect(cX, d.y0, WF - cX, cH - d.y0); c.clip();
+  const k = await o.carte(cX, d.y0, WF - cX, cH - d.y0, [.2, 78], 4, 38, -d.y0); lg.a(W - Math.max(30, d.cote) - lg.w, H - 22 - lg.h); k.pris.push([W, 0, WF, cH]); if (gd) k.pris.push(lg.b); k.aplats(A.sol, A.mer, [N, 3.2]);
+  o.trame(cX, d.y0, WF, cH, 17, A.points, (x, y) => k.mer(x, y) ? 0 : clamp(.5 - k.haut(x, y) * .78 + k.ombre(x, y) * .3, 0, .62), Math.PI / 4);
+  o.trame(cX, d.y0, WF, cH, 17, A.haut, (x, y) => k.mer(x, y) ? 0 : clamp((k.haut(x, y) - .62) * 1.25 + (k.haut(x, y) > .62 ? k.ombre(x, y) * .4 : 0), 0, .6), Math.PI / 4);
+  c.strokeStyle = "#FFFFFF"; c.lineWidth = 5; c.lineCap = "round"; for (let y = 20 - Math.ceil(-d.y0 / 88) * 88; y < cH; y += 44) for (let x = cX + 20 + (Math.round(y / 44) % 2) * 40; x < WF; x += 80) if (k.mer(x, y) && k.mer(x + 26, y) && k.mer(x, y - 20)) { c.beginPath(); c.arc(x, y, 9, Math.PI, 0); c.arc(x + 18, y, 9, Math.PI, 0); c.stroke(); }
   const n = k.noms(s => [o.larg(s.name.toUpperCase(), `27px ${BA}`) + 28, 40], 36, 24);
   let re = 31; k.its.forEach((a, i) => k.its.slice(i + 1).forEach(b => { re = Math.min(re, Math.max(21, Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * .62)); }));   // étapes proches : étoiles plus petites
   const P2 = k.P.map(p => [p[0] + 6, p[1] + 8, , , p[4]]); o.trait(P2, N, 27); o.trait(k.P, N, 27); o.trait(k.P, A.trace, 15);

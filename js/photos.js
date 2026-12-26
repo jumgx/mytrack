@@ -46,7 +46,7 @@ function paysage(c, x0, x1, H, cle) {
 }
 // Photo (ou paysage dessiné) entre x0 et x1, sur toute la hauteur. x, y : cadrage de 0 à 1 ; z : zoom
 function fond(c, d, cle, x0, x1, nom) {
-  const own = d.photos?.[cle], ex = own?.exemple, s = own?.img ? own : ex, w = x1 - x0, h = d.HF; c.save(); c.beginPath(); c.rect(x0, 0, w, h); c.clip();
+  const own = d.photos?.[cle], ex = own?.exemple, s = own?.img ? own : ex, w = x1 - x0, h = d.HF - d.y0; c.save(); c.translate(0, d.y0); c.beginPath(); c.rect(x0, 0, w, h); c.clip();
   if (s?.img) {
     const iw = s.img.naturalWidth || s.img.width, ih = s.img.naturalHeight || s.img.height, e = Math.max(w / iw, h / ih) * (+s.z || 1);
     c.imageSmoothingQuality = "high"; c.drawImage(s.img, x0 - (iw * e - w) * (s.x ?? .5), -(ih * e - h) * (s.y ?? .5), iw * e, ih * e);
@@ -78,9 +78,9 @@ export async function partir(c, d, { fit, line, fitTxt, poserNoms, nord }) {
   // boucle : la moitié du chemin qui va du point le plus haut au point le plus bas sert de limite
   let n = P[0][1] < P.at(-1)[1] ? P : [...P].reverse();
   if (d.loop) { let t = 0, b = 0; P.forEach((p, i) => { if (p[1] < P[t][1]) t = i; if (p[1] > P[b][1]) b = i; }); n = t < b ? P.slice(t, b + 1) : P.slice(b, t + 1).reverse(); }
-  const all = [[n[0][0], -2], ...n, [n.at(-1)[0], HF + 2]], xs = all.map(p => p[0]), xg = xs.reduce((a, b) => Math.min(a, b)), xd = xs.reduce((a, b) => Math.max(a, b)), xe = xs.at(-1);
+  const all = [[n[0][0], d.y0 - 2], ...n, [n.at(-1)[0], HF + 2]], xs = all.map(p => p[0]), xg = xs.reduce((a, b) => Math.min(a, b)), xd = xs.reduce((a, b) => Math.max(a, b)), xe = xs.at(-1);
   fond(c, d, "arrivee", Math.max(0, xg - 1), WF, "La photo de l'arrivée");
-  c.save(); line(c, [[-2, -2], ...all, [-2, HF + 2]]); c.closePath(); c.clip(); fond(c, d, "depart", 0, Math.min(WF, xd + 1), "La photo du départ"); c.restore();
+  c.save(); line(c, [[-2, d.y0 - 2], ...all, [-2, HF + 2]]); c.closePath(); c.clip(); fond(c, d, "depart", 0, Math.min(WF, xd + 1), "La photo du départ"); c.restore();
   bas(c, d, H * .68);   // le trait s'arrête au-dessus des mentions
   trait(c, line, [...all.slice(0, -1), [n.at(-1)[0], H - 6]], 6); if (d.loop) trait(c, line, P, 6);
   // noms : les deux bouts sont écrits en bas

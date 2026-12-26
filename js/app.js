@@ -142,8 +142,8 @@ let picked = { style: "frontiere", colors: {} };   // l'affiche montrée en prem
 const pickStyle = (k, color) => { picked = { style: k, colors: color ? { [k]: color } : {} }; };
 const pickedStyle = () => ({ style: picked.style, styleColors: { ...picked.colors } });
 const exOf = (ex, k) => STYLES[k].photos && ex.photos ? { ...ex, ...ex.photos } : ex;   // l'exemple des styles photo peut avoir ses propres étapes
-const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=89";
-async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=89")).json(); }
+const exImage = (ex, k) => (k === "carte" ? `exemples/${ex.image}` : `exemples/styles/${ex.file.replace(".json", "")}-${k}.jpg`) + "?v=92";
+async function loadExamples() { return examples ||= await (await fetch("exemples/index.json?v=92")).json(); }
 // boutons « radio » des styles : flèches du clavier, un seul arrêt de tabulation
 function radioKeys(box) {
   const all = [...box.querySelectorAll("[role=radio]")], on = all.find(b => b.getAttribute("aria-checked") === "true") || all[0];
@@ -155,7 +155,7 @@ function radioKeys(box) {
   };
 }
 // vignettes de choix ; on garde le défilement et on montre la vignette choisie
-function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=89`) {
+function styleCards(box, cur, choose, src = k => `assets/styles/${k}.jpg?v=92`) {
   const focus = box.contains(document.activeElement), list = stylesPour(cur);
   if ([...box.children].map(b => b.dataset.k).join() !== Object.keys(list).join()) {
     box.innerHTML = "";
@@ -232,7 +232,7 @@ async function renderHome() {
     b.innerHTML = `<img alt="" width="180" height="254" decoding="async">`;
     b.addEventListener("click", () => { choosePoster(s); b.focus({ preventScroll: true }); }); box.appendChild(b);
   }
-  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=89`); }
+  for (const b of box.children) { b.setAttribute("aria-checked", b.dataset.k === k); setSrc(b.firstChild, `assets/styles/mini/${shown(b.dataset.k)}-${b.dataset.k}.jpg?v=92`); }
   radioKeys(box);
   const on = box.querySelector("[aria-checked=true]");
   if (box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -953,7 +953,7 @@ let own = null;   // vignettes calculées avec le chemin de la personne (voir op
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
-  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=89`);
+  styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg?v=92`);
   $("styles").classList.toggle("wide", state.orient === "paysage" && own?.start === ownKey());   // vignettes couchées
   $("style-name").textContent = s.label; $("style-desc").textContent = s.desc;
   for (const e of document.querySelectorAll(".only-carte")) e.hidden = cur !== "carte";
@@ -1738,7 +1738,12 @@ async function copyLink() {
   catch { $("share-link").select(); $("link-msg").textContent = "Copiez le lien sélectionné."; }
 }
 const SITE = () => location.origin + location.pathname;
-const shareText = () => `Mon affiche de rando faite avec MY TRACK Editions. Créez la vôtre : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
+// Message à coller (26/12) : une phrase d'accroche de l'accueil, tirée au sort à chaque visite. Écartées : celles qui ne se comprennent
+// pas à côté d'une affiche reçue (« Le tracé exact… ») ou qui citent un format précis.
+const NOT_SHARED = ["Le tracé exact. Sans le bruit.", "Ce que vos chaussures ont vu, en format A3."];
+const shareHooks = HOOKS.filter(t => !NOT_SHARED.includes(t)).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const nextShareText = () => { shareHooks.push(shareHooks.shift()); };
+const shareText = () => `${shareHooks[0]} Créez votre affiche : ${SITE()}?de=message`;   // ?de=message : visite venue d'un partage (js/compteurs.js, js/mesure.js)
 const baseName = () => slug((state.title || "").split(":")[0]) || "affiche";
 // Une affiche reçue vient de quelqu'un d'autre : tracé absurde refusé, il figerait la page
 function checkProject(p) {
@@ -1921,7 +1926,7 @@ async function withPhoto(model) {
   const list = STYLES[styleOf(model.style)].photos; if (!list) return model;
   model.photos = Object.fromEntries(list.map(k => [k, slotOf(k, model)]));
   await Promise.all(Object.entries(model.photos).filter(([, s]) => !s.img).map(async ([k, s]) => {
-    const u = `assets/photos/${k}.jpg?v=89`; let p = exImgs.get(u);
+    const u = `assets/photos/${k}.jpg?v=92`; let p = exImgs.get(u);
     if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); exImgs.set(u, p); }
     try { s.exemple = { ...PROPOSEES[k], img: await p }; } catch { exImgs.delete(u); }
   }));
@@ -2188,7 +2193,7 @@ function updatePlaceholders(model) {
 function setupDownload() {
   telecharger.setup({
     get state() { return state; }, esc, slug, radioKeys, changed, setOrient, copy: projectCopy, withPhoto, pageLayout, qualityIssues, showQuality,
-    photoKey: () => [photoImg, ...slotKeys().map(k => slotImgs.get(state.photos[k].id)?.img)].map(i => i?.src || "").join(), elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText,
+    photoKey: () => [photoImg, ...slotKeys().map(k => slotImgs.get(state.photos[k].id)?.img)].map(i => i?.src || "").join(), elevPending, elevDone: () => elevJob?.done, fileName, baseName, download, countDownload, countShare, renderLink, shareText, nextShareText,
     // Avant le 25/12, toute affiche naissait en A3 : sans choix de taille connu, l'écran propose l'A4. Une carte déjà enregistrée le reste.
     proposeA4() {
       if (state.sized || state.format !== "A3") return;
@@ -2313,7 +2318,7 @@ async function renderExamples() {
 async function openExample(ex, style, btn) {
   const txt = btn.textContent; btn.disabled = true; btn.textContent = "Téléchargement du tracé…";
   try {
-    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=89")).json();
+    const p = await (await fetch("exemples/" + exOf(ex, style).file + "?v=92")).json();
     await applyProject({ ...p, style, styleColors: { ...ex.colors } });
     countStart("exemple"); go("editeur");
   } catch (e) { btn.textContent = "Erreur : " + e.message; return; }
