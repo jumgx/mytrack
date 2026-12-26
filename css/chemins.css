@@ -25,5 +25,13 @@
 .ch-mine{aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;border:2px dashed var(--line);text-align:center;text-decoration:none;color:var(--ink)}
 .ch-mine b{font-size:19px}.ch-mine span{color:var(--trail-text);text-decoration:underline}.ch-mine:hover{border-color:var(--trail-text)}
 .ch-grid figcaption{padding-top:10px;font-size:15px;font-weight:500}
+.ch-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0 0 14px}
+.ch-photo{margin:0}.ch-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.ch-photo figcaption{padding-top:8px;font-size:14px;color:var(--muted)}.ch-photo figcaption a{color:inherit}
+.ch-idees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 48px;align-items:start}
+.ch-idee{display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;align-items:start}.ch-idee h3{margin-top:4px}
+.ch-dessin{display:block;width:100%;height:auto}.ch-large{display:block;width:100%;height:auto;border-radius:14px;margin:0 0 20px}
+.ch-trois{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.ch-trois .ch-idee{grid-template-columns:minmax(0,1fr);gap:14px}.ch-trois .ch-dessin{width:120px}
 .ch-end{display:flex;flex-direction:column;align-items:flex-start;gap:20px}
-@media (max-width:760px){.ch-hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:28px}.ch-hero>img{max-width:300px}.ch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.ch .h-cta{align-self:stretch}.ch section{padding-top:44px}}
+@media (max-width:760px){.ch-hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:28px}.ch-hero>img{max-width:300px}.ch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.ch .h-cta{align-self:stretch}.ch section{padding-top:44px}.ch-idees,.ch-trois{grid-template-columns:minmax(0,1fr);gap:28px}.ch-idee,.ch-trois .ch-idee{grid-template-columns:76px minmax(0,1fr);gap:16px}.ch-trois .ch-dessin{width:100%}
+.ch-photos{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:78%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding-inline:20px;scroll-padding-inline:20px}.ch-photos .ch-photo{scroll-snap-align:start}}
