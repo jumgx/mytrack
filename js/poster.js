@@ -663,7 +663,7 @@ function drawTitle(ctx, title, cx, cy, icon, color) {
   // pictogramme du chemin devant le titre
   total += iconW;
   // réduit le titre s'il dépasse la largeur
-  // au-delà de ~80 % de la largeur, le titre rétrécit : il reste une ligne aérée (Julie, 21/12)
+  // au-delà de ~80 % de la largeur, le titre rétrécit : il reste une ligne aérée (21/12)
   const maxW = (FW - 80) * 0.8, s = Math.min(1, maxW / total);
   if (s < 0.6) ISSUES.push(`Le titre est long : il est réduit à ${Math.round(s * 100)} %.`);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);

@@ -2,7 +2,7 @@
 
 import { BLEED_MM } from "./config.js";
 
-// Feuilles A proposées, en mm, de la plus courante à la plus grande (Julie, 24/12 : A4 d'abord, puis A3)
+// Feuilles A proposées, en mm, de la plus courante à la plus grande (24/12 : A4 d'abord, puis A3)
 export const SHEETS = [["A4", 210, 297], ["A3", 297, 420], ["A2", 420, 594], ["A1", 594, 841], ["A0", 841, 1189]];
 const MARGIN = 5;   // bord que les imprimantes laissent souvent blanc
 const EPS = 1e-6;

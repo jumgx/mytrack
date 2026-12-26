@@ -1,11 +1,11 @@
 // Texte proposé pour le style « Le récit » : écrit à l'avance (aucune intelligence artificielle en ligne) et complété
 // avec les données de la rando. La personne peut le remplacer en entier (state.story).
-// Ton validé par Julie le 22/12/2026. Les blagues sont des blagues ; les faits historiques ont une source.
+// Ton validé le 22/12/2026. Les blagues sont des blagues ; les faits historiques ont une source.
 
 import { sizeOf, textSizeOf } from "./config.js";
 import { detectVoie } from "./voies.js";
 
-// Phrases d'attente pendant qu'on va chercher la carte (js/app.js) ; elles servent aussi dans le récit (Julie, 22/12)
+// Phrases d'attente pendant qu'on va chercher la carte (js/app.js) ; elles servent aussi dans le récit (22/12)
 export const WAIT_LINES = [
   "On lace les chaussures…", "On déplie la carte (dans le bon sens)…", "On remplit la gourde…",
   "On cherche la prochaine balise…", "On demande le chemin à un berger…", "Encore une petite côte…",

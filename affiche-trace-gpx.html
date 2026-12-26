@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affiche à partir d'une trace GPX · MY TRACK Editions</title>
+<meta name="description" content="Transformez une trace GPX de vélo, de trail ou de rando en affiche : tracé, étapes, distance et relief. Un ou plusieurs fichiers, Strava ou Komoot. À imprimer.">
+<link rel="canonical" href="https://mytrackeditions.com/affiche-trace-gpx.html">
+<meta property="og:url" content="https://mytrackeditions.com/affiche-trace-gpx.html">
+<script>if (location.hostname === "jumgx.github.io") location.replace("https://mytrackeditions.com/affiche-trace-gpx.html");</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MY TRACK Editions">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Affiche à partir d'une trace GPX">
+<meta property="og:description" content="À vélo, en trail ou à pied, votre montre ou votre compteur a déjà tout noté. Déposez le fichier : l&#x27;affiche reprend le tracé, la distance et le relief de votre sortie.">
+<meta property="og:image" content="https://mytrackeditions.com/assets/partage-affiches.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=72">
+<link rel="stylesheet" href="css/chemins.css?v=72">
+<link rel="stylesheet" href="css/avis.css?v=72">
+<script type="importmap">{ "imports": { "./js/firebase-config.js": "./js/firebase-config.js?v=72" } }</script>
+</head>
+<body>
+<!-- page écrite par outils/pages_chemins.py : modifier le script, pas ce fichier -->
+<nav class="bar">
+  <a class="brand" href="./"><img src="assets/logo-horizontal.svg" alt="MY TRACK Editions, accueil" width="275" height="80"></a>
+  <div class="bar-links"><a href="./#gpx">Créer mon affiche ›</a></div>
+</nav>
+<main class="ch">
+<header class="ch-hero">
+  <div>
+    <h1>Votre trace GPX devient une affiche</h1>
+    <p class="ch-lead">À vélo, en trail ou à pied, votre montre ou votre compteur a déjà tout noté. Déposez le fichier : l'affiche reprend le tracé, la distance et le relief de votre sortie.</p>
+    <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
+    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+  </div>
+  <img src="exemples/gpx/canal-du-midi-crete.jpg?v=72" alt="Affiche du canal du Midi à vélo, de Toulouse à Sète, style La ligne de crête" width="560" height="747" fetchpriority="high">
+</header>
+<section>
+  <h2>De la trace au mur, en trois temps</h2>
+  <ol class="ch-steps">
+    <li><b>Déposez vos fichiers.</b> Un seul pour une course ou une sortie, plusieurs pour un voyage.</li>
+    <li><b>Vérifiez les étapes.</b> Le site propose les villages de départ et d'arrivée. Vous corrigez ce que vous voulez.</li>
+    <li><b>Choisissez le style et le format.</b> Vous téléchargez ensuite le fichier et vous l'imprimez où vous voulez.</li>
+  </ol>
+</section>
+<section>
+  <h2>Un exemple à vélo : le canal du Midi</h2>
+  <p>Cinq fichiers GPX, un par jour, de Toulouse à Sète. Le site les a mis bout à bout et a retrouvé le nom des villes.</p>
+  <table><caption>Départ : Toulouse. Total : 257 km en 5 jours.</caption><thead><tr><th scope="col">Jour</th><th scope="col">Arrivée</th><th scope="col">Distance</th></tr></thead><tbody><tr><td>1</td><td>Castelnaudary</td><td>60,9 km</td></tr><tr><td>2</td><td>Carcassonne</td><td>41,4 km</td></tr><tr><td>3</td><td>Homps</td><td>40,6 km</td></tr><tr><td>4</td><td>Béziers</td><td>62,2 km</td></tr><tr><td>5</td><td>Sète</td><td>51,6 km</td></tr></tbody></table>
+  <p class="muted small">Tracé de l'itinéraire cyclable d'OpenStreetMap (© contributeurs OpenStreetMap). Les cyclistes et les dates sont fictifs. Cette liste sert à montrer une affiche, pas à préparer un voyage.</p>
+</section>
+<section>
+  <h2>La même trace, dans quatre autres styles</h2>
+  <div class="ch-grid"><figure><img src="exemples/gpx/canal-du-midi-carte.jpg?v=72" alt="Affiche du canal du Midi à vélo, style Carte" width="560" height="747" loading="lazy" decoding="async"><figcaption>Carte</figcaption></figure><figure><img src="exemples/gpx/canal-du-midi-frontiere.jpg?v=72" alt="Affiche du canal du Midi à vélo, style La frontière" width="560" height="747" loading="lazy" decoding="async"><figcaption>La frontière</figcaption></figure><figure><img src="exemples/gpx/canal-du-midi-minimal.jpg?v=72" alt="Affiche du canal du Midi à vélo, style Minimaliste" width="560" height="747" loading="lazy" decoding="async"><figcaption>Minimaliste</figcaption></figure><figure><img src="exemples/gpx/canal-du-midi-horizons.jpg?v=72" alt="Affiche du canal du Midi à vélo, style Les horizons" width="560" height="747" loading="lazy" decoding="async"><figcaption>Les horizons</figcaption></figure></div>
+  <p>Le site propose 15 styles. Certains textes parlent surtout de marche : vous pouvez les réécrire ou choisir un style sans texte.</p>
+</section>
+<section data-avis="gpx" hidden></section>
+<section class="ch-faq">
+  <h2>Questions sur les traces GPX</h2>
+  <h3>Puis-je réunir plusieurs fichiers GPX sur une seule affiche ?</h3><p>Oui. Le site range les traces par date et les met bout à bout. Vous choisissez une étape par jour, une étape par sortie ou un seul trait. S'il manque un morceau entre deux traces, vous décidez de le relier ou de laisser un blanc.</p><h3>Où trouver mon fichier GPX sur Strava ?</h3><p>Sur le site de Strava, depuis un ordinateur, car <a href="https://support.strava.com/en-us/articles/15401919-exporting-your-data-and-bulk-export" rel="noopener">l'export n'existe pas dans l'application</a>. Ouvrez votre activité, cliquez sur le menu « … », puis sur l'export GPX.</p><h3>Et sur Komoot ?</h3><p>Dans votre profil, ouvrez l'activité terminée puis choisissez de télécharger le fichier GPX, <a href="https://support.komoot.com/hc/en-us/articles/10115477099674-Export-and-import-Routes-and-Activities" rel="noopener">sur le site ou dans l'application</a>.</p><h3>Mon fichier GPX est-il envoyé quelque part ?</h3><p>Le fichier est lu dans votre navigateur. Le tracé n'est gardé en ligne que si vous enregistrez l'affiche dans votre compte ou créez un lien de partage. Pour dessiner la carte et trouver le nom des villages, le navigateur interroge des services de cartographie sur la zone parcourue. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p><h3>Peut-on afficher mon temps ou mon numéro de dossard ?</h3><p>Il n'y a pas encore de champ pour cela. Vous pouvez les écrire dans le sous-titre de l'affiche.</p><h3>Et si je n'ai pas de trace GPX ?</h3><p>Pour un chemin balisé, donnez votre départ et votre arrivée : le site cherche l'itinéraire. Pour un road trip, saisissez vos étapes, elles sont reliées en ligne droite.</p><h3>Où faire imprimer l'affiche ?</h3><p>Vous téléchargez un fichier PDF, JPG ou PNG, de la carte postale au A1, ou à la taille de votre cadre. Le site indique des imprimeurs adaptés au format choisi.</p><h3>Combien ça coûte ?</h3><p>Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.</p>
+</section>
+<section class="ch-end">
+  <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
+  <p>Vous avez suivi un chemin connu ? <a href="affiche-chemin-de-stevenson.html">Chemin de Stevenson</a> · <a href="affiche-chemin-de-compostelle.html">Chemin de Compostelle</a> · <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a></p>
+</section>
+</main>
+<p class="foot"><a href="./">Accueil</a> · <a href="a-propos.html">À propos</a> · <a href="contact.html">Votre avis</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <button type="button" class="foot-b" data-cookies hidden>Gérer les cookies</button></p>
+<script type="module" src="js/mesure.js?v=72"></script>
+<script type="module" src="js/avis-publies.js?v=72"></script>
+</body>
+</html>

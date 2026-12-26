@@ -2,7 +2,7 @@
 // (réglages du projet), jamais les images. Seul un lien de partage dépose une petite image, 72 h, pour son aperçu.
 //  - Connecté avec Google : Cloud Firestore, users/{uid}/exports, propre à chaque personne.
 //  - Sinon (ou Firebase non configuré) : dans ce navigateur (localStorage).
-// 20 cartes au plus par personne (Julie, 22/12) : en ligne, chaque carte occupe un emplacement c01 à c20,
+// 20 cartes au plus par personne (22/12) : en ligne, chaque carte occupe un emplacement c01 à c20,
 // seule façon de faire respecter la limite par les règles Firestore.
 // Liens de partage : shares/{code}, 72 h, voir plus bas.
 
