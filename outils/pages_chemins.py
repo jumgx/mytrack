@@ -56,7 +56,7 @@ PAGES = [
        ("Je l'ai fait en courant.","Importez votre trace GPX. Le tracé, la distance et le relief viennent de votre fichier. Il n'y a pas encore de champ pour le temps ou le dossard, mais vous pouvez les écrire dans le titre, ou dans le sous-titre du style Carte.")]),
 ]
 e = html.escape
-PRIX = ("Combien ça coûte ?", "Aucun paiement n'est demandé pendant la version Beta. L'impression se règle à part, chez l'imprimeur de votre choix.")
+PRIX = ("Combien ça coûte ?", "Le site est gratuit pendant la version Beta : aucun paiement n'est demandé. L'impression se règle à part, chez l'imprimeur de votre choix.")
 def questions(faq): return "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq)
 # Photos des pages (assets/pages/, 720 × 540, sans métadonnées) : fichier, texte alternatif, légende. Crédits aussi dans mentions-legales.html.
 def photo(f, alt, lieu):
@@ -148,7 +148,7 @@ def page(p):
     <h1>L'affiche de votre {p['nom']}</h1>
     <p class="ch-lead">{p['lead']}</p>
     <a class="h-cta" href="{go}">Créer mon affiche</a>
-    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+    <p class="muted small">Gratuit en version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
   </div>
   <img src="{im(p['hero'])}" alt="Affiche {e(p['court'])}, style {STYLES[p['hero']]}" width="560" height="747" fetchpriority="high">
 </header>
@@ -201,7 +201,7 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
     <h1>Votre trace GPX devient une affiche</h1>
     <p class="ch-lead">{gpx_lead}</p>
     <a class="h-cta" href="./#gpx">Importer ma trace GPX</a>
-    <p class="muted small">Version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
+    <p class="muted small">Gratuit en version Beta, sans compte. Fichier PDF, JPG ou PNG, de la carte postale au 50 × 70 cm et plus.</p>
   </div>
   <img src="{G("crete")}" alt="Affiche du canal du Midi à vélo, de Toulouse à Sète, style {STYLES["crete"]}" width="560" height="747" fetchpriority="high">
 </header>
