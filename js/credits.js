@@ -1,5 +1,5 @@
 // Mentions sur une ligne en bas de chaque affiche, à l'intérieur de la coupe, et logo dans le coin choisi pour chaque style
-// (Julie, 24/12). Le texte est réduit au minimum que demandent les licences : la liste complète des sources est dans le README.
+// (24/12). Le texte est réduit au minimum que demandent les licences : la liste complète des sources est dans le README.
 // Elles restent en place quand plusieurs affiches sont imprimées sur la même feuille puis découpées.
 // Le même code sert aux images à partager, où les tailles sont comptées pour un écran de téléphone.
 
@@ -9,7 +9,7 @@ const PT = 25.4 / 72, FONT = '"IBM Plex Sans Condensed", "Arial Narrow", sans-se
 const OSM = "openstreetmap.org/copyright";   // adresse que la fondation OpenStreetMap demande d'écrire sur les cartes imprimées
 const BRAND = "MY TRACK Editions", MADE = { fr: "Créé avec", en: "Made with", es: "Hecho con" };
 
-// Taille du texte, en points (Julie, 24/12) : 6, et 5 en carte postale (jusqu'à l'A5)
+// Taille du texte, en points (24/12) : 6, et 5 en carte postale (jusqu'à l'A5)
 export const creditPt = (w, h) => w * h <= 148 * 210 ? 5 : 6;
 
 // relief : citer les sources du relief ; sans précision, dès que le style peut en dessiner un
@@ -94,7 +94,7 @@ export function drawCredits(c, band, { w, h, k, text }) {
   c.restore();
 }
 
-// Logo de w pixels de large, coin haut gauche en x, y. Encre ou blanc selon le fond ; tout blanc sur un fond vert (Julie, 24/12).
+// Logo de w pixels de large, coin haut gauche en x, y. Encre ou blanc selon le fond ; tout blanc sur un fond vert (24/12).
 // fondu : posé dans la carte, sans cadre ; contour : couleur d'un liseré, pour les cartes très chargées ; blanc : toujours blanc
 export function drawLogo(c, logos, { x, y, w, fondu, contour, blanc, mono }) {
   if (!logos.ink || !logos.white) return;

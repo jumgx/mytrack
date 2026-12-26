@@ -1,4 +1,4 @@
-// Styles faits avec les photos de la personne (Julie, 26/12) :
+// Styles faits avec les photos de la personne (26/12) :
 //   partir : le chemin sépare la photo du départ et celle de l'arrivée ; pleine : une photo sur toute la feuille.
 // Les photos restent dans le navigateur (js/app.js). Sans photo, un paysage dessiné tient la place.
 

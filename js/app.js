@@ -40,10 +40,10 @@ const blank = () => ({
   story: "", storySeed: 0,   // texte du récit : vide = texte proposé (js/recit.js) ; storySeed : tirage des blagues
   textSize: {},   // taille des textes, par style (1 = normale)
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
-  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (Julie, 22/12)
+  palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
   photos: { depart: newSlot(), arrivee: newSlot(), pleine: newSlot() },   // photos des styles « Partir, arriver » et « Pleine page »
-  format: "A4", sized: false, orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",   // A4 par défaut (Julie, 25/12) ; sized : taille choisie par la personne
+  format: "A4", sized: false, orient: "portrait", output: "jpg", dpi: 300, bleed: false, lang: "fr",   // A4 par défaut (25/12) ; sized : taille choisie par la personne
 });
 let state = blank();
 const newStage = () => ({ name: "", km: "", date: "", side: "auto", dy: 0, lat: null, lon: null, found: "", restAfter: false });
@@ -71,7 +71,7 @@ function changed({ preview = true } = {}) {
   if (preview) schedulePreview();
 }
 
-// Étapes saisies à la main, hors chemin balisé (Julie, 23/12) : le tracé est refait dès qu'un lieu change
+// Étapes saisies à la main, hors chemin balisé (23/12) : le tracé est refait dès qu'un lieu change
 const isDirect = () => state.route?.source === "direct";
 function syncDirect() {
   if (!isDirect()) return;
@@ -259,7 +259,7 @@ const genLabel = () => {
   $("btn-generate").textContent = !f.classList.contains("home") ? "Générer ma première version" : ["ok", "direct"].includes(f.dataset.st) ? "Générer mon affiche" : "Créer mon affiche";
 };
 
-// Phrases d'accroche (Julie, 22/12) : elles tournent en tête de page et dans le dernier bloc.
+// Phrases d'accroche (22/12) : elles tournent en tête de page et dans le dernier bloc.
 // La première est fixe, les autres viennent dans un ordre tiré au sort à chaque visite.
 const HOOKS = [
   "Vos pas ont une histoire. Affichez-la.",
@@ -351,7 +351,7 @@ function foundState(st) {
   updateDays();
 }
 // Tracé trouvé, dès que le chemin est prêt : grande mini-carte sur téléphone et tablette,
-// petite vignette dans l'encadré « On a trouvé » sur ordinateur (Julie, 22/12)
+// petite vignette dans l'encadré « On a trouvé » sur ordinateur (22/12)
 function drawMinimap(points) {
   const box = $("minimap");
   box.classList.toggle("empty", !points);
@@ -587,7 +587,7 @@ async function generate(ev) {
     $("found-km").textContent = Math.round(totalKm); $("found-km").dataset.km = totalKm; updateDays();
     const keep = state;   // on garde les réglages de style d'une affiche précédente
     state = blank(); setKept(null);
-    // nouvelle affiche : tout en noir (Julie, 21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (Julie, 22/12)
+    // nouvelle affiche : tout en noir (21/12) ; on garde le format ; les marcheurs seulement si c'est la même rando (22/12)
     Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
     state.input = input;
     state.route = { source: "wmt", id: chosen.id, name: r.name, points: r.points, ...(chosen.legs ? { legs: chosen.legs } : {}) };
@@ -784,7 +784,7 @@ function lookAround(retry = false) {
     if (done && !$("assemblage").hidden) renderAsm();
   })();
 }
-// Traces → affiche modifiable, sous le voile vert d'attente jusqu'à ce que l'affiche soit dessinée (Julie, 23/12)
+// Traces → affiche modifiable, sous le voile vert d'attente jusqu'à ce que l'affiche soit dessinée (23/12)
 async function createFromTraces(mode) {
   const wait = $("gen-wait"), step = wait.querySelector(".wait-step"), say = t => { step.textContent = t; };
   if (wait.parentElement !== document.body) document.body.appendChild(wait);
@@ -974,7 +974,7 @@ function renderStyles() {
   $("style-color-name").textContent = s.colors[val]?.label || (s.pair ? "Vos deux couleurs" : "Couleur personnalisée");
   radioKeys(colors);
 }
-// Taille des textes : un réglage par style (Julie, 22/12)
+// Taille des textes : un réglage par style (22/12)
 function renderTextSize() {
   const v = Math.round(textSizeOf(state.textSize?.[styleOf(state.style)]) * 100);
   $("text-size").value = v; $("text-size-out").textContent = v + " %"; $("text-size-reset").hidden = v === 100;
@@ -1088,7 +1088,7 @@ function buildStages(list) {
   list.innerHTML = "";
   const stops = lastModel?.stops || [];
   let j = 0;
-  // jour 0 : la ville de départ, avant la première étape (Julie, 21/12)
+  // jour 0 : la ville de départ, avant la première étape (21/12)
   if (state.start?.name || state.stages.length) {
     const d0 = parseDate(state.startDate);
     const zero = document.createElement("div"); zero.className = "stage-line";
@@ -1174,7 +1174,7 @@ function moveStart(p) {
   changed();
   return "";
 }
-// Où l'étape i peut se trouver, en km du tracé : de l'étape précédente à 50 km plus loin (Julie, 23/12),
+// Où l'étape i peut se trouver, en km du tracé : de l'étape précédente à 50 km plus loin (23/12),
 // jusqu'à l'arrivée au plus ; l'arrivée, elle, peut aller jusqu'au bout du chemin.
 const REACH = 50;
 function stageRange(i) {
@@ -1248,7 +1248,7 @@ function mergePlaces(...lists) {
 function bindOther(d, { say, range, pick, rename, place, dist = (km, lo) => `étape de ${fmtKm(Math.max(0, km - lo))} km` }) {
   const input = d.querySelector(".e-name"), list = d.querySelector(".sugg"), ok = d.querySelector(".e-ok"), owner = state;
   // coche : verte quand le lieu écrit est reconnu et enregistré (place.found = sa région et son pays), grise et cliquable
-  // tant qu'il reste à valider (Julie, 23/12)
+  // tant qu'il reste à valider (23/12)
   const checked = () => !!place.found && input.value === place.name;
   const tick = () => {
     const on = checked();
@@ -1480,7 +1480,7 @@ async function ensurePlaces(statusEl) {
   return places;
 }
 // Menu d'une étape : une seule liste, dans l'ordre du chemin, de l'étape précédente à 50 km plus loin.
-// Chaque distance est comptée depuis l'étape précédente, donc c'est la longueur de la journée (Julie, 23/12).
+// Chaque distance est comptée depuis l'étape précédente, donc c'est la longueur de la journée (23/12).
 let beyond = { key: "", job: null };   // villages d'une portion du chemin
 async function placesBetween(a, b) {
   const pts = kmTrack(), pa = pts.find(p => p[3] >= a), pb = pts.findLast(p => p[3] <= b);
@@ -1492,7 +1492,7 @@ async function placesBetween(a, b) {
   return r.places.map(p => ({ ...p, at: p.km + pa[3] }));
 }
 // Villages entre deux km du tracé. Seule la portion utile est demandée : recharger tout un Le Puy → Saint-Jacques
-// (1 500 km) pour ajouter une étape laissait le menu sur « Chargement » (Julie, 23/12).
+// (1 500 km) pour ajouter une étape laissait le menu sur « Chargement » (23/12).
 let windowPlaces = [];
 async function villagesFor(lo, hi, last) {
   const from = startKm(), owner = state, known = state.places?.length ? state.places.map(p => ({ ...p, at: p.km + from })) : null;
@@ -1624,7 +1624,7 @@ function doRedo() { if (!undo.future.length) return; clearTimeout(saveTimer); un
 function updUndo() { $("btn-undo").disabled = !undo.past.length; $("btn-redo").disabled = !undo.future.length; }
 
 // ---------------------------------------------------------------- partage par lien
-// Lien court valable 72 h (Julie, 22/12) : l'affiche, sans la photo, est déposée en ligne (js/history.js).
+// Lien court valable 72 h (22/12) : l'affiche, sans la photo, est déposée en ligne (js/history.js).
 // Avant, elle était compressée dans l'adresse elle-même (#p=…), sans expiration possible : ces anciens liens
 // s'ouvrent encore jusqu'à cette date, puis le site les refuse.
 const OLD_LINKS_UNTIL = Date.parse("2026-12-26T00:00:00+01:00");
@@ -2082,7 +2082,7 @@ async function renderPreview() {
 }
 // Filigrane de l'aperçu (et de l'image partagée) : logo MY TRACK Editions en biais, répété.
 // Le fichier haute définition téléchargé n'en a pas.
-// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (Julie, 21/12).
+// Filigrane du logo sur l'aperçu (et donc sur l'image partagée) : retiré pour le moment (21/12).
 // Passer à true pour le remettre.
 const WATERMARK = false;
 async function watermark(c) {
@@ -2387,7 +2387,7 @@ async function renderCards() {
   }
 }
 
-// Supprimer son compte (Julie, 24/12) : Google redemande de se connecter, puis cartes, liens de partage et compte sont effacés.
+// Supprimer son compte (24/12) : Google redemande de se connecter, puis cartes, liens de partage et compte sont effacés.
 let leaving = false;
 function askLeave() {
   $("leave-who").textContent = history.currentUser()?.email || "Google";

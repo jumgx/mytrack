@@ -16,7 +16,7 @@ const rad = d => d * Math.PI / 180;
 
 // Compostelle : éventail géométrique terminé par 5 demi-cercles, charnière en barre
 function coquille(g, ink) {
-  // retournée (Julie, 21/12) : pointe en bas, éventail ouvert vers le haut ; sans charnière ni traits entre les côtes
+  // retournée (21/12) : pointe en bas, éventail ouvert vers le haut ; sans charnière ni traits entre les côtes
   g.save(); g.translate(0, 203); g.scale(1, -1);
   const A = [100, 54], n = 5, span = 50, R = 84;
   const pol = (deg, r) => [A[0] + Math.sin(rad(deg)) * r, A[1] + Math.cos(rad(deg)) * r];
