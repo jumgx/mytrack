@@ -73,15 +73,18 @@ Pour mytrackeditions.com chez OVH, avec une préprod : voir [`hebergement/README
 
 **Aperçu d'un lien d'affiche** : un lien de partage a la forme `https://mytrackeditions.com/a/CODE`. `partage.php` (adresse réécrite par `.htaccess`) y donne aux messageries le titre et l'image de l'affiche, lus dans `shares/CODE`, puis envoie la personne sur `#s=CODE`, qui ouvre l'affiche. L'image, 1 200 × 630 px, sans la photo, est dessinée à la création du lien (`linkImage` dans `js/app.js`) et déposée avec lui : mêmes 72 heures, même effacement. Sans image (règles Firestore pas encore republiées, lien expiré), l'aperçu montre l'image par défaut. Hors d'OVH, le lien garde la forme `#s=CODE`.
 
-## Activer la connexion Google et les cartes en ligne (Firebase)
+## Activer la connexion et les cartes en ligne (Firebase)
 
 Sans cette configuration, l'outil marche et garde les cartes dans le navigateur.
 
 1. Sur [console.firebase.google.com](https://console.firebase.google.com), créer un projet (Google Analytics inutile).
 2. **Authentication** → Commencer → Méthode de connexion → **Google** → Activer. Puis Paramètres → **Domaines autorisés** → ajouter `mytrackeditions.com` et `jumgx.github.io`.
+   Pour la connexion par e-mail : même écran → **Adresse e-mail/Mot de passe** → Activer (pas « Lien envoyé par e-mail »). Puis Paramètres → **Règles relatives aux mots de passe** → mode exiger, 14 caractères, majuscule, minuscule et chiffre (mêmes valeurs que `js/connexion.js`) ; laisser active la protection contre l'énumération des adresses et le réglage « associer les comptes qui utilisent la même adresse ».
 3. **Firestore Database** → Créer une base de données → mode production, région Europe (par ex. `eur3`).
 4. Firestore → **Règles** : coller le contenu de [`firestore.rules`](firestore.rules), puis Publier. Chaque personne ne voit que ses propres cartes, 20 au plus. **À republier à chaque changement de ce fichier, avant de mettre le site à jour.**
 5. Paramètres du projet (roue dentée) → Vos applications → icône **Web `</>`** → enregistrer l'application (sans Hosting) → copier `apiKey`, `authDomain`, `projectId`, `appId` dans [`js/firebase-config.js`](js/firebase-config.js).
+
+**Compte à mot de passe** (`js/connexion.js`) : tant que l'adresse n'est pas confirmée par le lien reçu, la personne est traitée comme non connectée et les règles Firestore refusent ses écritures. Une même adresse n'a qu'un compte, avec Google ou avec un mot de passe. « Supprimer mon compte » redemande le mot de passe, ou Google.
 
 Ces valeurs ne sont pas secrètes : elles identifient le projet, et ce sont les règles de l'étape 4 qui protègent les données. L'offre gratuite (Spark) suffit largement pour un usage familial.
 

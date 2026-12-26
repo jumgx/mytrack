@@ -220,6 +220,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!im
 .google:hover{background:var(--grey)}.google:disabled{opacity:.6;cursor:wait}
 .google svg{width:20px;height:20px}
 .google:focus-visible,.acct a:focus-visible{outline:3px solid var(--trail);outline-offset:2px}
+/* adresse e-mail et mot de passe (js/connexion.js) */
+.by-mail{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(340px,100%);font-size:15px}
+.by-mail form{display:flex;flex-direction:column;gap:12px;width:100%;border-top:1px solid var(--line);padding-top:16px}
+.by-mail .field,#leave-form .field{margin:0;text-align:left;font-size:14px}.by-mail .link{min-height:32px}
+.by-mail>.link{min-height:44px;font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pw-show{justify-content:flex-start;font-size:14px}
+.pw-rules{list-style:none;margin:0;padding:0;text-align:left;font-size:14px;color:var(--muted)}
+.pw-rules li{padding:2px 0 2px 24px;position:relative}.pw-rules li::before{content:"○";position:absolute;left:4px}
+.pw-rules li.ok{color:var(--trail-text)}.pw-rules li.ok::before{content:"✓"}
+.signin.waiting .google,.signin.waiting [data-signin-msg]{display:none}
+#leave-form{padding:16px 24px 0}
 #ask-signin .wall-inner{max-width:460px;padding:28px 24px 20px}
 .import{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--trail-tint)}.import p{margin:0}
 .saved-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-top:1px solid var(--line2)}
