@@ -1,0 +1,14 @@
+/* page « a-propos.html » : photos et récit (outils/pages_chemins.py) */
+.ap figure{margin:0}
+.ap figure img{display:block;width:100%;height:auto;border-radius:4px}
+.ap figcaption{padding-top:10px;font-size:15px;line-height:1.4;color:var(--muted)}
+.ap-top>figure{width:100%;max-width:400px;justify-self:center}
+.ap-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;margin-top:32px}
+.ap .ap-sign{margin-top:22px;font-family:var(--font-display);font-weight:600;color:var(--ink)}
+.ap .ap-sign+.h-cta{margin-top:24px}
+@media (max-width:760px){
+  .ap-top>figure{max-width:none}
+  .ap-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+  .ap-photos figure:first-child{grid-column:1/-1}
+  .ap-photos figure:first-child img{aspect-ratio:1;object-fit:cover}
+}
