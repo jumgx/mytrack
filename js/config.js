@@ -226,6 +226,11 @@ export const STYLES = {
   pop:       { label: "Pop", desc: "Trame de gros points, aplats vifs et contours noirs, façon pop art.", names: true,
     colors: { classique: { label: "Jaune, rouge, bleu", c: ["#FFD400", "#F0243C", "#12A5E8"] }, acide: { label: "Acide", c: ["#FF8AD1", "#6A2BE8", "#EFFF3A"] } } },
 };
+// Styles masqués pour le moment (26/12) : plus proposés nulle part, mais une affiche déjà faite dans l'un d'eux s'ouvre et se télécharge toujours.
+// Pour en remettre un : l'enlever de cette liste, puis lancer outils/pages_chemins.py.
+export const MASQUES = ["horizons", "mosaique", "cahier", "pixel"];
+// Styles proposés, avec leur réglage ; `actuel` : celui de l'affiche ouverte, gardé dans la liste même s'il est masqué
+export const stylesPour = actuel => Object.fromEntries(Object.entries(STYLES).filter(([k]) => k === actuel || !MASQUES.includes(k)));
 export const styleOf = key => Object.hasOwn(STYLES, key || "") ? key : "carte";
 // contraste entre deux couleurs « #rrggbb » (formule WCAG, de 1 à 21) ; en dessous de DUO_MIN, les noms se lisent mal
 const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
