@@ -8,6 +8,8 @@ SITE = "https://mytrackeditions.com/"
 V = re.search(r"css/app\.css\?v=(\d+)", open("index.html", encoding="utf-8").read()).group(1)
 # Les styles et leur nombre viennent de js/config.js : un style ajouté là-bas arrive partout ici, sans rien écrire à la main.
 STYLES = dict(re.findall(r'^  (\w+):\s+\{ label: "([^"]+)"', open("js/config.js", encoding="utf-8").read().split("export const STYLES = {")[1].split("\n};")[0], re.M))
+# sauf ceux que js/config.js masque (MASQUES)
+for k in re.findall(r'"(\w+)"', re.search(r"export const MASQUES = \[(.*?)\]", open("js/config.js", encoding="utf-8").read()).group(1)): del STYLES[k]
 N = len(STYLES)
 LETTRES = dict(enumerate("dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt".split(), 10)).get(N, str(N))
 PAGES = [
@@ -40,7 +42,7 @@ PAGES = [
        ("Le site connaît-il les chemins espagnols ?","Il relie la voie du Puy au Camino Francés à Saint-Jean-Pied-de-Port, et connaît aussi le Camino del Norte depuis Irun. Un trajet du Puy à Santiago tient donc sur une seule affiche."),
        ("Avec plus de trente étapes, l'affiche reste-t-elle lisible ?","Au-delà d'une douzaine d'étapes, le site n'écrit que les noms des principales et marque les autres d'un point. Vous choisissez ensuite celles à afficher."),
        ("Peut-on ajouter la coquille ?","Oui. La coquille est proposée d'office sur les chemins de Compostelle. Vous pouvez la remplacer ou la retirer.")]),
- dict(file="affiche-tour-du-mont-blanc.html", key="tmb", img="tmb-mont-blanc", hero="horizons", nom="Tour du Mont-Blanc", court="Tour du Mont-Blanc",
+ dict(file="affiche-tour-du-mont-blanc.html", key="tmb", img="tmb-mont-blanc", hero="crete", nom="Tour du Mont-Blanc", court="Tour du Mont-Blanc",
   title="Affiche du Tour du Mont-Blanc à personnaliser",
   desc="Créez l'affiche de votre Tour du Mont-Blanc, à pied ou en trail : étapes, dates, prénoms et relief. Exemple au départ des Houches, 166 km en 10 jours. À imprimer.",
   lead="La boucle, les villages des trois pays et le relief de chaque journée. L'affiche se règle avec vos dates et vos prénoms, puis vous l'imprimez.",
@@ -183,8 +185,8 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
   <p class="muted small">Tracé de l'itinéraire cyclable d'OpenStreetMap (© contributeurs OpenStreetMap). Les cyclistes et les dates sont fictifs. Cette liste sert à montrer une affiche, pas à préparer un voyage.</p>
 </section>
 <section>
-  <h2>La même trace, dans quatre autres styles</h2>
-  <div class="ch-grid">{"".join(f'<figure><img src="{G(s)}" alt="Affiche du canal du Midi à vélo, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in ("carte", "frontiere", "minimal", "horizons"))}</div>
+  <h2>La même trace, dans trois autres styles</h2>
+  <div class="ch-grid">{"".join(f'<figure><img src="{G(s)}" alt="Affiche du canal du Midi à vélo, style {STYLES[s]}" width="560" height="747" loading="lazy" decoding="async"><figcaption>{STYLES[s]}</figcaption></figure>' for s in ("carte", "frontiere", "minimal"))}</div>
   <p>Pour une course d'une journée, voyez <a href="cadeau-traileur.html">l'exemple de trail et nos idées de cadeaux pour un traileur</a>.</p>
   <p>Le site propose {N} styles. Certains textes parlent surtout de marche : vous pouvez les réécrire ou choisir un style sans texte.</p>
 </section>
