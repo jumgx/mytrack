@@ -46,3 +46,4 @@ Pull request vers `preprod` → essai sur la préprod → pull request de `prepr
 - `https://preprod.mytrackeditions.com` demande le mot de passe, `https://mytrackeditions.com` ne le demande pas.
 - `http://preprod.mytrackeditions.com` renvoie vers `https://`, et la préprod porte la consigne « ne pas indexer ».
 - `maj-preprod.php` copie la branche chez OVH ; il répond 404 en prod.
+- Si la préprod ne se met pas à jour : GitHub, Settings → Webhooks doit montrer deux lignes, une pour OVH (prod) et une pour `maj-preprod.php`. En secours, ouvrir `https://preprod.mytrackeditions.com/maj-preprod.php`.
