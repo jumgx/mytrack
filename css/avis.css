@@ -43,3 +43,10 @@
 #rv-list{display:grid;gap:12px;margin:20px 0}.rv-acts{display:flex;flex-wrap:wrap;gap:8px}.rv-acts textarea{width:100%;padding:10px 12px;border:1px solid #8d8c84;border-radius:10px;font-size:16px;line-height:1.4;resize:vertical}.rv-acts select{height:40px;padding:0 10px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px;max-width:100%}
 @media (max-width:760px){.h-avis{padding-bottom:60px}}
 .avis-page .h-cta{text-decoration:none}
+/* question « affiche imprimée » (js/souhait.js), même cadre que les étoiles */
+.wish>fieldset legend{padding-right:36px}.wish .avis-note{margin:4px 0 8px}.wish legend{outline:none}.wish-yn{display:flex;gap:8px}.wish-yn .pill{min-width:84px;min-height:44px}
+.wish .avis-more[hidden]{display:none}.wish .avis-more legend{font-size:14px;font-weight:500}
+.wish-sizes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wish-sizes label{position:relative;font-size:14px;font-weight:400}.wish-sizes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.wish-sizes span{display:flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid #8d8c84;border-radius:99px;background:#fff}.wish-sizes :checked+span{background:var(--trail-btn);border-color:var(--trail-btn);color:#fff}.wish-sizes :focus-visible+span{outline:3px solid var(--trail);outline-offset:2px}
+.wish-price{display:flex;align-items:center;gap:8px}.wish-price input{width:110px;height:44px;padding:0 12px;border:1px solid #8d8c84;border-radius:10px;background:#fff;font-size:16px}
+.dl-cta:has(form.avis){position:static}   /* sinon la question, plus haute que le bouton, couvrirait les réglages */
