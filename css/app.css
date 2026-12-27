@@ -680,6 +680,7 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .manual .link{min-height:44px;padding:0;border:0;background:none;color:var(--trail-text);font:inherit;font-weight:600;cursor:pointer}
 .manual p{margin:2px 0 0}.manual #manual-add{margin-right:20px}.manual .link+.link{color:var(--ink2);font-weight:400}
 .places-ok .col>.group,#form-infos:not(.places-ok) #manual-places{display:none}
+.mode-seg{margin-bottom:0}.home .mode-seg{background:var(--line2);border-radius:12px}.home .mode-seg button{height:44px;font-size:15px}#mode-by .mode-seg{margin-bottom:14px}
 .by-seg{display:inline-grid;grid-template-columns:repeat(2,auto)}.manual .by-seg+p{margin:8px 0 12px}
 .field em{display:none;font-style:normal;font-weight:400;color:var(--muted)}
 [data-st=direct] .field em{display:inline}

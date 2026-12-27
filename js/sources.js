@@ -1,8 +1,10 @@
 // Données en ligne (gratuites, sans clé) :
 //  - Waymarked Trails (OpenStreetMap) : recherche d'un GR, tracé ordonné, altitudes
 //  - Nominatim (OpenStreetMap) : position des villes d'étape
-//  - OSRM à pied (serveur FOSSGIS, OpenStreetMap) : route entre deux étapes, quand aucun chemin balisé ne les relie
+//  - OSRM à pied et à vélo, Valhalla en voiture ou à moto (serveurs FOSSGIS, OpenStreetMap) : route entre deux étapes
 //  - Open-Meteo, puis Open-Elevation : altitudes de secours (tracé importé sans altitude)
+
+import { distKm } from "./gpx.js";
 
 const WMT = "https://hiking.waymarkedtrails.org/api/v1";
 const R = 6378137;
@@ -241,32 +243,61 @@ export function interpolateElevation(points) {
   if (prev >= 0) for (let k = prev + 1; k < points.length; k++) points[k][2] = points[prev][2];
 }
 
-// --------------------------------------------------------------- route entre des lieux, à pied
-// Conditions du serveur (lues le 27/12/2026, https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) : une requête par
-// seconde au plus, 10 par minute en moyenne pour tout le site, OpenStreetMap cité avec un lien vers openstreetmap.org/fixthemap.
-const ROUTE = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+// --------------------------------------------------------------- route entre des lieux
+// À pied et à vélo : OSRM (les vélos n'ont jamais accès aux autoroutes). En voiture ou à moto : Valhalla, car OSRM refuse l'option « sans autoroute ».
+// Valhalla à vélo s'arrête à 150 km par demande, trop court pour un voyage (essais du 27/12/2026).
+// Deux serveurs de l'association FOSSGIS. Conditions (lues le 27/12/2026, https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) :
+// une requête par seconde au plus, 10 par minute en moyenne pour tout le site, OpenStreetMap cité avec un lien vers openstreetmap.org/fixthemap.
+const OSRM = { pied: "https://routing.openstreetmap.de/routed-foot/route/v1/foot/", velo: "https://routing.openstreetmap.de/routed-bike/route/v1/bike/" };
+const CAR = "https://valhalla1.openstreetmap.de/route?json=";
+const PANNE = "Le calcul de route ne répond pas pour l'instant.";
 let lastRoute = Promise.resolve();
-// `pts` : [[lat, lon], …]. Renvoie { line: [[lat, lon], …], legs: [km de chaque étape], off: [km entre chaque lieu et la route] },
-// ou null s'il n'y a pas de route (île, mer…). Une panne du service lève une erreur.
-export function footRoute(pts) {
-  const url = ROUTE + pts.map(p => `${(+p[1]).toFixed(5)},${(+p[0]).toFixed(5)}`).join(";") + "?overview=full&geometries=polyline&steps=false";
+function routeJson(url, read, headers) {
   return cached(url, async () => {
     const turn = lastRoute; let free; lastRoute = new Promise(ok => { free = ok; });
     await turn;
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(20000) }), j = await r.json().catch(() => null);
-      if (j?.code === "NoRoute" || j?.code === "NoSegment") return null;
-      if (!r.ok || j?.code !== "Ok") throw new Error("Le calcul de route ne répond pas pour l'instant.");
-      const w = j.routes[0];
-      return { line: polyline(w.geometry), legs: w.legs.map(l => l.distance / 1000), off: j.waypoints.map(p => p.distance / 1000) };
+      const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers });
+      return read(await r.json().catch(() => null), r.ok);
     } finally { setTimeout(free, 1100); }
   });
 }
-// format « polyline » : écarts successifs, en 1e-5 degré
-function polyline(s) {
+// `pts` : [[lat, lon], …] ; `mode` : voir MODES dans config.js. Renvoie { line: [[lat, lon], …], legs: [km de chaque étape], off: [km entre chaque lieu et la route] },
+// ou null s'il n'y a pas de route (île, mer…). Une panne du service lève une erreur.
+export function routeBetween(pts, mode) {
+  if (mode === "road") return carRoute(pts);
+  const url = (mode === "velo" ? OSRM.velo : OSRM.pied) + pts.map(p => `${(+p[1]).toFixed(5)},${(+p[0]).toFixed(5)}`).join(";") + "?overview=full&geometries=polyline&steps=false";
+  return routeJson(url, (j, ok) => {
+    if (j?.code === "NoRoute" || j?.code === "NoSegment") return null;
+    if (!ok || j?.code !== "Ok") throw new Error(PANNE);
+    const w = j.routes[0];
+    return { line: polyline(w.geometry), legs: w.legs.map(l => l.distance / 1000), off: j.waypoints.map(p => p.distance / 1000) };
+  });
+}
+// Le plus court en km, sans autoroute. Le service prévient qu'il ne garantit pas « exclude_highways » : on lit donc dans sa réponse
+// s'il reste une autoroute (has_highway) ; dans ce cas, second essai qui les évite autrement, et sinon l'écran le dit (highway).
+// Même réponse que routeBetween, sauf que chaque étape a déjà sa ligne : { parts: [[[lat, lon], …], …], off, highway }
+async function carRoute(pts) {
+  let r = null;
+  for (const auto of [{ shortest: true, exclude_highways: true }, { use_highways: 0 }]) {
+    const q = { locations: pts.map(p => ({ lat: +(+p[0]).toFixed(5), lon: +(+p[1]).toFixed(5) })), costing: "auto", costing_options: { auto }, directions_type: "none" };
+    const s = await routeJson(CAR + encodeURIComponent(JSON.stringify(q)), (j, ok) => {
+      if ([154, 170, 171, 442].includes(j?.error_code)) return null;   // plus de 1 500 km, pas de route proche, ou aucune route entre les deux
+      if (!ok || !j?.trip?.legs) throw new Error(PANNE);
+      const parts = j.trip.legs.map(l => polyline(l.shape, 1e6)), ends = [parts[0][0], ...parts.map(l => l.at(-1))];
+      return { parts, off: pts.map((p, i) => distKm(p, ends[i])), highway: !!j.trip.summary.has_highway };
+    }, { "X-Client-Id": "mytrackeditions.com" });   // demandé par Valhalla aux sites publics
+    if (!s) return r;
+    if (!s.highway) return s;
+    r ||= s;
+  }
+  return r;
+}
+// format « polyline » : écarts successifs, en 1e-5 degré (1e-6 pour Valhalla)
+function polyline(s, z = 1e5) {
   const out = []; let i = 0, la = 0, lo = 0;
   const next = () => { let b, v = 0, k = 0; do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << k; k += 5; } while (b >= 32); return v & 1 ? ~(v >> 1) : v >> 1; };
-  while (i < s.length) { la += next(); lo += next(); out.push([la / 1e5, lo / 1e5]); }
+  while (i < s.length) { la += next(); lo += next(); out.push([la / z, lo / z]); }
   return out;
 }
 

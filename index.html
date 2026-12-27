@@ -31,8 +31,8 @@ if (location.hostname === "jumgx.github.io") {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f6f5f1">
-<link rel="stylesheet" href="css/app.css?v=100">
-<link rel="stylesheet" href="css/avis.css?v=100">
+<link rel="stylesheet" href="css/app.css?v=102">
+<link rel="stylesheet" href="css/avis.css?v=102">
 </head>
 <body>
 <script>
@@ -50,13 +50,14 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <div class="h-left">
       <!-- le titre stable est lu par les lecteurs d'écran et les moteurs ; les phrases qui tournent sont dans js/app.js (HOOKS) ; les plus longues sont aussi ici pour réserver la hauteur -->
       <h1><span class="vh">Votre parcours, en une affiche.</span><span class="hooks" data-hooks="titre" aria-hidden="true"><span class="on" data-t="Votre parcours, en une affiche."></span><span data-t="Vos jambes ont fait le travail. Vos murs méritent la preuve."></span><span data-t="Votre montre a enregistré l'effort. Le papier garde l'émotion."></span><span data-t="Les photos restent dans le cloud. Le chemin, lui, s'encadre."></span></span></h1>
-      <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin, les étapes et le relief, et on dessine l'affiche. À vélo ou en trail, importez votre trace GPX. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
+      <p class="h-lead">Donnez votre départ et votre arrivée. On retrouve le chemin ou la route, les étapes et le relief, et on dessine l'affiche. Vous avez déjà votre trace GPX&nbsp;? Importez-la. <a href="#editeur" id="link-resume" hidden>Reprendre mon affiche ›</a></p>
       <div class="h-card">
-        <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Un chemin balisé</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
+        <div class="seg h-seg" role="group" aria-label="Point de départ de l'affiche"><button type="button" id="by-trail" aria-pressed="true">Mon trajet</button><button type="button" id="by-gpx" aria-pressed="false">Mes traces GPX</button></div>
         <!-- un seul formulaire pour l'accueil et la page #infos, écrit ici pour que la page ne bouge pas au chargement -->
         <div id="home-form">
     <form class="sheet home" id="form-infos" autocomplete="off" novalidate onsubmit="return false">
       <div class="col">
+      <div class="seg mode-seg" id="in-mode" role="radiogroup" aria-label="Comment voyagez-vous ?"><button type="button" role="radio" aria-checked="true" data-mode="marche">Marche</button><button type="button" role="radio" data-mode="run">Run</button><button type="button" role="radio" data-mode="velo">Vélo</button><button type="button" role="radio" data-mode="road">Roadtrip</button></div>
       <div class="group">
         <label class="row-field"><svg viewBox="0 0 24 24" class="ic blue" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span>Départ</span><input id="in-from" placeholder="Ville, village, gîte…" required></label>
         <label class="row-field"><svg viewBox="0 0 24 24" class="ic dark" aria-hidden="true"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg><span>Arrivée</span><input id="in-to" placeholder="Ville, village, gîte…" required></label>
@@ -116,7 +117,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="h-try" id="home-try"><p>Ou essayez avec un chemin connu</p><div class="h-chips" id="home-trails" role="group" aria-label="Chemins connus"><button type="button" data-k="gr70" aria-pressed="false">GR 70 · Stevenson</button><button type="button" data-k="gr65" aria-pressed="false">GR 65 · Compostelle</button><button type="button" data-k="tmb" aria-pressed="false">Mont-Blanc</button><button type="button" data-k="gr20" aria-pressed="false">GR 20 · Corse</button><button type="button" data-k="gr71" aria-pressed="false">GR 71C · Templiers</button></div></div>
     </div>
     <div class="h-wall" data-wall>
-      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=100" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
+      <img id="home-poster" src="exemples/styles/gr70-stevenson-frontiere.jpg?v=102" alt="Affiche du chemin de Stevenson, style La frontière" width="560" height="747" fetchpriority="high">
       <div class="h-pick">
         <div class="h-thumbs" id="home-styles" role="radiogroup" aria-label="Style de l'affiche"></div>
         <p><b id="home-style">La frontière</b>, un des <span data-nb-styles>onze</span> styles<small id="home-trail">GR 70 · Stevenson</small></p>
@@ -127,7 +128,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <section class="h-styles" id="styles-galerie" aria-labelledby="gal-title"><div class="h-w">
       <div class="h-head"><h2 id="gal-title"><span id="gal-lead">Des chemins phares</span>, <span data-nb-styles>onze</span> affiches.</h2><div class="h-chips" id="gallery-trails" role="group" aria-label="Chemin montré"></div></div>
       <div class="h-grid" id="gallery"></div>
-      <figure class="h-mur"><img src="assets/situation/trois-styles.jpg?v=100" alt="Trois affiches du chemin de Stevenson côte à côte sur un mur : styles Carte, La frontière et Le récit" width="1800" height="900" loading="lazy" decoding="async"><figcaption>Le même chemin, trois styles&nbsp;: Carte, La frontière, Le récit.</figcaption></figure>
+      <figure class="h-mur"><img src="assets/situation/trois-styles.jpg?v=102" alt="Trois affiches du chemin de Stevenson côte à côte sur un mur : styles Carte, La frontière et Le récit" width="1800" height="900" loading="lazy" decoding="async"><figcaption>Le même chemin, trois styles&nbsp;: Carte, La frontière, Le récit.</figcaption></figure>
       <p class="muted small">Exemples : marcheurs et dates fictifs, tracés et villages réels issus d'OpenStreetMap.</p>
       <p>En savoir plus sur l'affiche du <a href="affiche-chemin-de-stevenson.html">GR 70, chemin de Stevenson</a>, du <a href="affiche-chemin-de-compostelle.html">chemin de Compostelle</a> ou du <a href="affiche-tour-du-mont-blanc.html">Tour du Mont-Blanc</a>. Vous avez votre propre trace&nbsp;? Voyez <a href="affiche-trace-gpx.html">l'affiche à partir d'un fichier GPX</a>. Pour un cadeau ou pour vous, lisez <a href="souvenir-de-randonnee.html">cinq idées de souvenirs de rando</a>, nos <a href="cadeau-randonneur.html">idées de cadeaux pour un randonneur</a> et <a href="cadeau-traileur.html">pour un traileur</a>.</p>
     </div></section>
@@ -147,10 +148,10 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
     <section class="h-situ" id="en-situation" aria-labelledby="situ-title"><div class="h-w">
       <h2 id="situ-title">Le chemin est fini. Il reste au mur.</h2>
       <div class="h-scenes">
-        <figure><img src="assets/situation/salon.jpg?v=100" alt="Affiche du chemin de Stevenson, encadrée de bois clair, au-dessus d'un buffet dans un salon" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Dans le salon.</b> Le chemin de Stevenson, style Carte.</figcaption></figure>
-        <figure><img src="assets/situation/randonneur.jpg?v=100" alt="Une personne de dos, sac de randonnée sur les épaules, regarde l'affiche du GR 20" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Devant ses quinze jours de marche.</b> Le GR&nbsp;20, style La ligne de crête.</figcaption></figure>
-        <figure><img src="assets/situation/cadeau.jpg?v=100" alt="Deux mains tiennent une affiche encadrée du Puy-en-Velay à Conques, tout juste déballée sur une table" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Offerte à un proche.</b> Du Puy à Conques, style Partir, arriver.</figcaption></figure>
-        <figure><img src="assets/situation/photo-affiche.jpg?v=100" alt="Une photo prise au lever du jour sur le chemin du Puy et, à côté, l'affiche faite avec cette photo" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De la photo à l'affiche.</b> Une photo du chemin, le tracé par-dessus, style Pleine page.</figcaption></figure>
+        <figure><img src="assets/situation/salon.jpg?v=102" alt="Affiche du chemin de Stevenson, encadrée de bois clair, au-dessus d'un buffet dans un salon" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Dans le salon.</b> Le chemin de Stevenson, style Carte.</figcaption></figure>
+        <figure><img src="assets/situation/randonneur.jpg?v=102" alt="Une personne de dos, sac de randonnée sur les épaules, regarde l'affiche du GR 20" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Devant ses quinze jours de marche.</b> Le GR&nbsp;20, style La ligne de crête.</figcaption></figure>
+        <figure><img src="assets/situation/cadeau.jpg?v=102" alt="Deux mains tiennent une affiche encadrée du Puy-en-Velay à Conques, tout juste déballée sur une table" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>Offerte à un proche.</b> Du Puy à Conques, style Partir, arriver.</figcaption></figure>
+        <figure><img src="assets/situation/photo-affiche.jpg?v=102" alt="Une photo prise au lever du jour sur le chemin du Puy et, à côté, l'affiche faite avec cette photo" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De la photo à l'affiche.</b> Une photo du chemin, le tracé par-dessus, style Pleine page.</figcaption></figure>
       </div>
       <p class="muted small">Mises en scène&nbsp;: les affiches sont celles du site, les décors et les personnes sont des images générées par intelligence artificielle.</p>
     </div></section>
@@ -165,7 +166,7 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
         <figure style="--w:30;--h:40"><img data-ex="minimal" alt="" loading="lazy" decoding="async"><figcaption>30 × 40 cm</figcaption></figure>
         <figure style="--w:50;--h:70"><img data-ex="frontiere" alt="" loading="lazy" decoding="async"><figcaption>50 × 70 cm</figcaption></figure>
       </div>
-      <figure class="h-detail"><img src="assets/situation/detail.jpg?v=100" alt="Détail agrandi d'une affiche du GR 20 : relief de la Corse, tracé rouge, étapes numérotées et profil des altitudes" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De près.</b> Un morceau du fichier A4 en 300 points par pouce, agrandi&nbsp;: le relief, le tracé et le profil restent nets. Le rendu sur papier dépend ensuite de votre imprimeur et du papier choisi.</figcaption></figure>
+      <figure class="h-detail"><img src="assets/situation/detail.jpg?v=102" alt="Détail agrandi d'une affiche du GR 20 : relief de la Corse, tracé rouge, étapes numérotées et profil des altitudes" width="1200" height="900" loading="lazy" decoding="async"><figcaption><b>De près.</b> Un morceau du fichier A4 en 300 points par pouce, agrandi&nbsp;: le relief, le tracé et le profil restent nets. Le rendu sur papier dépend ensuite de votre imprimeur et du papier choisi.</figcaption></figure>
     </div></section>
 
     <section class="h-faq" id="questions"><div class="h-w">
@@ -586,8 +587,10 @@ if (location.hostname === "jumgx.github.io") document.write('<p id="moved">Le si
       <div class="pane" data-pane="style" hidden>
         <label class="check"><input type="checkbox" id="trait"> Afficher le trait du chemin (décoché : seulement les points)</label>
         <p class="muted small" id="trait-note" hidden></p>
+        <div id="mode-by" hidden><p class="label-s">Vous voyagez</p>
+        <div class="seg mode-seg" id="mode-seg" role="radiogroup" aria-label="Vous voyagez"><button type="button" role="radio" data-mode="marche">Marche</button><button type="button" role="radio" data-mode="run">Run</button><button type="button" role="radio" data-mode="velo">Vélo</button><button type="button" role="radio" data-mode="road">Roadtrip</button></div></div>
         <div id="link-by" hidden><p class="label-s">Relier vos étapes</p>
-        <div class="seg by-seg" id="link-seg" role="radiogroup" aria-label="Relier vos étapes"><button type="button" role="radio" data-by="route">Par la route (à pied)</button><button type="button" role="radio" data-by="vol">À vol d'oiseau</button></div></div>
+        <div class="seg by-seg" id="link-seg" role="radiogroup" aria-label="Relier vos étapes"><button type="button" role="radio" data-by="route">Par la route</button><button type="button" role="radio" data-by="vol">À vol d'oiseau</button></div></div>
         <label class="check"><input type="checkbox" id="mono"> Affiche en noir et blanc (carte, tracé et photo)</label>
         <div class="only-carte">
         <label class="field">Zoom de la carte <output id="zoom-out">100 %</output><input type="range" id="map-zoom" min="50" max="200" value="100"></label>
@@ -721,48 +724,48 @@ if (location.hostname.startsWith("preprod.")) for (const b of document.querySele
 <!-- les deux listes de modules sont écrites par outils/version.py -->
 <script type="importmap">
 { "imports": {
-  "./js/avis-publies.js": "./js/avis-publies.js?v=100",
-  "./js/avis-recus.js": "./js/avis-recus.js?v=100",
-  "./js/avis.js": "./js/avis.js?v=100",
-  "./js/bd.js": "./js/bd.js?v=100",
-  "./js/blocs.js": "./js/blocs.js?v=100",
-  "./js/compteurs.js": "./js/compteurs.js?v=100",
-  "./js/config.js": "./js/config.js?v=100",
-  "./js/connexion.js": "./js/connexion.js?v=100",
-  "./js/contact.js": "./js/contact.js?v=100",
-  "./js/credits.js": "./js/credits.js?v=100",
-  "./js/envoi.js": "./js/envoi.js?v=100",
-  "./js/exif.js": "./js/exif.js?v=100",
-  "./js/firebase-config.js": "./js/firebase-config.js?v=100",
-  "./js/generate.js": "./js/generate.js?v=100",
-  "./js/gpx.js": "./js/gpx.js?v=100",
-  "./js/history.js": "./js/history.js?v=100",
-  "./js/mesure.js": "./js/mesure.js?v=100",
-  "./js/model.js": "./js/model.js?v=100",
-  "./js/photos.js": "./js/photos.js?v=100",
-  "./js/pictos.js": "./js/pictos.js?v=100",
-  "./js/pixel.js": "./js/pixel.js?v=100",
-  "./js/polices.js": "./js/polices.js?v=100",
-  "./js/poster.js": "./js/poster.js?v=100",
-  "./js/print.js": "./js/print.js?v=100",
-  "./js/recit.js": "./js/recit.js?v=100",
-  "./js/relief.js": "./js/relief.js?v=100",
-  "./js/salon.js": "./js/salon.js?v=100",
-  "./js/souhait.js": "./js/souhait.js?v=100",
-  "./js/sources.js": "./js/sources.js?v=100",
-  "./js/styles.js": "./js/styles.js?v=100",
-  "./js/telecharger.js": "./js/telecharger.js?v=100",
-  "./js/traces.js": "./js/traces.js?v=100",
-  "./js/voies.js": "./js/voies.js?v=100",
-  "./js/zip.js": "./js/zip.js?v=100",
-  "./js/zoom.js": "./js/zoom.js?v=100"
+  "./js/avis-publies.js": "./js/avis-publies.js?v=102",
+  "./js/avis-recus.js": "./js/avis-recus.js?v=102",
+  "./js/avis.js": "./js/avis.js?v=102",
+  "./js/bd.js": "./js/bd.js?v=102",
+  "./js/blocs.js": "./js/blocs.js?v=102",
+  "./js/compteurs.js": "./js/compteurs.js?v=102",
+  "./js/config.js": "./js/config.js?v=102",
+  "./js/connexion.js": "./js/connexion.js?v=102",
+  "./js/contact.js": "./js/contact.js?v=102",
+  "./js/credits.js": "./js/credits.js?v=102",
+  "./js/envoi.js": "./js/envoi.js?v=102",
+  "./js/exif.js": "./js/exif.js?v=102",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=102",
+  "./js/generate.js": "./js/generate.js?v=102",
+  "./js/gpx.js": "./js/gpx.js?v=102",
+  "./js/history.js": "./js/history.js?v=102",
+  "./js/mesure.js": "./js/mesure.js?v=102",
+  "./js/model.js": "./js/model.js?v=102",
+  "./js/photos.js": "./js/photos.js?v=102",
+  "./js/pictos.js": "./js/pictos.js?v=102",
+  "./js/pixel.js": "./js/pixel.js?v=102",
+  "./js/polices.js": "./js/polices.js?v=102",
+  "./js/poster.js": "./js/poster.js?v=102",
+  "./js/print.js": "./js/print.js?v=102",
+  "./js/recit.js": "./js/recit.js?v=102",
+  "./js/relief.js": "./js/relief.js?v=102",
+  "./js/salon.js": "./js/salon.js?v=102",
+  "./js/souhait.js": "./js/souhait.js?v=102",
+  "./js/sources.js": "./js/sources.js?v=102",
+  "./js/styles.js": "./js/styles.js?v=102",
+  "./js/telecharger.js": "./js/telecharger.js?v=102",
+  "./js/traces.js": "./js/traces.js?v=102",
+  "./js/voies.js": "./js/voies.js?v=102",
+  "./js/zip.js": "./js/zip.js?v=102",
+  "./js/zoom.js": "./js/zoom.js?v=102"
 } }
 </script>
 <script>
 // Demande tous les modules en même temps, au lieu de les découvrir l'un après l'autre. Ici, et non dans <head> : le texte de la page s'affiche d'abord.
 const MODULES = "config telecharger salon zoom gpx sources generate model poster photos exif recit traces history credits mesure compteurs connexion avis-recus voies print zip avis souhait pictos polices firebase-config avis-publies envoi";
-for (const m of MODULES.split(" ")) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: `js/${m}.js?v=100` }));
+for (const m of MODULES.split(" ")) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: `js/${m}.js?v=102` }));
 </script>
-<script type="module" src="js/app.js?v=100"></script>
+<script type="module" src="js/app.js?v=102"></script>
 </body>
 </html>

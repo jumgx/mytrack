@@ -1,6 +1,6 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, DEFAULTS, paletteFor, styleOf, textSizeOf, STYLES } from "./config.js";
+import { PALETTES, DEFAULTS, paletteFor, styleOf, textSizeOf, STYLES, modeOf, modeNote } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation, rawPoint } from "./gpx.js";
 import { storyText } from "./recit.js";
 
@@ -14,7 +14,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => "Le " + t, range: (a, b) => `Du ${a} au ${b}`,
     stats: ["Distance", "Dénivelé +", "Étapes", "Point culminant"], crow: "À vol d'oiseau",
-    stagesLabel: "{n} jours", subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro", start: "Départ", end: "Arrivée", both: "Départ et arrivée",
+    stagesLabel: "{n} jours", onFoot: "à pied", by: { run: "en courant", velo: "à vélo", road: "sur la route" }, subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}", startLabel: "Kilomètre zéro", start: "Départ", end: "Arrivée", both: "Départ et arrivée",
   },
   en: {
     label: "English", locale: "en-GB", west: "W",
@@ -24,7 +24,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} ${m}${y ? " " + y : ""}`,
     one: t => t, range: (a, b) => `${a} – ${b}`,
     stats: ["Distance", "Elevation gain", "Stages", "Highest point"], crow: "As the crow flies",
-    stagesLabel: "{n} days", subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero", start: "Start", end: "Finish", both: "Start and finish",
+    stagesLabel: "{n} days", onFoot: "on foot", by: { run: "running", velo: "by bike", road: "on the road" }, subtitle: "{km} km on foot from this door · {depart} → {arrivee}", startLabel: "Kilometre zero", start: "Start", end: "Finish", both: "Start and finish",
   },
   es: {
     label: "Español", locale: "es-ES", west: "O",
@@ -34,7 +34,7 @@ export const LANGS = {
     long: (d, m, y) => `${d} de ${m}${y ? " de " + y : ""}`,
     one: t => "El " + t, range: (a, b) => `Del ${a} al ${b}`,
     stats: ["Distancia", "Desnivel +", "Etapas", "Punto culminante"], crow: "En línea recta",
-    stagesLabel: "{n} días", subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero", start: "Salida", end: "Llegada", both: "Salida y llegada",
+    stagesLabel: "{n} días", onFoot: "a pie", by: { run: "corriendo", velo: "en bici", road: "por carretera" }, subtitle: "{km} km a pie desde esta puerta · {depart} → {arrivee}", startLabel: "Kilómetro cero", start: "Salida", end: "Llegada", both: "Salida y llegada",
   },
 };
 let T = LANGS.fr;
@@ -199,7 +199,7 @@ export function buildModel(state) {
   if (direct) warnings.push(`Étapes reliées en ligne droite${crow ? " : les km sont à vol d'oiseau. Tapez vos vrais km dans chaque étape, ou la distance totale dans les réglages." : "."}`);
   else if (route && !enAttente.has(raw)) {
     const g = state.route.calc?.gaps || [];
-    warnings.push(state.route.calc?.err ? "Le calcul de route ne répond pas pour l'instant : vos étapes sont reliées en ligne droite. Pour réessayer, touchez « Par la route » dans Réglages." : g.length ? `Pas de route trouvée pour ${g.join(", ")} : relié en ligne droite, donc sans courbe d'altitude.` : "Tracé calculé à pied par les routes et les chemins d'OpenStreetMap : ce n'est pas forcément celui que vous avez suivi.");
+    warnings.push(state.route.calc?.err ? "Le calcul de route ne répond pas pour l'instant : vos étapes sont reliées en ligne droite. Pour réessayer, touchez « Par la route » dans Réglages." : g.length ? `Pas de route trouvée pour ${g.join(", ")} : relié en ligne droite, donc sans courbe d'altitude.` : `Tracé calculé ${modeNote(state.mode, calc?.highway)}, d'après OpenStreetMap : ce n'est pas forcément celui que vous avez suivi.`);
   }
   if (!direct && !prof.length && !state.route.calc?.gaps?.length && !state.route.calc?.err) warnings.push(NO_ELEVATION);
   for (const st of stops) st.dplus = prof.length ? elevationGain(prof.filter(p => p[0] >= st.prevKm && p[0] <= st.km)) : null;
@@ -223,7 +223,7 @@ export function buildModel(state) {
   // `suggested` sert de proposition dans le formulaire.
   const fill = t => t.replaceAll("{km}", nf(totalKm)).replaceAll("{depart}", startName).replaceAll("{arrivee}", endName);
   const subtitle = state.subtitle ? fill(state.subtitle) : "";
-  const subtitleSuggested = fill(crow ? "{depart} → {arrivee}" : T.subtitle);
+  const subtitleSuggested = fill(crow ? "{depart} → {arrivee}" : T.subtitle.replace(T.onFoot, T.by[modeOf(state.mode)] || T.onFoot));
   const defaultLabels = Object.values(LANGS).map(l => l.startLabel);
   let startLabel = state.start?.label && !defaultLabels.includes(state.start.label) ? state.start.label : "";
   const sp = state.start?.lat != null ? state.start : { lat: track[0][0], lon: track[0][1] };

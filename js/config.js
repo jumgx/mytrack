@@ -167,6 +167,18 @@ export function fitFrame({ w, h, landscape, bas = 0, libre = false }) {
 }
 
 // Textes par défaut (modifiables dans le formulaire)
+// Façon de voyager (27/12). À pied (marche, run) : les chemins de rando balisés d'abord, sinon un trajet à pied calculé.
+// Sur roues (velo, road) : la route, sans autoroute ; aucun chemin de rando n'est cherché.
+export const MODES = { marche: "Marche", run: "Run", velo: "Vélo", road: "Roadtrip" };
+export const modeOf = m => m in MODES ? m : "marche";
+export const onWheels = m => m === "velo" || m === "road";
+export const MODE_NOTE = {
+  velo: "à vélo, par les routes et les pistes cyclables, sans autoroute", road: "en voiture ou à moto, par la route la plus courte, sans autoroute",
+  marche: "à pied, par les routes et les chemins", run: "en courant, par les routes et les chemins",
+};
+// highway : le service n'a pas pu éviter toute autoroute, on le dit
+export const modeNote = (m, highway) => MODE_NOTE[modeOf(m)].replace("sans autoroute", highway ? "avec un passage par l'autoroute faute d'autre route" : "sans autoroute");
+
 export const DEFAULTS = {
   title: "GR®70 : Chemin de Stevenson",
   subtitle: "{km} km à pied depuis cette porte · {depart} → {arrivee}",

@@ -31,7 +31,7 @@ Tout se passe dans le navigateur : pas de serveur, pas de compte, aucun coût.
 |---|---|---|
 | Tracés des GR | [Waymarked Trails](https://hiking.waymarkedtrails.org) (OpenStreetMap) | ODbL, © contributeurs OpenStreetMap |
 | Altitudes du tracé | Waymarked Trails, sinon [Open-Meteo](https://open-meteo.com), sinon [Open-Elevation](https://open-elevation.com) si Open-Meteo refuse (429) ; altitudes gardées en cache dans le navigateur | Open-Meteo : CC BY 4.0, usage non commercial gratuit |
-| Route entre des étapes saisies à la main | [OSRM à pied, serveur FOSSGIS](https://routing.openstreetmap.de/about.html) | ODbL ; 1 requête par seconde au plus, 10 par minute en moyenne pour tout le site, pas de site à fort trafic, aucune garantie de service ([conditions](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)) |
+| Route entre des étapes saisies à la main | [OSRM à pied et à vélo](https://routing.openstreetmap.de/about.html), [Valhalla en voiture ou à moto, sans autoroute](https://github.com/valhalla/valhalla#demo-server), serveurs FOSSGIS | ODbL ; 1 requête par seconde au plus, 10 par minute en moyenne pour tout le site, pas de site à fort trafic, aucune garantie de service ([conditions](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)) |
 | Départements traversés | Overpass (limites administratives OpenStreetMap) | ODbL |
 | Position des villes | [Nominatim](https://nominatim.org) (OpenStreetMap) | 1 requête par seconde au plus |
 | Chemins autour d'un lieu | Waymarked Trails (`list/by_area`) | ODbL |
