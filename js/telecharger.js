@@ -22,6 +22,7 @@ const TOO_BIG = "Image trop grande pour ce navigateur";
 
 let low = false, png = false;   // choix du volet : version légère, PNG au lieu du fichier de l'usage
 let app, on = false, mode = "print", all = false, copies = 1, paper = 0, pageNo = 0, job = null, done = false;
+let ready = null;   // téléphone : dernier fichier créé, { file, finish }, à enregistrer ou à envoyer
 
 // ------------------------------------------------------------------ poids estimés
 // Mo mesurés dans Chromium sur la rando Stevenson, à 0,9, 2,2, 8,7 et 25,4 millions de pixels : [JPG, PDF, PNG] pour chaque style.
@@ -82,7 +83,7 @@ const row = (name, desc, right, tag = "") => `<i aria-hidden="true"></i><span cl
 
 const SIZE_NAME = { "carte-postale": ["10 × 15", "Carte postale"], A4: ["A4", "21 × 29,7"], A3: ["A3", "29,7 × 42"], A2: ["A2", "42 × 59,4"], A1: ["A1", "59,4 × 84,1"] };
 let customOpen = false;
-const reset = () => { done = false; $("export-status").textContent = ""; $("export-status").classList.remove("err"); };
+const reset = () => { done = false; ready = null; $("export-status").textContent = ""; $("export-status").classList.remove("err"); };
 
 function setFormat(k) {
   const s = app.state; reset(); customOpen = false; paper = pageNo = 0;
@@ -156,7 +157,8 @@ function renderPrint() {
   $("bleed-f").hidden = !(!low && output === "pdf" && plan.n === 1 && !plan.cut); $("bleed").checked = !!s.bleed;
   // résumé et bouton
   $("dl-recap").textContent = `${total > 1 ? total + " affiches" : "1 affiche"} de ${dims}, ${low ? "version légère" : "haute définition"}, ${dpi} dpi, ${plan.exact ? pl(plan.pages, "page") : pl(plan.pages, "feuille") + " " + plan.name}`;
-  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = done ? "Télécharger à nouveau" : `Télécharger le ${output.toUpperCase()}, ≈ ${mo(guess(output))}`; }
+  $("btn-send").hidden = !ready || !!job; if (ready) $("btn-send").textContent = `Envoyer ${fileWord(ready.file)} avec un message`;
+  if (!job) { $("btn-export").disabled = false; $("btn-export").textContent = ready && IOS ? `Enregistrer ${fileWord(ready.file)}` : done ? "Télécharger à nouveau" : `Télécharger le ${output.toUpperCase()}, ≈ ${mo(guess(output))}`; }
   // au centre
   $("dl-name").textContent = plan.exact ? `Papier ${dims}` : `Feuille ${plan.name}, ${cm(plan.W, plan.H)}`;
   $("dl-how").textContent = plan.exact ? mode === "photo" ? `${total > 1 ? `Commandez ${total} tirages` : "Commandez un tirage"} de ${dims}. Il n'y a rien à couper.`
@@ -249,11 +251,29 @@ const loadPdf = () => pdfLib ||= new Promise((ok, no) => {
   document.head.append(s);
 });
 
+// iPhone et iPad : un fichier « téléchargé » s'ouvre dans une page du navigateur, à une adresse « blob: » qui n'existe que sur ce téléphone.
+// Un PDF reçu dans WhatsApp le 27/12 portait ce lien mort : sans doute partagé depuis cette page (déduit, non reproduit sur un iPhone). On passe donc par le menu de partage du
+// téléphone, qui sait aussi enregistrer. Il ne s'ouvre que juste après un toucher : d'où un second bouton, une fois le fichier créé.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // un iPad se présente comme un Mac
+const canSend = files => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+const fileWord = f => /zip$/.test(f.name) ? "le dossier ZIP" : /pdf$/.test(f.name) ? "le PDF" : "l'image";
+// Vrai si le fichier est parti. Sans message, rien n'est ajouté : « Enregistrer dans Fichiers » garderait aussi le texte.
+async function sendFiles(files, message) {
+  try { await navigator.share(message ? { files, title: app.state.title || "MY TRACK Editions", text: app.shareText() } : { files }); return true; }
+  catch (e) { if (e.name === "AbortError") return false; throw e; }
+}
+async function sendReady(message) {
+  const r = ready; if (!r) return;
+  try { if (await sendFiles([r.file], message)) r.finish(); }
+  catch (e) { console.warn("Menu de partage non ouvert", e); if (message) status("Le menu de partage ne s'est pas ouvert. Joignez le fichier enregistré à votre message.", true); else { app.download(r.file, r.file.name); r.finish(); } }
+}
+
 async function exportHD() {
+  if (ready && IOS && !job) return sendReady(false);
   const btn = $("btn-export");
   if (job) { job.stop = true; btn.disabled = true; btn.textContent = "Arrêt après le style en cours…"; return; }
   if (!app.state.route?.points?.length) return;
-  const me = job = { stop: false }; done = false;
+  const me = job = { stop: false }; done = false; ready = null; $("btn-send").hidden = true;
   if (all) btn.textContent = "Arrêter"; else btn.disabled = true;
   try {
     if (app.elevPending()) { status("Les altitudes arrivent, le fichier sera créé juste après…"); await app.elevDone(); }
@@ -267,10 +287,15 @@ async function exportHD() {
     }
     if (me.stop) { status("Téléchargement arrêté."); return; }
     const { blob, name, missing, failed, model, count } = res, { f, plan, output } = cur;
-    app.download(blob, name); app.countDownload(all ? "tous" : styleOf(snap.style), snap.format, output); done = true;
-    status(`Fichier prêt, ${mo(blob.size / 1e6)}${NB}: ${name}` + (dpi < cur.dpi ? `. Résolution ramenée à ${dpi} dpi, la plus haute que cet appareil accepte` : "")
+    const file = new File([blob], name, { type: blob.type || (/zip$/.test(name) ? "application/zip" : "") }), byMenu = matchMedia("(pointer:coarse)").matches && canSend([file]), later = byMenu && IOS;
+    let counted = false;
+    const finish = () => { if (counted) return; counted = true; app.countDownload(cur.all ? "tous" : styleOf(snap.style), snap.format, output); if (!missing && !failed.length) askAfter($("btn-export").parentElement); };
+    if (byMenu) ready = { file, finish };
+    if (!later) app.download(blob, name);
+    done = true;
+    status((later ? `Touchez «${NB}Enregistrer${NB}», puis «${NB}Enregistrer ${/(jpg|png)$/.test(name) ? "l'image" : "dans Fichiers"}${NB}». ` : "") + `Fichier prêt, ${mo(blob.size / 1e6)}${NB}: ${name}` + (dpi < cur.dpi ? `. Résolution ramenée à ${dpi} dpi, la plus haute que cet appareil accepte` : "")
       + (missing ? `. Attention${NB}: ${missing} morceau(x) de carte manquant(s), réessayez` : "") + (failed.length ? `. Non créé${NB}: ${failed.join(", ")}. Réessayez` : "") + ".", !!missing || !!failed.length);
-    if (!missing && !failed.length) askAfter($("btn-export").parentElement);
+    if (!later) finish();
     await keep({ title: model.title, participants: model.participants, dates: model.datesText, format: f.label + (plan.exact || !plan.cut ? "" : ` sur ${plan.name}`) + (cur.all ? ` · ${count} styles` : ""),
       output, dpi, size: `${Math.round(f.w * dpi / 25.4)} × ${Math.round(f.h * dpi / 25.4)} px`, fileName: name }, t => { $("export-status").textContent += " " + t; });
   } catch (e) { console.error(e); status(String(e.message).startsWith(TOO_BIG) ? TOO_BIG + " : choisissez une taille plus petite ou utilisez un ordinateur." : e.message, true); }
@@ -411,6 +436,8 @@ async function saveShare() {
     const zip = newZip(); name = `${app.baseName()}-${files.length}-styles-${shareKind === "mail" ? "apercu" : shareKind}.zip`;
     for (const f of files) zip.add(f.name, new Uint8Array(await f.arrayBuffer()));
     app.download(zip.blob(), name);
+  } else if (IOS && canSend(files)) {
+    try { if (!await sendFiles(files)) return; } catch { app.download(files[0], name); }
   } else app.download(files[0], name);
   app.countShare("image", shareKind);
   $("share-msg").textContent = `Fichier prêt${NB}: ${name}`;
@@ -419,8 +446,8 @@ async function saveShare() {
 async function sendShare() {
   const files = shareFiles, msg = $("share-msg"); if (!files) return;
   if (!canShareFiles() || !navigator.canShare({ files })) return saveShare();
-  try { await navigator.share({ files, title: app.state.title || "MY TRACK Editions", text: app.shareText() }); app.countShare("menu", shareKind); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; }
-  catch (e) { if (e.name !== "AbortError") msg.textContent = "Le menu de partage ne s'est pas ouvert. Téléchargez l'image, puis joignez-la à votre message."; }
+  try { if (!await sendFiles(files, true)) return; app.countShare("menu", shareKind); msg.textContent = files.length > 1 ? "Images partagées." : "Image partagée."; }
+  catch { msg.textContent = "Le menu de partage ne s'est pas ouvert. Téléchargez l'image, puis joignez-la à votre message."; }
 }
 async function copyText() {
   const b = $("share-copy");
@@ -440,7 +467,7 @@ export function setup(api) {
   $("dl-prev").addEventListener("click", () => { pageNo--; render(); }); $("dl-next").addEventListener("click", () => { pageNo++; render(); });
   $("share-prev").addEventListener("click", () => { sharePage--; showShare(); }); $("share-next").addEventListener("click", () => { sharePage++; showShare(); });
   $("bleed").addEventListener("change", e => { app.state.bleed = e.target.checked; reset(); app.changed({ preview: false }); });
-  $("btn-export").addEventListener("click", exportHD);
+  $("btn-export").addEventListener("click", exportHD); $("btn-send").addEventListener("click", () => sendReady(true));
   $("btn-share-save").addEventListener("click", saveShare); $("btn-share-go").addEventListener("click", sendShare); $("share-copy").addEventListener("click", copyText);
   $("share-other").addEventListener("click", () => { app.nextShareText(); $("share-text").textContent = app.shareText(); $("share-copy").textContent = "Copier"; });
   let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (on && mode !== "share") drawStage(); }, 150); });
