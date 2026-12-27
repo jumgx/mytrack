@@ -617,7 +617,7 @@ async function buildDirect(input, say) {
   const keep = state, from = properName(a.typed, a), to = properName(b.typed, b);
   state = blank(); setKept(null);
   Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
-  state.input = { ...input, endDate: "" }; state.mode = travel;
+  state.input = input; state.mode = travel;
   state.title = from === to ? `Autour ${deFr(to)}` : `${cap(deFr(from))} ${aFr(to)}`;
   state.route = { source: "direct", ...(by && { by }), name: state.title, points: pts };
   state.start = { ...state.start, name: from, lat: a.lat, lon: a.lon };
@@ -689,7 +689,7 @@ async function generate(ev) {
   if (!input.from) return ask("in-from", "Indiquez votre lieu de départ.");
   if (!input.to) return ask("in-to", "Indiquez votre lieu d'arrivée.");
   if (manual.on && detecting) await detecting;   // départ ou arrivée changés à l'instant : un chemin existe peut-être
-  const direct = manual.on;   // premier jour facultatif, un jour par étape
+  const direct = manual.on;   // dates facultatives ; sans dernier jour, un jour par étape
   if (!direct && (!input.startDate || !input.endDate)) {   // sur l'accueil, les dates se déplient une fois le chemin trouvé
     st(""); await detectRoute();
     if (!detect.routes.length) return;
@@ -697,7 +697,8 @@ async function generate(ev) {
     if (!$("in-end").value) return ask("in-end", "Il ne manque que le dernier jour.", false);
     return;
   }
-  if (!direct && (!days || days < 1)) return ask("in-end", "Le dernier jour doit être après le premier.");
+  if (input.endDate && !input.startDate) return ask("in-start", "Indiquez aussi le premier jour.");
+  if (direct ? days != null && days < 1 : !days || days < 1) return ask("in-end", "Le dernier jour doit être après le premier.");
   const btn = $("btn-generate"); btn.disabled = true;
   const wait = $("gen-wait"), step = wait.querySelector(".wait-step");
   if (wait.parentElement !== document.body) document.body.appendChild(wait);   // voile sur toute la page
@@ -942,6 +943,7 @@ async function buildFromTraces(mode, say) {
   state.route = { source: "gpx", name: state.title, points: pts };
   state.start = { ...state.start, name: from || one && $("in-from").value.trim() || "Départ", lat: pts[0][0], lon: pts[0][1] };
   state.startDate = r.startDate || (one ? $("in-start").value : "");
+  if (!r.startDate && one) Object.assign(state.input, { startDate: state.startDate, endDate: $("in-end").value });   // trace sans date : les deux jours saisis
   state.stages = r.stages.map(s => ({ ...newStage(), name: mode === "trait" ? to || one && $("in-to").value.trim() || "Arrivée" : stageName(s), lat: s.lat, lon: s.lon, atKm: s.atKm, date: s.date, restAfter: s.restAfter }));
   save();
   if (!asm.counted) { asm.counted = true; countStart("gpx"); }   // revenir à l'assemblage puis recréer ne compte pas deux fois
@@ -1052,7 +1054,7 @@ function routeLabel() {
 }
 function updateSummary(model) {
   const located = model?.stops;
-  const days = located ? located.length + located.filter(s => s.restAfter).length
+  const days = located ? model.nDays
     : state.stages.length + state.stages.filter(s => s.restAfter).length;
   $("ed-name").textContent = $("ed-name").title = routeLabel() || state.title || "Affiche sans titre";
   $("ed-summary").textContent = [state.startDate && parseDate(state.startDate)?.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }), days ? days + (days > 1 ? " jours" : " jour") : ""].filter(Boolean).join(" · ");
@@ -1300,6 +1302,12 @@ function bindLabel(d, s) {
   d.querySelectorAll(".e-side button").forEach(b => { b.setAttribute("aria-pressed", (s.side || "auto") === b.dataset.v); b.addEventListener("click", () => { s.side = b.dataset.v; renderStages(); changed(); }); });
 }
 // ------------------------------------------------ jour 0 : lieu, date et étiquette du départ
+// Le dernier jour suit le premier : la durée reste la même
+function setStartDate(v) {
+  const a = parseDate(state.startDate), b = parseDate(state.input.endDate), d = parseDate(v);
+  if (a && b && d) state.input.endDate = isoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + Math.round((b - a) / 864e5), 12));
+  state.startDate = state.input.startDate = v;
+}
 let fullKm = { of: null, pts: [] };   // tracé avec ses km cumulés, calculé une fois
 function kmTrack() {
   const raw = state.route.points;
@@ -1515,7 +1523,7 @@ function startEditor() {
   // toute la randonnée se décale avec le départ : les dates des étapes repassent en calcul automatique
   q(".e-date").addEventListener("change", e => {
     if (!e.target.value) { e.target.value = state.startDate || ""; return; }
-    state.startDate = state.input.startDate = e.target.value;
+    setStartDate(e.target.value);
     state.stages.forEach(s => { s.date = ""; });
     say(""); changed();
   });
@@ -1605,7 +1613,10 @@ function stageEditor(s, i, st) {
   q(".e-date").addEventListener("change", e => {
     s.date = e.target.value;
     state.stages.forEach((o, k) => { if (k > i) o.date = ""; });
-    if (i === 0 && s.date) { state.startDate = state.input.startDate = s.date; s.date = ""; }
+    const typed = isDirect() || state.route?.source !== "wmt" && state.input.endDate;   // dernier jour saisi : c'est la date d'arrivée
+    if (typed && state.startDate && i === state.stages.length - 1 && !(s.date && s.date < state.startDate)) { state.input.endDate = s.date; s.date = ""; }
+    else if (i === 0 && s.date) { setStartDate(s.date); s.date = ""; }
+    else if (typed && s.date > state.input.endDate && state.input.endDate) state.input.endDate = s.date;
     changed();
   });
   q(".e-rest").addEventListener("change", e => { s.restAfter = e.target.checked; changed(); fillEditorSummary(); });
@@ -2242,7 +2253,7 @@ async function renderPreview() {
   lastModel = model.empty ? null : model;
   $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? elevJob.road ? "Calcul de la route entre vos étapes…" : "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model); renderStory();
-  $("ov-days-f").hidden = !!model.day;   // rando à la journée : pas de nombre d'étapes
+  $("ov-days-f").hidden = model.nDays < 2 && !state.overrides.days;   // rando à la journée : pas de nombre d'étapes
   if (!model.empty) { updateSummary(model); renderPair(); }
   if (model.empty) return;
   const c = $("preview"), wrap = c.parentElement;

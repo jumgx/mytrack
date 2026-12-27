@@ -683,8 +683,7 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .mode-seg{margin-bottom:0}.home .mode-seg{background:var(--line2);border-radius:12px}.home .mode-seg button{height:44px;font-size:15px}#mode-by .mode-seg{margin-bottom:14px}
 .by-seg{display:inline-grid;grid-template-columns:repeat(2,auto)}.manual .by-seg+p{margin:8px 0 12px}
 .field em{display:none;font-style:normal;font-weight:400;color:var(--muted)}
-[data-st=direct] .field em{display:inline}
-[data-st=direct] .last-day{display:none}[data-st=direct] .two{grid-template-columns:1fr}
+[data-st=direct] .field em{display:block}
 [data-st=direct] #found-label{display:none}
 .stage-edit .e-after{align-self:flex-start}
 

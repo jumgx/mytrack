@@ -120,7 +120,7 @@ export function storyText(m, state) {
   // le dénivelé calculé d'après OpenStreetMap paraît surestimé (GR 70 : 7 800 m au lieu de 5 800) : on ne l'écrit que s'il vient
   // de la trace de la personne ou de sa propre saisie
   const ok = v => v && v !== "—" ? v : "", up = state.route?.source === "gpx" || state.overrides?.dplus ? ok(m.stats[1].v).replace("≈ ", "") : "";
-  const days = n + stops.filter(s => s.restAfter).length;
+  const days = m.nDays;
   const end = [!m.day && T.end(date(last.date), last.name), T.sum(ok(m.stats[0].v).replace(/\s*km$/, ""), days, up, ok(m.stats[3].v)).replace(" km", m.crow ? ` km ${m.crow}` : " km"), T.out].filter(Boolean);
   const len = a => a.join(" ").length, any = pioche(T.any, seed), long = pioche(T.long, seed + 1), short = pioche(T.short, seed + 2);
   const plus = pioche([...T.plus, ...attente.map(t => t.replace("…", "."))], seed + 3);

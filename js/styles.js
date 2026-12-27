@@ -593,7 +593,7 @@ async function horizons(c, d, choice) {
   const L = d.shown.map(s => { const o = { ...s, from: d.many ? last : s.prevKm, first: d.many ? first : s.n }; last = s.km; first = s.n + 1; o.len = Math.max(.5, o.km - o.from); return o; }), n = L.length;
   const xs = d.m.map(p => p[0]), ys = d.m.map(p => p[1]), mm = (a, f) => a.reduce((x, y) => f(x, y)), mg = 50 / d.kmPer;
   const far = await d.relief([mm(xs, Math.min) - mg, mm(ys, Math.min) - mg, mm(xs, Math.max) + mg, mm(ys, Math.max) + mg], .11 / d.kmPer, { maxTiles: 72, maxZoom: 10 });
-  const t = d.day ? T.oneHorizon : T.horizons(d.stats[2].v, n), fs = fitSize(c, t, 112, 40, z => `800 ${z}px ${F}`, W - 80, z => -z * .013);
+  const t = d.day ? T.oneHorizon : T.horizons(d.stats[2].v, n).replace(/^, /, ""), fs = fitSize(c, t, 112, 40, z => `800 ${z}px ${F}`, W - 80, z => -z * .013);
   const top = 44 + fs * 1.06, bot = H - Math.max(118, H - lg.y + 24), mean = L.reduce((q, s) => q + s.len, 0) / n, wt = L.map(s => .45 + .55 * s.len / mean), ws = wt.reduce((q, v) => q + v), FOV = 110, RAD = Math.PI / 180;
   const WB = Math.ceil(WF);
   const ray = (ele, p, z0, a, r) => {   // plus grand angle vers le haut, en trois plans : loin, moyen, près
