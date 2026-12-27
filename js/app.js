@@ -561,7 +561,12 @@ async function buildDirect(input, say) {
   };
   const a = await find($("in-from"), []), b = await find($("in-to"), []), mid = [];
   for (const el of stepInputs().filter(el => el.value.trim())) mid.push(await find(el, [a, ...mid, b]));
-  const stops = [...mid, b]; let pts = straightLine([a, ...stops]);
+  // une étape qui répète le lieu juste avant ou l'arrivée ne compte pas (départ et arrivée retapés comme étapes, 27/12)
+  const same = (p, q) => distKm([p.lat, p.lon], [q.lat, q.lon]) < (norm(p.typed) === norm(q.typed) ? 2 : .05), stops = [];
+  for (const p of mid) if (!same(p, stops.at(-1) || a)) stops.push(p);
+  while (stops.length && same(stops.at(-1), b)) stops.pop();
+  stops.push(b);
+  let pts = straightLine([a, ...stops]);
   if (pts.length < 2) throw new Error("Le départ et l'arrivée sont au même endroit : ajoutez au moins une étape.");
   let calc = null, by = manual.by === "route" ? "route" : "";
   if (by) {

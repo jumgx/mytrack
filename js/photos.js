@@ -12,7 +12,7 @@ const LOC = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
 // Légende proposée. slot : photo (when : « 2026-09-13T07:46 », lu dans le fichier ; km : position sur le chemin)
 export function legende(cle, model, slot) {
   const D = DIT[model.lang] || DIT.fr, loc = LOC[model.lang] || LOC.fr, jour = (d, an = true) => d.toLocaleDateString(loc, { day: "numeric", month: "long", ...(an && { year: "numeric" }) });
-  const pris = slot?.when ? new Date(slot.when) : null, prise = pris && !isNaN(pris) ? pris : null, le = s => s?.when || s?.date || null, debut = le(model.stops[0]), fin = le(model.stops.at(-1));   // js/styles.js range la date dans « when »
+  const pris = slot?.when ? new Date(slot.when) : null, prise = pris && !isNaN(pris) ? pris : null, le = s => [s?.when, s?.date].find(v => v instanceof Date) || null, debut = le(model.stops[0]), fin = le(model.stops.at(-1));   // js/styles.js range la date dans « when » ; sans date, « date » y est un texte (« jour 1 »)
   const midi = d => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), ecart = ref => Math.round((midi(prise) - midi(ref)) / 864e5);
   if (cle === "pleine") {
     if (!slot?.id || slot.km == null && !prise) return "";
