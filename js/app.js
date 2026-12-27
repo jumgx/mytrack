@@ -363,6 +363,7 @@ let sameTrip = false;   // « Modifier les quatre infos » : même rando, on gar
 function fillInfos(keep) {
   sameTrip = keep;
   if (!keep) tried = "";
+  $("form-infos").classList.remove("places-ok");
   manual.on = keep && isDirect(); if (manual.on) manual.by = byRoad() ? "route" : "vol";
   $("manual-list").innerHTML = "";
   if (keep) picked = { style: styleOf(state.style), colors: { ...state.styleColors } };
@@ -396,6 +397,7 @@ function updateDays() {
 function foundState(st) {
   const box = document.querySelector("#form-infos .found");
   $("form-infos").dataset.st = st; genLabel();
+  if (st !== "direct") $("form-infos").classList.remove("places-ok");
   box.classList.toggle("none", st === "none");
   box.querySelector(".found-fix").hidden = st !== "none";
   for (const id of ["btn-road", "btn-crow"]) $(id).hidden = !detect.a || !detect.b;   // lieux introuvables : rien à relier
@@ -514,19 +516,21 @@ function addStep(name = "", after = null) {
   labelSteps();
   return input;
 }
+// villes repliées après le choix « Par la route » ou « À vol d'oiseau » : on les rouvre pour les changer
+function openPlaces(el) { $("form-infos").classList.remove("places-ok"); (el || $("in-from")).focus(); }
 function labelSteps() { stepInputs().forEach((el, i) => el.setAttribute("aria-label", `Étape ${i + 1}`)); }
 function openManual(focus = true) {
   manual.on = true;
-  $("found-sub").textContent = `Si vous voulez, ajoutez vos étapes entre ${$("in-from").value.trim()} et ${$("in-to").value.trim()}, dans l'ordre de la marche.`;
   $("found-choice").hidden = true;
-  if (!stepInputs().length) addStep();
   foundState("direct"); manualMap();
+  if (focus) $("form-infos").classList.add("places-ok");   // villes déjà saisies : on ne les redemande pas (27/12)
   if (focus) $("manual-by").querySelector("[aria-checked=true]").focus();
 }
 function chooseManual(by) { manual.by = by; manualMap(); }
 function manualMap() {
   const road = manual.by === "route", places = [$("in-from")._pick || detect.a, ...stepInputs().map(el => el._pick), $("in-to")._pick || detect.b], pts = straightLine(places), n = ++manual.n;
-  $("found-name").textContent = road ? "Vos étapes, reliées par la route" : "Vos étapes, reliées à vol d'oiseau";
+  $("found-name").textContent = `${$("in-from").value.trim()} → ${$("in-to").value.trim()}, ${road ? "par la route" : "à vol d'oiseau"}`;
+  $("found-sub").textContent = stepInputs().length ? "Vos étapes, dans l'ordre de la marche :" : "Vous pourrez ajouter vos étapes ensuite, sur l'affiche, ou dès maintenant.";
   for (const b of $("manual-by").children) b.setAttribute("aria-checked", b.dataset.by === manual.by);
   radioKeys($("manual-by"));
   drawMinimap(pts.length > 1 ? pts : null);
@@ -688,7 +692,7 @@ async function generate(ev) {
     st("Première version prête.");
     save(); countStart("chemin");
     go("editeur");
-  } catch (e) { st(e.message, true); if (e.field) setTimeout(() => e.field.focus()); }
+  } catch (e) { st(e.message, true); if (e.field) setTimeout(() => /^in-/.test(e.field.id) ? openPlaces(e.field) : e.field.focus()); }
   finally { btn.disabled = document.querySelector("#form-infos .found").classList.contains("none"); btn.hidden = false; waiting(wait, false); step.textContent = ""; prepStatus = () => {}; }
 }
 
@@ -2632,7 +2636,8 @@ function setup() {
   $("btn-road").addEventListener("click", () => { manual.by = "route"; openManual(); });
   $("btn-crow").addEventListener("click", () => { manual.by = "vol"; openManual(); });
   for (const b of $("manual-by").children) b.addEventListener("click", () => { chooseManual(b.dataset.by); b.focus(); });
-  $("manual-add").addEventListener("click", () => addStep().focus());
+  $("manual-add").addEventListener("click", () => { const el = addStep(); manualMap(); el.focus(); });
+  $("manual-places").addEventListener("click", () => openPlaces());
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("change", detectRoute);
   $("found-choice").addEventListener("change", e => { showFound(detect.routes.find(r => String(r.id) === e.target.value)); $("found-km").textContent = "—"; $("found-km").dataset.km = ""; drawMinimap(null); updateDays(); prepare(e.target.value); });
