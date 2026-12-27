@@ -355,6 +355,21 @@ function setupHooks() {
     if (off || document.hidden || $("accueil").hidden || $("form-infos").contains(document.activeElement)) return;
     for (const b of boxes) { b.box.children[b.k].className = ""; b.k = (b.k + 1) % b.box.children.length; b.box.children[b.k].className = "on"; }
   }, HOOK_MS);
+  setupWords(() => off);
+}
+// « Racontez-nous votre marche, rando, course… » : seul le dernier mot défile, la phrase se recentre à sa largeur.
+const WORD_MS = 2200;
+function setupWords(stopped) {
+  const box = $("infos-mots"), words = [...box.children];
+  let k = 0;
+  const width = () => { box.style.width = words[k].offsetWidth / parseFloat(getComputedStyle(box).fontSize) + "em"; };
+  setInterval(() => {
+    if (stopped() || document.hidden || $("infos").hidden || $("form-infos").contains(document.activeElement)) return;
+    width(); box.offsetWidth;   // largeur de départ écrite, pour que le changement soit progressif
+    for (const w of words) w.className = "";
+    words[k].className = "out"; k = (k + 1) % words.length; words[k].className = "on";
+    width();
+  }, WORD_MS);
 }
 
 // ================================================================== 2. les quatre infos
