@@ -1171,6 +1171,7 @@ function renderSwatches() {
   for (const [k, p] of Object.entries(PALETTES)) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "swatch"; b.style.background = p.accent; b.title = p.label;
+    b.classList.toggle("doublon", p.proche ? state.palette !== k : PALETTES[state.palette]?.proche === k);   // caché sur téléphone ; la couleur choisie reste visible
     b.setAttribute("role", "radio"); b.setAttribute("aria-checked", state.palette === k); b.setAttribute("aria-label", p.label);
     b.addEventListener("click", () => { state.palette = k; renderSwatches(); changed(); });
     $("swatches").appendChild(b);

@@ -429,6 +429,14 @@ body:has(>#gen-wait:not([hidden])) #preview-busy{visibility:hidden}   /* un seul
 .duo-c input{appearance:none;-webkit-appearance:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;outline:none;box-shadow:none!important}
 .duo-c input::-webkit-color-swatch-wrapper{padding:0}.duo-c input::-webkit-color-swatch{border:1px solid rgba(0,0,0,.15);border-radius:50%}.duo-c input::-moz-color-swatch{border:1px solid rgba(0,0,0,.15);border-radius:50%}
 .sb-warn{color:var(--warn)}
+/* téléphone : les couleurs tiennent sur une seule ligne */
+@media (max-width:559px){
+  .sb-colors{flex-wrap:nowrap;gap:0;max-width:100%}
+  .style-bar .swatches{flex-wrap:nowrap;gap:7px;min-width:0}.style-bar .swatch{flex:0 1 30px;width:30px;min-width:0;height:auto;aspect-ratio:1;padding:0}
+  .swatch.doublon{display:none}
+  .duo{flex:none;gap:4px;margin-left:12px;padding-left:12px;border-left:1px solid var(--line)}.duo-c{height:36px;padding:0 3px}
+  .duo-c span,#style-color-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 @media (min-width:980px){
   .rail{flex:none;flex-direction:column;width:112px;border-bottom:0;border-right:1px solid var(--line2);min-height:0}
   .rail-all{width:auto;border-right:0;border-bottom:1px solid var(--line2);padding:12px 6px}

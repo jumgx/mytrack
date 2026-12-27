@@ -7,20 +7,20 @@
 export const DESIGN = { width: 1123, height: 1587, mmWidth: 297, mmHeight: 420 };
 
 // Couleurs de tracé proposées (la première est celle par défaut). « accent » colore le tracé,
-// le profil et les numéros d'étape.
+// le profil et les numéros d'étape. « proche » : teinte voisine ; sur téléphone, une seule des deux est montrée.
 export const PALETTES = {
   noir:   { label: "Noir",   accent: "#141714", accentDark: "#141714" },
   orange: { label: "Orange", accent: "#E0622A", accentDark: "#B8481A" },
   bleu:   { label: "Bleu",   accent: "#1F5D8C", accentDark: "#174669" },
   vert:   { label: "Vert",   accent: "#2E6B3A", accentDark: "#22502B" },
-  bordeaux: { label: "Bordeaux", accent: "#7E2433", accentDark: "#5E1A26" },
+  bordeaux: { label: "Bordeaux", accent: "#7E2433", accentDark: "#5E1A26", proche: "rouge" },
   rouge:  { label: "Rouge",  accent: "#C0392B", accentDark: "#922B21" },
   ocre:   { label: "Ocre",   accent: "#B7862C", accentDark: "#8A6420" },
-  sapin:  { label: "Vert sapin", accent: "#1F4D3A", accentDark: "#163829" },
-  ciel:   { label: "Bleu ciel", accent: "#3F88C5", accentDark: "#2F6A9A" },
+  sapin:  { label: "Vert sapin", accent: "#1F4D3A", accentDark: "#163829", proche: "vert" },
+  ciel:   { label: "Bleu ciel", accent: "#3F88C5", accentDark: "#2F6A9A", proche: "bleu" },
   violet: { label: "Violet", accent: "#5B3E8E", accentDark: "#442E6B" },
   rose:   { label: "Rose",   accent: "#C24D7C", accentDark: "#973A60" },
-  gris:   { label: "Gris ardoise", accent: "#5F6670", accentDark: "#474D55" },
+  gris:   { label: "Gris ardoise", accent: "#5F6670", accentDark: "#474D55", proche: "noir" },
 };
 // Couleur libre (nuancier) : « #rrggbb » dans state.palette ; la teinte foncée est calculée
 export function paletteFor(key) {
