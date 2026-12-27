@@ -1169,7 +1169,7 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.trait, state.route?.by, state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.mode, state.trait, state.route?.by, state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {

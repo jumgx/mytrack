@@ -249,7 +249,7 @@ export function buildModel(state) {
 
   const lastDate = stops.at(-1)?.date || start;
   const model = {
-    day, direct, flat: !prof.length && !enAttente.has(raw), noLine: state.trait === false && !STYLES[styleOf(state.style)].trait, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
+    mode: modeOf(state.mode), day, direct, flat: !prof.length && !enAttente.has(raw), noLine: state.trait === false && !STYLES[styleOf(state.style)].trait, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops, offsetKm,
     start: { name: startName, label: startLabel, coords, gps, ...mark },

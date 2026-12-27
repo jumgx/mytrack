@@ -2,10 +2,11 @@
 // Vrai : le tracé, les étapes, le relief, l'emplacement des sommets, le profil. Décor : arbres, visages, nuages, personnages.
 
 import { loadFonts } from "./polices.js";
+import { onWheels } from "./config.js";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Fredoka:wght@400..700&family=Bangers&family=Luckiest+Guy&family=Comic+Neue:wght@400;700&display=block";
 const fonts = sample => loadFonts(FONTS, ['20px "Dela Gothic One"', '20px "Mochiy Pop One"', '600 20px Fredoka', '400 20px Fredoka', "20px Bangers", '20px "Luckiest Guy"', '700 20px "Comic Neue"'],
-  sample + sample.toUpperCase() + "0123456789 AZaz旅ザッ完");
+  sample + sample.toUpperCase() + "0123456789 AZaz旅ザッ完シャーブロタ");
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -92,7 +93,7 @@ async function outils(c, d, { fit }) {
 
 // ================================================================== MANGA : une planche en noir et blanc
 export async function manga(c, d, choix, aide) {
-  const o = await outils(c, d, aide), { W, H, WF, lg } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane";
+  const o = await outils(c, d, aide), { W, H, WF, lg } = d, M = 38, G = 13, N = "#0B0B0D", BL = "#FFFFFF", R = choix === "rouge" ? "#E4002B" : N, TI = '"Dela Gothic One"', TX = '700 {}px "Comic Neue"', tx = z => TX.replace("{}", z), ane = aide.picto === "ane" && !onWheels(d.mode);
   // en paysage : le titre, la marche et les étapes à gauche, la carte à droite sur toute la hauteur
   const gd = d.large, X0 = M, X1 = gd ? W * .4 : W - M, L1 = X1 - X0, mil = (X0 + X1) / 2;
   c.fillStyle = BL; c.fillRect(0, d.y0, WF, H - d.y0);
@@ -152,8 +153,11 @@ export async function manga(c, d, choix, aide) {
     c.fillStyle = BL; c.fillRect(0, 0, W, H); c.strokeStyle = N; for (let i = 0; i < 26; i++) { const y = yC - 6 + hash(i, 1) * hC * .62, x = xs + hash(i, 2) * L1 * .5; c.lineWidth = .8 + hash(i, 4) * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 90 + hash(i, 6) * 260, y); c.stroke(); }
     const { v } = o.profil(260), xa = xs - 40, xb = X1, Y = i => yC + hC - 20 - v[clamp(Math.round(i), 0, v.length - 1)] * hC * .5, L = v.map((_, i) => [xa + (xb - xa) * i / (v.length - 1), Y(i)]); o.poly([[xa, yC + hC + 9], ...L, [xb, yC + hC + 9]]); c.strokeStyle = BL; c.lineWidth = 9; c.stroke(); c.fillStyle = N; c.fill();
     const nb = clamp(o.gens.length - (ane && o.gens.length > 1 ? 1 : 0), 1, 5), sol = x => Y((x - xa) / (xb - xa) * (v.length - 1)); let x = xs + 60;
-    if (ane) { silAne(c, x, sol(x) + 3, 1.05, N, BL); x += 64; } for (let i = 0; i < nb; i++) { silMarche(c, x, sol(x) + 4, 1.05 - (i % 2) * .1, N, BL); x += 44; }
-    c.save(); c.translate(X1 - 142, yC + 50); c.rotate(-.12); o.t("ザッ", 0, 0, `44px ${TI}`, R, { bords: [[BL, 12]] }); o.t("ザッ", 62, 26, `30px ${TI}`, R, { bords: [[BL, 10]] }); c.restore();   // bruit de pas sur les cailloux
+    const pente = (x, l) => Math.atan2(sol(x + l) - sol(x - l), 2 * l), bruit = { velo: ["シャー", "シャー"], road: ["ブロロ", "ブロロ"], run: ["タッ", "タッ"] }[d.mode] || ["ザッ", "ザッ"];
+    if (d.mode === "road") { silAuto(c, x + 45, (sol(x + 5) + sol(x + 85)) / 2 + 5, 1.12, N, BL, o.gens.length || 1, pente(x + 45, 40)); x += 125; }
+    else if (d.mode === "velo") { const q = clamp((X1 - (gd ? 20 : 175) - x) / nb / 82, .55, 1); for (let i = 0; i < nb; i++) { silVelo(c, x + 8, (sol(x + 8 - 22 * q) + sol(x + 8 + 22 * q)) / 2 + 4, (1.05 - (i % 2) * .08) * q, N, BL, pente(x + 8, 22 * q)); x += 82 * q; } }   // plus petits s'ils sont nombreux
+    else { if (ane) { silAne(c, x, sol(x) + 3, 1.05, N, BL); x += 64; } for (let i = 0; i < nb; i++) { (d.mode === "run" ? silRun : silMarche)(c, x, sol(x) + 4, 1.05 - (i % 2) * .1, N, BL); x += d.mode === "run" ? 54 : 44; } }
+    if (!gd || d.mode === "marche" || x < X1 - 215) { c.save(); c.translate(X1 - 142, yC + 50); c.rotate(-.12); o.t(bruit[0], bruit[0].length > 2 ? -72 : 0, 0, `44px ${TI}`, R, { bords: [[BL, 12]] }); o.t(bruit[1], bruit[1].length > 2 ? 4 : 62, 26 + (bruit[1].length > 2 ? 8 : 0), `30px ${TI}`, R, { bords: [[BL, 10]] }); c.restore(); }   // bruit de pas sur les cailloux, de roue libre ou de moteur
   });
   }
   // ---- case 5 : les étapes
@@ -179,13 +183,44 @@ function silAne(c, x, y, z, col, clair) {
   c.strokeStyle = clair; c.lineWidth = 2; c.beginPath(); c.moveTo(-14, -36); c.lineTo(9, -36); c.moveTo(-3, -36); c.lineTo(-3, -22); c.stroke(); c.restore();
 }
 
+// même dessin deux fois : le contour clair, puis la silhouette. `f(l, e, k)` : l = trait, e = épaisseur en plus, k = couleur
+function silhouette(c, x, y, z, a, col, clair, f) {
+  c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); c.lineCap = c.lineJoin = "round";
+  for (const [k, e] of [[clair, 7], [col, 0]]) { c.fillStyle = c.strokeStyle = k; f((P, w) => { c.lineWidth = w + e; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); }, e); }
+}
+const rond = (c, x, y, r, a = 0, b = TAU) => { c.beginPath(); c.arc(x, y, r, a, b); };
+function silRun(c, x, y, z, col, clair) {
+  silhouette(c, x, y, z, 0, col, clair, (l, e) => { l([[0, -27], [-9, -17], [-22, -20]], 7); l([[0, -27], [13, -21], [11, -6]], 7); l([[-22, -20], [-24, -15]], 5); l([[11, -6], [17, -4]], 5); l([[0, -28], [7, -46]], 12); l([[7, -45], [-4, -40], [-9, -46]], 5); l([[7, -45], [15, -36], [23, -42]], 5); rond(c, 13, -59, 8 + e / 2); c.fill(); l([[6, -62], [-2, -59]], 3); }); c.restore();
+}
+function silVelo(c, x, y, z, col, clair, a) {
+  silhouette(c, x, y, z, a, col, clair, (l, e) => {
+    for (const s of [-23, 23]) { rond(c, s, -15, 14); c.lineWidth = 3.6 + e; c.stroke(); }
+    l([[-23, -15], [-9, -34], [15, -36], [0, -15], [-23, -15]], 3); l([[-9, -38], [0, -15]], 3); l([[23, -15], [15, -41], [22, -44]], 3); l([[-15, -40], [-4, -40]], 4);
+    c.beginPath(); c.roundRect(-39 - e / 2, -36 - e / 2, 17 + e, 16 + e, 4); c.fill();
+    l([[-8, -43], [6, -33], [1, -13], [6, -13]], 6); l([[-8, -44], [8, -61]], 12); l([[8, -60], [13, -50], [21, -46]], 5); rond(c, 17, -72, 8 + e / 2); c.fill(); rond(c, 16, -74, 9.5 + e / 2, Math.PI * .95, TAU); c.fill(); l([[7, -74], [27, -73]], 3);
+  });
+  c.strokeStyle = clair; c.lineWidth = 1.2; for (const s of [-23, 23]) for (let i = 0; i < 4; i++) { const t = i * Math.PI / 4 + .3; c.strokeStyle = col; c.beginPath(); c.moveTo(s - Math.cos(t) * 13, -15 - Math.sin(t) * 13); c.lineTo(s + Math.cos(t) * 13, -15 + Math.sin(t) * 13); c.stroke(); } c.restore();
+}
+function silAuto(c, x, y, z, col, clair, gens, a) {
+  silhouette(c, x, y, z, a, col, clair, (l, e) => {
+    c.beginPath(); c.roundRect(-64 - e / 2, -36 - e / 2, 128 + e, 26 + e, [10, 14, 6, 6]); c.fill();
+    c.beginPath(); c.moveTo(-50 - e / 2, -34); c.lineTo(-40 - e / 2, -64 - e / 2); c.lineTo(20 + e / 2, -64 - e / 2); c.lineTo(42 + e / 2, -34); c.closePath(); c.fill();
+    c.beginPath(); c.roundRect(-32 - e / 2, -79 - e / 2, 27 + e, 13 + e, 3); c.fill(); c.beginPath(); c.roundRect(-3 - e / 2, -83 - e / 2, 17 + e, 17 + e, 3); c.fill();
+    for (const s of [-38, 38]) { rond(c, s, -10, 13 + e / 2); c.fill(); }
+  });
+  c.fillStyle = clair; for (const P of [[[-43, -37], [-36, -58], [-13, -58], [-13, -37]], [[-8, -37], [-8, -58], [17, -58], [33, -37]]]) { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); c.fill(); }
+  c.fillStyle = col; for (const t of [14, -24, 1, -35].slice(0, clamp(gens, 1, 4))) { rond(c, t, -47, 5.4); c.fill(); c.beginPath(); c.roundRect(t - 6, -42, 12, 6, 2); c.fill(); }
+  c.strokeStyle = clair; c.lineWidth = 2; for (const s of [-38, 38]) { rond(c, s, -10, 15, Math.PI, TAU); c.stroke(); c.fillStyle = clair; rond(c, s, -10, 5.5); c.fill(); }
+  c.beginPath(); c.moveTo(-10, -33); c.lineTo(-10, -14); c.moveTo(-3, -28); c.lineTo(5, -28); c.moveTo(-32, -72); c.lineTo(-5, -72); c.stroke(); c.beginPath(); c.roundRect(55, -31, 7, 8, 3); c.fill(); c.restore();
+}
+
 // ================================================================== KAWAII : pastel, rondeurs et petits visages
 const DOUX = {
   rose: { sol: ["#D9F4E3", "#C3EBD6", "#AEE0CD", "#C9D8F5", "#DCD0F6", "#F1D9F3"], mer: "#BFE6FB", fond: "#FFDCE8", fond2: "#FFCBDD", carte: "#FFFFFF", trace: "#FF7FA8", texte: "#7A4B6B", fort: "#F2588C", pastilles: ["#FF9DBB", "#FFC36B", "#7FD3B4", "#8EC3F5", "#C3A2F0"], mont: ["#B9A6EC", "#FFFFFF"], arbre: "#7FD0A6" },
   menthe: { sol: ["#FFF3CF", "#FDE6C0", "#FBD8BC", "#F9CBC4", "#F3C3D6", "#E7C5EC"], mer: "#BCE9EE", fond: "#CFF1E4", fond2: "#BCE9D9", carte: "#FFFFFF", trace: "#FF8A6B", texte: "#3F5F66", fort: "#1F9F88", pastilles: ["#FF9E8A", "#FFC96B", "#66C7AE", "#7DB9EE", "#B79CEB"], mont: ["#8FCFC0", "#FFFFFF"], arbre: "#8CCB8A" },
 };
 export async function kawaii(c, d, choix, aide) {
-  const o = await outils(c, d, aide), { W, H, WF, HF, lg } = d, A = DOUX[choix] || DOUX.rose, TI = '"Mochiy Pop One"', fr = (z, p = 600) => `${p} ${z}px Fredoka`, ane = aide.picto === "ane";
+  const o = await outils(c, d, aide), { W, H, WF, HF, lg } = d, A = DOUX[choix] || DOUX.rose, TI = '"Mochiy Pop One"', fr = (z, p = 600) => `${p} ${z}px Fredoka`, ane = aide.picto === "ane" && !onWheels(d.mode);
   const visage = (x, y, z, { col = A.texte, joue = "#FF9DBB", dort = false } = {}) => { c.save(); c.translate(x, y); c.scale(z, z); c.lineCap = "round"; c.strokeStyle = col; c.lineWidth = 2.4; for (const s of [-1, 1]) { if (dort) { c.beginPath(); c.arc(s * 9, -2, 3.6, .15, Math.PI - .15); c.stroke(); } else { o.disc(s * 9, -1, 3.1, col); o.disc(s * 9 - 1, -2.3, 1.1, "#FFFFFF"); } c.globalAlpha = .75; c.beginPath(); c.ellipse(s * 15, 5, 4.2, 2.7, 0, 0, TAU); c.fillStyle = joue; c.fill(); c.globalAlpha = 1; } c.beginPath(); c.arc(-2.3, 2.5, 2.3, .1, Math.PI); c.stroke(); c.beginPath(); c.arc(2.3, 2.5, 2.3, 0, Math.PI - .1); c.stroke(); c.restore(); };
   const nuage = (x, y, z, face) => { c.fillStyle = "#FFFFFF"; c.beginPath(); for (const [a, b, r] of [[-34, 0, 18], [-14, -13, 23], [14, -10, 21], [35, 1, 16], [0, 4, 20]]) { c.moveTo(x + (a + r) * z, y + b * z); c.arc(x + a * z, y + b * z, r * z, 0, TAU); } c.fill(); if (face) visage(x, y - 1 * z, z * .95, { dort: true }); };
   // montagne ronde, bonnet de neige
@@ -222,15 +257,31 @@ export async function kawaii(c, d, choix, aide) {
   c.save(); c.beginPath(); c.rect(0, 0, gd ? xM - 17 : WF, H); c.clip();
   if (!d.plat) { const { v: V } = o.profil(200), xa = 0, LH2 = gd ? xM - 17 : WF, xb = LH2, yb = yL + 60, Y = i => yL - 18 - V[clamp(Math.round(i), 0, V.length - 1)] * (hP - 52), L = V.map((_, i) => [xa + (xb - xa) * i / (V.length - 1), Y(i)]); o.poly([[xa, yb], ...L, [xb, yb]]); c.strokeStyle = "#FFFFFF"; c.lineWidth = 16; c.lineJoin = "round"; c.stroke(); c.fillStyle = A.arbre; c.fill();
     const sol = x => Y(x / LH2 * (V.length - 1)); let x = 82; const nb = clamp(o.gens.length - (ane && o.gens.length > 1 ? 1 : 0), 1, 5);
-    for (let i = 0; i < nb; i++) { mimi(c, x, sol(x) + 4, 1.12, A.pastilles[i], A.texte, visage, o); x += 66; } if (ane) mimiAne(c, x + 14, sol(x + 14) + 4, 1.12, A.texte, visage, o);
-    for (const s of d.shown) { const x = s.km / d.totalKm * (LH2 - 64) + 24; if (x < 82 + (nb + ane) * 66 + 20) continue; c.strokeStyle = "#FFFFFF"; c.lineWidth = 4; c.beginPath(); c.moveTo(x, sol(x)); c.lineTo(x, sol(x) - 26); c.stroke(); coeur(x, sol(x) - 32, 8, past(s)); } }
+    if (d.mode === "road") { mimiAuto(c, x + 32, (sol(x - 14) + sol(x + 78)) / 2 + 5, 1.12, A, visage, o, o.gens.length || 1); x += 132; }
+    else if (d.mode === "velo") { const q = clamp((LH2 - x + 30) / nb / 92, .55, 1); for (let i = 0; i < nb; i++) { mimiVelo(c, x, (sol(x - 26 * q) + sol(x + 26 * q)) / 2 + 5, 1.05 * q, A.pastilles[i], A.pastilles[(i + 2) % 5], A.texte, visage, o); x += 92 * q; } }
+    else { for (let i = 0; i < nb; i++) { mimi(c, x, sol(x) + 4, 1.12, A.pastilles[i], A.texte, visage, o, d.mode === "run" ? "run" : ""); x += 66; } if (ane) { mimiAne(c, x + 14, sol(x + 14) + 4, 1.12, A.texte, visage, o); x += 66; } }
+    const fin = x + 20; for (const s of d.shown) { const x = s.km / d.totalKm * (LH2 - 64) + 24; if (x < fin) continue; c.strokeStyle = "#FFFFFF"; c.lineWidth = 4; c.beginPath(); c.moveTo(x, sol(x)); c.lineTo(x, sol(x) - 26); c.stroke(); coeur(x, sol(x) - 32, 8, past(s)); } }
   c.restore();
   // ---- étapes
   c.fillStyle = "#FFFFFF"; o.rr(X0 - 10, yL, X1 - X0 + 20, hL, 40); c.fill();
   o.liste.forEach((s, i) => { const x = e.xs[Math.floor(i / e.n)], y = yL + 20 + (i % e.n) * LH; if (!d.day) { o.disc(x + 15, y + e.z * .95, 16, past(s)); o.t(String(s.n), x + 15, y + e.z * .95 + 6, fr(18, 700), A.texte, { al: "center" }); } o.t(s.name, x + 42, y + e.z * .86, fr(e.z, 600), A.texte); o.t(o.sous(s), x + 42, y + e.z * 1.8, fr(e.z * .82, 400), A.texte); });
   return { sign: [mil, H - 20, A.texte, "center"] };
 }
-function mimi(c, x, y, z, col, tx, visage, o) { c.save(); c.translate(x, y); c.scale(z, z); for (const e of [6, 0]) { const f = k => { c.fillStyle = e ? "#FFFFFF" : k; c.fill(); }; for (const s of [-1, 1]) { o.rr(s * 9 - 6 - e / 2, -12 - e / 2, 12, 12 + e, 5); f(tx); } o.rr(-26 - e, -44 - e, 52 + 2 * e, 32 + 2 * e, 12); f("#FFC36B"); o.rr(-18 - e, -42 - e, 36 + 2 * e, 34 + 2 * e, 14); f(col); c.beginPath(); c.arc(0, -58, 25 + e, 0, TAU); f("#FFE3CF"); c.beginPath(); c.arc(0, -63, 26 + e, Math.PI, TAU); c.closePath(); f(col); o.rr(-33 - e, -68 - e, 66 + 2 * e, 9 + 2 * e, 5); f(col); } visage(0, -51, .92, {}); c.restore(); }
+function mimi(c, x, y, z, col, tx, visage, o, tenue = "") {   // tenue : « run » = bandeau, sans sac ; « velo » = casque, sans sac
+  c.save(); c.translate(x, y); c.scale(z, z); for (const e of [6, 0]) { const f = k => { c.fillStyle = e ? "#FFFFFF" : k; c.fill(); }; for (const s of [-1, 1]) { o.rr(s * 9 - 6 - e / 2, -12 - e / 2, 12, 12 + e, 5); f(tx); } if (!tenue) { o.rr(-26 - e, -44 - e, 52 + 2 * e, 32 + 2 * e, 12); f("#FFC36B"); } o.rr(-18 - e, -42 - e, 36 + 2 * e, 34 + 2 * e, 14); f(col); c.beginPath(); c.arc(0, -58, 25 + e, 0, TAU); f("#FFE3CF"); c.beginPath(); c.arc(0, -63, 26 + e, Math.PI, TAU); c.closePath(); f(tenue === "run" ? "#8A5A44" : col); if (!tenue) { o.rr(-33 - e, -68 - e, 66 + 2 * e, 9 + 2 * e, 5); f(col); } if (tenue === "run") { o.rr(-26 - e, -71 - e, 52 + 2 * e, 9 + 2 * e, 4); f(col); } if (tenue === "velo" && !e) for (const s of [-13, 0, 13]) { o.rr(s - 2.5, -84 + Math.abs(s) * .25, 5, 14, 2.5); f("#FFFFFF"); } } visage(0, -51, .92, {}); c.restore(); }
+function mimiVelo(c, x, y, z, col, cadre, tx, visage, o) {
+  mimi(c, x - 4 * z, y - 21 * z, z, col, tx, visage, o, "velo"); c.save(); c.translate(x, y); c.scale(z, z); c.lineCap = c.lineJoin = "round";
+  for (const e of [10, 0]) { const l = (P, w, k) => { c.strokeStyle = e ? "#FFFFFF" : k; c.lineWidth = w + e; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
+    for (const s of [-26, 26]) { c.beginPath(); c.arc(s, -14, 13, 0, TAU); c.strokeStyle = e ? "#FFFFFF" : tx; c.lineWidth = 5 + e; c.stroke(); } l([[-26, -14], [-12, -29], [18, -29], [0, -13], [-26, -14]], 5, cadre); l([[26, -14], [19, -40], [28, -43]], 5, cadre); o.rr(24 - e / 2, -41 - e / 2, 20 + e, 14 + e, 5); c.fillStyle = e ? "#FFFFFF" : "#FFC36B"; c.fill(); }
+  for (const s of [-26, 26]) o.disc(s, -14, 4, cadre); o.disc(0, -13, 4.5, tx); c.restore();
+}
+function mimiAuto(c, x, y, z, A, visage, o, gens) {
+  c.save(); c.translate(x, y); c.scale(z, z); const cab = e => { c.beginPath(); c.moveTo(-50 - e, -36); c.quadraticCurveTo(-46 - e, -82 - e, -20, -82 - e); c.lineTo(14, -82 - e); c.quadraticCurveTo(38 + e, -80 - e, 48 + e, -36); c.closePath(); };
+  for (const e of [6, 0]) { const f = k => { c.fillStyle = e ? "#FFFFFF" : k; c.fill(); }; o.rr(-34 - e, -98 - e, 30 + 2 * e, 17 + 2 * e, 6); f("#FFC36B"); o.rr(0 - e, -94 - e, 20 + 2 * e, 13 + 2 * e, 5); f(A.pastilles[2]); cab(e); f(A.pastilles[0]); o.rr(-62 - e, -48 - e, 124 + 2 * e, 38 + 2 * e, 18); f(A.pastilles[0]); for (const s of [-34, 34]) { c.beginPath(); c.arc(s, -11, 13 + e, 0, TAU); f(A.texte); } }
+  c.save(); c.beginPath(); c.moveTo(-42, -46); c.quadraticCurveTo(-39, -75, -20, -75); c.lineTo(12, -75); c.quadraticCurveTo(30, -74, 39, -46); c.closePath(); c.fillStyle = "#E4F6FF"; c.fill(); c.clip();
+  const n = clamp(gens, 1, 4), P = [[18], [18, -20], [22, -1, -24], [25, 7, -11, -29]][n - 1], r = n > 2 ? 9.5 : 13; P.forEach((t, i) => { o.disc(t, -55, r, "#FFE3CF"); c.beginPath(); c.arc(t, -58, r + .6, Math.PI, TAU); c.closePath(); c.fillStyle = A.pastilles[(i + 1) % 5]; c.fill(); visage(t, -52.5, r / 27, {}); }); c.restore();
+  for (const s of [-34, 34]) o.disc(s, -11, 5.5, "#FFFFFF"); o.disc(56, -34, 4.5, "#FFF3B0"); visage(0, -30, .8, { joue: "#FFFFFF" }); c.restore();
+}
 function mimiAne(c, x, y, z, tx, visage, o) { const G = "#A9A3BE"; c.save(); c.translate(x, y); c.scale(z, z); for (const e of [6, 0]) { const f = k => { c.fillStyle = e ? "#FFFFFF" : k; c.fill(); }; for (const s of [-24, -10, 10, 24]) { o.rr(s - 5 - e / 2, -16 - e / 2, 10 + e / 2, 16 + e, 5); f("#8C86A3"); } o.rr(-33 - e, -46 - e, 66 + 2 * e, 36 + 2 * e, 18); f(G); o.rr(-18 - e, -52 - e, 32 + 2 * e, 20 + 2 * e, 8); f("#FF9DBB"); for (const s of [-1, 1]) { c.beginPath(); c.ellipse(30 + s * 11, -88, 6.5 + e, 17 + e, s * .22, 0, TAU); f(G); } c.beginPath(); c.ellipse(30, -58, 26 + e, 22 + e, 0, 0, TAU); f(G); if (!e) { for (const s of [-1, 1]) { c.beginPath(); c.ellipse(30 + s * 11, -87, 3, 11, s * .22, 0, TAU); c.fillStyle = "#FFC9D8"; c.fill(); } c.beginPath(); c.ellipse(30, -48, 17, 10, 0, 0, TAU); c.fillStyle = "#F3EEF8"; c.fill(); } } visage(30, -55, .92, {}); c.restore(); }
 
 // ================================================================== POP : trame de points, aplats vifs et contours noirs
