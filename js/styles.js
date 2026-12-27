@@ -121,7 +121,7 @@ function nord(c, x, y, rot, col, F) {
 function prepare(model, page, opts) {
   const T = TXT[model.lang] || TXT.fr;
   const num = (n, k = 0) => n.toLocaleString(T.locale, { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: true }).replace(/\u202f/g, "\u00a0");
-  const d = { ...model, T, num, y0: page.y0, cote: page.cote, W: page.W, H: page.H, WF: page.WF, HF: page.HF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0 };
+  const d = { ...model, T, num, y0: page.y0, cote: page.cote, W: page.W, H: page.H, WF: page.WF, HF: page.HF, lg: page.lg, S: page.S, k: page.k, large: page.W > page.H, issues: [], missing: 0, tiles: 0, plat: !!model.flat, sansTrait: !!model.noLine };   // plat : pas d'altitudes, donc pas de courbe
   const small = page.S < 1000;
   d.small = small;
   d.m = model.track.map(p => [...merc(p[0], p[1]), p[2], p[3]]);
@@ -186,7 +186,7 @@ function prepare(model, page, opts) {
   };
   d.under = (f, x0, y0, x1, y1, unit) => d.relief([...f.inv(x0, y0), ...f.inv(x1, y1)], unit / f.s);
   // tracé sans altitudes : on prend celles du relief
-  d.fillEle = ele => { if (!d.hasEle) for (const p of d.m) p[2] = ele(p[0], p[1]) ?? 0; };
+  d.fillEle = ele => { if (!d.hasEle && !d.plat) for (const p of d.m) p[2] = ele(p[0], p[1]) ?? 0; };
   return d;
 }
 
@@ -544,6 +544,7 @@ async function mosaique(c, d, ton) {
   const zs = V.filter(Boolean).map(v => v[0]).sort((a, b) => a - b), ls = V.filter(Boolean).map(v => Math.abs(v[1])).sort((a, b) => a - b), k90 = ls[Math.floor(ls.length * .9)] || 1;
   const rank = z => { let a = 0, b = zs.length; while (a < b) { const m = (a + b) >> 1; zs[m] < z ? a = m + 1 : b = m; } return a / zs.length; }, zlo = zs[Math.floor(zs.length * .02)], zhi = zs[Math.floor(zs.length * .98)];
   const inT = (t, x, y) => { const q = (a, b) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]), g = [q(t[0], t[1]), q(t[1], t[2]), q(t[2], t[0])]; return g.every(v => v >= 0) || g.every(v => v <= 0); }, hit = new Set();
+  if (d.sansTrait) S.length = 0;
   S.forEach(p => { const k = (Math.floor(p[1] / s) * nx + Math.floor(p[0] / s)) * 2; for (const q of [k, k + 1]) if (tri[q] && inT(tri[q], p[0] / s, p[1] / s)) { hit.add(q); break; } });
   c.save(); c.beginPath(); c.rect(0, 0, WF, MH); c.clip(); c.lineWidth = .8; c.lineJoin = "round";
   tri.forEach((t, q) => {
@@ -656,9 +657,9 @@ async function crete(c, d, ton) {
   const { W, H, T, WF, lg } = d, [BASE, LO, HI, TR, TX, SEA_, INK = BASE] = CRETES[ton] || creteLibre(ton), F = '"Barlow Condensed"', L = d.bouts || d.shown, n = L.length, M = 48;
   // en paysage, le récapitulatif tient en deux colonnes : titre et chiffres à gauche, étapes à droite
   const ML = d.large, BW = ML ? W * .47 - M : W - 2 * M, BX = M + BW / 2;
-  const co = d.day ? n : ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44;
-  const under = ML ? Math.max(276, 84 + ro * rh + 4) : 318 + ro * rh + 2;               // hauteur du récapitulatif, sous le profil
-  const CH = Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
+  const co = d.day ? n : ML ? d.small ? 2 : 3 : d.small ? 3 : n > 12 ? 5 : n > 8 ? 4 : Math.max(1, Math.min(n, 4)), ro = Math.ceil(n / co), rh = ML && ro > 4 ? 40 : 44, moins = d.plat ? 36 : 0;   // sans altitudes : ni courbe ni repères, la carte descend jusqu'au récapitulatif
+  const under = (ML ? Math.max(276, 84 + ro * rh + 4) : 318 + ro * rh + 2) - moins;               // hauteur du récapitulatif, sous le profil
+  const CH = d.plat ? 0 : Math.min(205, H * .13), C0 = Math.max(H * .42, H - under - CH), X0 = 46, X1 = W - 46, BM = Math.ceil(C0 + CH + 30);
   const P0 = d.samp(0, d.totalKm, .08, 2), f = cadrer(P0, W * .1, ML ? 46 : 50, W * .8, C0 - (ML ? 84 : 106), lg.b), P = P0.map(f);
   const ele = await d.under(f, 0, d.y0, WF, BM, 1 / d.k);
   d.fillEle(ele);
@@ -675,13 +676,14 @@ async function crete(c, d, ton) {
     im.data[i * 4 + 3] = 255;
   }
   g.putImageData(im, 0, 0); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, d.y0, WF, BM - d.y0);
-  c.lineJoin = c.lineCap = "round"; line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke();
+  c.lineJoin = c.lineCap = "round"; if (!d.sansTrait) { line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 11; c.stroke(); c.strokeStyle = TR; c.lineWidth = 6; c.stroke(); }
   const rond = (p, t, r) => { c.fillStyle = INK; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], r, 0, 7); c.fill(); c.stroke(); if (t) { c.textBaseline = "middle"; txt(c, t, p[0], p[1] + 1, `700 17px ${F}`, "#fff", "center"); c.textBaseline = "alphabetic"; } };
   if (d.many) d.stops.filter(v => v.onMap === false).forEach(v => { const p = f(d.at(v.km)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); });
   if (!d.loop) rond(P[0], "", 9);
   d.shown.forEach(v => rond(f(d.at(v.km)), d.day ? "" : `${v.n}`, d.day ? 9 : 14));
-  const photo = photoOf(c, d, { w: W - 88, h: C0 - 60 }, P, [lg.b]);
+  const photo = photoOf(c, d, { w: W - 88, h: C0 - 60 }, d.sansTrait ? [P[0], ...d.shown.map(v => f(d.at(v.km)))] : P, [lg.b]);
   // profil d'altitude = bord supérieur du récapitulatif
+  if (d.plat) { c.fillStyle = BASE; c.fillRect(0, C0, WF, H - C0); } else {
   const N = Math.round(X1 - X0), al = [];
   for (let i = 0; i <= N; i++) { let a = 0; for (let j = 0; j < 5; j++) a += d.at(clamp((i + (j - 2) / 5) / N * d.totalKm, 0, d.totalKm))[2] || 0; al.push(a / 5); }
   const am = Math.min(...al), ax = Math.max(...al), Y = a => C0 + CH * (1 - (a - am) / (ax - am || 1)), cr = al.map((a, i) => [X0 + i, Y(a)]);
@@ -694,8 +696,9 @@ async function crete(c, d, ton) {
     if (x - der > 15) { txt(c, `${v.n}`, x, C0 + CH + 34, `700 19px ${F}`, TX, "center"); der = x; }
   });
   if (d.stats[3].v && d.stats[3].v !== "—") { const t = d.stats[3].v, x = clamp(X0 + al.indexOf(ax), 60, W - 60); c.font = `700 21px ${F}`; c.textAlign = "center"; c.lineWidth = 5; c.strokeStyle = "rgba(255,255,255,.8)"; c.strokeText(t, x, C0 - 12); txt(c, t, x, C0 - 12, `700 21px ${F}`, INK, "center"); }
+  }
   // récapitulatif
-  const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, BW, ls), yt = C0 + CH + 66 + Math.max(fs * .74, 62);
+  const name = (d.rest || d.ref).toUpperCase(), ls = z => z * .045, fs = fitSize(c, name, 112, 30, z => `700 ${z}px ${F}`, BW, ls), yt = C0 + CH + 66 - moins + Math.max(fs * .74, 62);
   txt(c, name, BX, yt, `700 ${fs}px ${F}`, TX, "center", ls(fs));
   const yd = yt + 48, dt = d.join(d.rest && d.ref, d.dates), ds = fitSize(c, dt, 25, 12, z => `600 ${z}px ${F}`, BW - 80), dw = c.measureText(dt).width;
   txt(c, dt, BX, yd, `600 ${ds}px ${F}`, TX, "center");
@@ -705,7 +708,7 @@ async function crete(c, d, ton) {
   let ns = 26, wd; do { ns -= .5; wd = it.map(([t, b]) => { c.font = `${b ? 700 : 600} ${ns}px ${F}`; return c.measureText(t).width + (b ? 28 : 0); }); } while (ns > 11 && wd.reduce((a, b) => a + b, 0) + 22 * (it.length - 1) > BW);
   const gp = it.length > 1 ? (BW - wd.reduce((a, b) => a + b)) / (it.length - 1) : 0; let x = M;
   it.forEach(([t, b], i) => { if (b) { c.fillStyle = TX; c.fillRect(x, yy - ns, wd[i], ns * 1.4); } txt(c, t, x + (b ? 14 : 0), yy, `${b ? 700 : 600} ${ns}px ${F}`, b ? BASE : TX); x += wd[i] + gp; });
-  const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 : yy + 52, rr = Math.min(rh, (H - 12 - r0) / ro);
+  const LX = ML ? W * .47 + 50 : M, cw = (W - M - LX) / co, r0 = ML ? C0 + CH + 84 - moins : yy + 52, rr = Math.min(rh, (H - 12 - r0) / ro);
   L.forEach((v, i) => { const X = LX + Math.floor(i / ro) * cw, y = r0 + (i % ro) * rr, a = d.day ? 0 : v.n > 99 ? 36 : 26; if (!d.day) txt(c, `${v.n}`, X, y, `700 20px ${F}`, TX); fitTxt(c, v.name, X + a, y, 600, 20, F, TX, "left", cw - a - 12); fitTxt(c, v.sub || d.info(v), X + a, y + 17, 500, 15, F, TX, "left", cw - a - 12); });
   if (rr < 34) d.issues.push("Beaucoup d'étapes nommées pour ce format : la liste du bas est serrée. Décochez « Carte » pour quelques étapes.");
   return { photo, logo: { fondu: true } };
@@ -743,7 +746,7 @@ async function minimal(c, d, choice) {
     c.restore();
     const gr = c.createLinearGradient(0, BAS - 170, 0, BAS - 20); gr.addColorStop(0, fond + "00"); gr.addColorStop(1, fond); c.fillStyle = gr; c.fillRect(0, BAS - 170, WF, 170);
   } else d.credit = [];   // aucun relief dessiné : seule la source du tracé est à citer
-  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke();
+  const P = P0.map(f); c.lineCap = c.lineJoin = "round"; if (d.sansTrait) P.length = 0; else { line(c, P); if (d.loop) boucler(c, P); c.strokeStyle = fond; c.lineWidth = 24; c.stroke(); c.strokeStyle = INK; c.lineWidth = 11; c.stroke(); }
   if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => { const p = f(d.at(s.km)); c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 3, 0, 7); c.fill(); });
   const it = [d.zero, ...d.shown].slice(d.loop && d.shown.length ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
   for (const { p } of it) { c.fillStyle = fond; c.beginPath(); c.arc(p[0], p[1], 8.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); }
@@ -820,12 +823,14 @@ async function recit(c, d, choice) {
   const composer = (size, lh, draw) => {
     const R0 = Math.floor((bas - top) / lh), bulle = size * 1.02;
     const RG = Array.from({ length: R0 }, () => []);
-    for (let i = 1; i < P.length; i++) {
+    // trait retiré : le texte ne laisse de blanc qu'autour des points des étapes
+    const air = (p, r) => { for (let j = 0; j < R0; j++) if (top + j * lh < p[1] + r && top + (j + 1) * lh > p[1] - r) RG[j].push([p[0] - r - 6, p[0] + r + 6]); };
+    if (d.sansTrait) noms.forEach(o => air(o.p, 6)); else for (let i = 1; i < P.length; i++) {
       const a = P[i - 1], b = P[i], y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), x = [Math.min(a[0], b[0]) - V, Math.max(a[0], b[0]) + V];
       for (let j = Math.max(0, Math.floor((y0 - V * .5 + 1 - top) / lh)); j < R0 && top + j * lh + 1 - V * .5 <= y1; j++) if (y0 <= top + (j + 1) * lh - 1 + V * .5) RG[j].push([...x]);
     }
     // de l'air autour des deux gros points, départ et arrivée
-    for (const p of [P[0], P.at(-1)]) for (let j = 0; j < R0; j++) if (top + j * lh < p[1] + 11 && top + (j + 1) * lh > p[1] - 11) RG[j].push([p[0] - 17, p[0] + 17]);
+    for (const p of [P[0], P.at(-1)]) air(p, 11);
     const unir = (iv, gap = 14) => { iv.sort((a, b) => a[0] - b[0]); const m = []; for (const v of iv) { const l = m.at(-1); if (l && v[0] <= l[1] + gap) l[1] = Math.max(l[1], v[1]); else m.push([...v]); } return m; };
     const CH = RG.map(v => unir(v)), PR = CH.map(() => []), lab = [], rates = [];
     const ecart = (p, x, w, j) => Math.hypot(Math.max(x - p[0], 0, p[0] - x - w), Math.max(top + j * lh - p[1], 0, p[1] - top - (j + 1) * lh));

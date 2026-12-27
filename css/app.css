@@ -662,7 +662,9 @@ html.scrolled #accueil .bar{height:60px;margin-bottom:16px}html.scrolled #accuei
 .manual li>input{flex:1;min-width:0;height:46px;border:1px solid #8d8c84;border-radius:10px;padding:0 13px;font-size:16px;background:#fff}
 .manual .del{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink2);font-size:16px;cursor:pointer}
 .manual .link{min-height:44px;padding:0;border:0;background:none;color:var(--trail-text);font:inherit;font-weight:600;cursor:pointer}
-.manual p{margin:2px 0 0}
+.manual p{margin:2px 0 0}.manual #manual-add{margin-right:20px}.manual .link+.link{color:var(--ink2);font-weight:400}
+.places-ok .col>.group,#form-infos:not(.places-ok) #manual-places{display:none}
+.by-seg{display:inline-grid;grid-template-columns:repeat(2,auto)}.manual .by-seg+p{margin:8px 0 12px}
 .field em{display:none;font-style:normal;font-weight:400;color:var(--muted)}
 [data-st=direct] .field em{display:inline}
 [data-st=direct] .last-day{display:none}[data-st=direct] .two{grid-template-columns:1fr}

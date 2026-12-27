@@ -1,7 +1,7 @@
 // Génération automatique d'une première version à partir de quatre infos :
 // premier jour, dernier jour, départ, arrivée.
 
-import { geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, spotsAlong, regionsAt, searchRoutes } from "./sources.js";
+import { footRoute, geocode, routesNear, fetchRoute, fetchRouteElevation, fetchElevationRaw, fillElevationOpenMeteo, interpolateElevation, placesAlong, spotsAlong, regionsAt, searchRoutes } from "./sources.js";
 import { withKm, distKm } from "./gpx.js";
 
 const TOWNS = ["city", "town", "village", "municipality", "administrative"];
@@ -60,6 +60,41 @@ export function straightLine(places) {
     if (km < 0.001) return;
     for (let k = 1; k < n; k++) out.push([+la(y(a[0]) + (y(b[0]) - y(a[0])) * k / n).toFixed(6), +(a[1] + (b[1] - a[1]) * k / n).toFixed(6), null]);
     out.push([...b, null]);
+  });
+  return out;
+}
+
+// Mêmes étapes, reliées par la route la plus courte à pied. Renvoie { points, gaps } ; gaps : les étapes sans route entre elles
+// (« A → B »), reliées en ligne droite. Chaque étape reste exactement un point du tracé.
+const MAX_ROUTE = 12000, LOIN = 5;   // points gardés ; km entre un lieu et la route au-delà desquels on n'y croit plus
+export async function roadLine(places) {
+  const L = places.filter(p => p?.lat != null).map(p => ({ name: p.name, at: [+(+p.lat).toFixed(6), +(+p.lon).toFixed(6)] })).filter((p, i, a) => !i || distKm(p.at, a[i - 1].at) >= .001);
+  if (L.length < 2) return { points: straightLine(places), gaps: [] };
+  const legs = [], pairs = L.slice(1).map((b, i) => [L[i], b]);
+  // tout le voyage en une demande ; s'il manque une route quelque part, on cherche étape par étape
+  for (let i = 0; i < L.length - 1; i += 60) {
+    const part = L.slice(i, i + 61), r = await footRoute(part.map(p => p.at));
+    if (r && r.off.every(d => d < LOIN)) { legs.push(...cutLegs(r)); continue; }
+    for (const [a, b] of pairs.slice(i, i + 60)) { const q = part.length > 2 ? await footRoute([a.at, b.at]) : r; legs.push(q && q.off.every(d => d < LOIN) ? q.line : null); }
+  }
+  const gaps = [], pts = [[...L[0].at, null]], total = legs.reduce((s, l) => s + (l || []).reduce((k, p, i) => i ? k + distKm(l[i - 1], p) : 0, 0), 0), min = Math.max(.01, total / MAX_ROUTE);
+  pairs.forEach(([a, b], i) => {
+    const n0 = pts.length;
+    if (!legs[i]) { gaps.push(`${a.name || "?"} → ${b.name || "?"}`); pts.push(...straightLine([a, b].map(p => ({ lat: p.at[0], lon: p.at[1] }))).slice(1)); return; }
+    for (const p of legs[i]) if (distKm(pts.at(-1), p) >= min) pts.push([p[0], p[1], null]);
+    if (pts.length > n0 && distKm(pts.at(-1), b.at) < min) pts.pop();
+    pts.push([...b.at, null]);
+  });
+  return { points: pts, gaps };
+}
+// Coupe la route aux étapes : le point dont la distance parcourue est celle annoncée par le service
+function cutLegs({ line, legs }) {
+  const km = [0]; for (let i = 1; i < line.length; i++) km.push(km[i - 1] + distKm(line[i - 1], line[i]));
+  const k = km.at(-1) / (legs.reduce((a, v) => a + v, 0) || 1), out = []; let from = 0, sum = 0;
+  legs.forEach((d, n) => {
+    sum += d * k; let to = from;
+    if (n === legs.length - 1) to = line.length - 1; else while (to < line.length - 1 && Math.abs(km[to + 1] - sum) <= Math.abs(km[to] - sum)) to++;
+    out.push(line.slice(from, to + 1)); from = to;
   });
   return out;
 }

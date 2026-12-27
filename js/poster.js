@@ -275,8 +275,11 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const path = new Path2D();
   P.forEach(([x, y, gap], i) => i && !gap ? path.lineTo(x, y) : path.moveTo(x, y));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
-  ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(path);
-  ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(path);
+  if (!model.noLine) {
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(path);
+    ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(path);
+  }
+  const vu = model.noLine ? P.slice(0, 1) : P;   // trait retiré : noms et photo n'ont plus à l'éviter
 
   // étapes
   const stops = model.stops.map(s => {
@@ -289,7 +292,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   reserved.push(comp.box);
   const lg = model.coin && [LOGO_M, LOGO_M, LOGO_M + model.coin[0], LOGO_M + model.coin[1]];
   if (lg) reserved.push([lg[0] - 8, lg[1] - 8, lg[2] + 10, lg[3] + 8]);
-  const free = placeLabels(ctx, stops, P, model, reserved);
+  const free = placeLabels(ctx, stops, vu, model, reserved);
 
   // régions : celles trouvées automatiquement s'écartent du tracé et des noms d'étapes ;
   // celles placées à la main restent où on les a mises
@@ -370,7 +373,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   }
   // photo facultative (Polaroid ou médaillon rond), dans un coin libre de la carte
   let photoInfo = null;
-  if (model.photo?.img) { if (mono && hasFilter) ctx.filter = "grayscale(1)"; photoInfo = drawPhoto(ctx, model.photo, P, stops, free, k); ctx.filter = "none"; }
+  if (model.photo?.img) { if (mono && hasFilter) ctx.filter = "grayscale(1)"; photoInfo = drawPhoto(ctx, model.photo, vu, stops, free, k); ctx.filter = "none"; }
 
   // nord et échelle (en haut à droite)
   drawCompass(ctx, comp);
@@ -409,7 +412,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   }
 
   // ---------------- profil
-  drawProfile(ctx, model, accent);
+  if (L.profile) drawProfile(ctx, model, accent);
 
   // ---------------- chiffres clés
   if (!L.column) drawStats(ctx, model, L.stats);
@@ -738,7 +741,24 @@ function marker(ctx, x, yLine, i, accent) {
   ctx.fillText(String(i + 1), x, 13.7);
 }
 
+// Sans profil : marcheurs et dates à gauche, chiffres à droite, sur une seule ligne de toute la largeur
+function drawRang(ctx, model, S) {
+  const st = (model.stats || []).slice(0, 4).filter(v => v.v !== ""), G = 40;
+  ctx.save(); ctx.translate(S.x, S.y); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  const large = z => st.map(v => { ctx.font = font(400, 12 * z, FONTS.body); const a = spacedWidth(ctx, v.k.toUpperCase(), 12 * z * .06); ctx.font = font(500, 27 * z, FONTS.title); return Math.max(a, ctx.measureText(v.v).width); });
+  let z = 1, w; for (; ; z -= .05) { w = large(z); if (z <= .6 || w.reduce((a, v) => a + v + G, 0) < S.w * .62) break; }
+  let x = S.w - w.reduce((a, v) => a + v, 0) - G * (st.length - 1);
+  const room = x - G, texte = (t, y, size, poids, col) => { if (!t) return; ctx.font = font(poids, size, poids > 400 ? FONTS.title : FONTS.body); const l = ctx.measureText(t).width; if (l > room) ctx.font = font(poids, Math.max(8, size * room / l), poids > 400 ? FONTS.title : FONTS.body); ctx.fillStyle = col; ctx.fillText(t, 0, y); };
+  texte(model.participants, 16, 27, 500, COLORS.ink); texte(model.datesText, model.participants ? 44 : 28, 15, 400, COLORS.muted);
+  st.forEach((v, i) => {
+    ctx.font = font(400, 12 * z, FONTS.body); ctx.fillStyle = COLORS.muted; drawSpaced(ctx, v.k.toUpperCase(), x, 9, 12 * z * .06);
+    ctx.font = font(500, 27 * z, FONTS.title); ctx.fillStyle = COLORS.ink; ctx.fillText(v.v, x, 37);
+    x += w[i] + G;
+  });
+  ctx.restore();
+}
 function drawStats(ctx, model, S) {
+  if (S.rang) return drawRang(ctx, model, S);
   // sans nom de marcheur : pas de ligne vide en tête, le bloc remonte et se centre face au profil
   const lift = model.participants ? 0 : (28.6 + 4) / 2;
   ctx.save(); ctx.translate(S.x, S.y - lift); ctx.textAlign = "left"; ctx.textBaseline = "middle";

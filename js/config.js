@@ -137,17 +137,23 @@ export const textSizeOf = v => Math.max(TEXT_SIZE.min, Math.min(TEXT_SIZE.max, +
 // (sans frise des étapes : la carte et le profil prennent la place).
 // frameH : hauteur du cadre en px de maquette (voir fitFrame) ; la carte et le profil suivent la place disponible.
 const UNDER = 44, SHRINK = 90, STRETCH = 420;   // blanc retiré sous la frise ; réduction et étirement maximaux du cadre
-export function layoutFor({ landscape, textScale = 1, day = false, frameH }) {
+// flat : pas d'altitudes, donc pas de profil ; la carte prend sa place (27/12) et, en portrait, les chiffres tiennent sur une ligne
+const RANG = 58;   // hauteur de cette ligne
+export function layoutFor({ landscape, textScale = 1, day = false, flat = false, frameH }) {
   const s = textScale, w0 = landscape ? DESIGN.height : DESIGN.width, h0 = (landscape ? DESIGN.width : DESIGN.height) - UNDER;
   const FW = w0 / s, FH = (frameH || h0) / s, dx = FW - w0, dy = FH - h0, B = landscape ? LAYOUT_PAYSAGE : LAYOUT;
   const more = day ? (landscape ? 76 : 62) : 0, high = day ? (landscape ? 24 : 40) : 0;   // place rendue par la frise
   const L = { ...B, map: { ...B.map, w: B.map.w + dx, h: B.map.h + dy + more }, profile: { ...B.profile, y: B.profile.y + dy + more, w: B.profile.w + dx, h: B.profile.h + high },
     stages: day ? null : { ...B.stages, y: B.stages.y + dy, w: B.stages.w + dx } };
+  const plus = !flat ? 0 : landscape ? L.profile.y + L.profile.h - L.map.y - L.map.h : L.profile.h - RANG;
+  L.map.h += plus;
   if (landscape) L.column = { ...B.column, x: B.column.x + dx, bottom: B.column.bottom + dy + more };
   else {
-    for (const k of ["quote", "title", "subtitle"]) L[k] = { ...B[k], top: B[k].top + dy + more };
+    for (const k of ["quote", "title", "subtitle"]) L[k] = { ...B[k], top: B[k].top + dy + more + plus };
     L.stats = { ...B.stats, x: B.stats.x + dx, y: B.stats.y + dy + more + high / 2 };
+    if (flat) L.stats = { x: L.profile.x, y: L.profile.y + plus, w: B.stages.w + dx, rang: true };
   }
+  if (flat) L.profile = null;
   return { L, FW, FH };
 }
 
@@ -198,6 +204,7 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // colors : palettes au choix ; free : couleur libre possible ; photo : le style peut recevoir la photo.
 // photos : photos propres au style, une par place (js/photos.js)
 // names : les noms des étapes sont écrits sur la carte, et le côté de l'étiquette se règle (stage.side, stage.dy)
+// trait : le style est fait du tracé lui-même, qui ne peut donc pas être retiré (state.trait = false)
 // mono : le style a ses propres palettes en noir et blanc ; story : texte du récit ; quote, picto : citation et pictogramme affichés
 // turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
 // L'ordre est celui de l'affichage partout sur le site (classement du 26/12).
@@ -205,7 +212,7 @@ export const STYLES = {
   carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true, quote: true, picto: true },
   recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin. Le texte se modifie dans l'onglet Textes.", story: true, quote: true, picto: true, free: "titre, points et villes d'étape",
     colors: { ...Object.fromEntries([["Orange", "#E8590C"], ["Bleu", "#2447E0"], ["Vert", "#0B7A43"], ["Framboise", "#C81E78"], ["Violet", "#7C33C4"], ["Noir", "#14150F"]].map(([label, c]) => [c, { label, c: [c] }])), villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
-  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true, mono: true,
+  frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true, mono: true, trait: true,
     colors: { bleu: { label: "Bleu et rose", c: ["#1F2FBF", "#FF9DB5"] }, rouge: { label: "Rouge et bleu pâle", c: ["#BF1F0C", "#C9E8F6"] }, vert: { label: "Vert et lilas", c: ["#0B5240", "#D8B9FF"] }, noir: { label: "Noir et jaune", c: ["#17150F", "#FFD21F"] } } },
   partir:    { label: "Partir, arriver", desc: "Deux de vos photos, celle du départ et celle de l'arrivée. Le chemin passe entre les deux.", photos: ["depart", "arrivee"], names: true },
   pleine:    { label: "Pleine page", desc: "Une de vos photos sur toute la feuille, et le chemin dans le ciel.", photos: ["pleine"] },
@@ -218,7 +225,7 @@ export const STYLES = {
     colors: { multi: { label: "Plusieurs couleurs", c: ["#2B3BD1", "#FF5A2A", "#FFA9C6", "#0C5A43"] }, ...Object.fromEntries([["Bleu", "#2B4C9B"], ["Vert", "#1F7A6C"], ["Terre", "#B4472A"], ["Rose", "#D9668A"], ["Ocre", "#D9982B"], ["Violet", "#6B4BB5"], ["Gris", "#5F6670"]].map(([label, c]) => [c, { label, c: [c] }])) } },
   mosaique:  { label: "La mosaïque", desc: "Le relief en triangles, la trace d'une seule couleur.", names: true, mono: true, free: "relief",
     colors: { vert: { label: "Vert et orange", c: ["#22675A", "#AACCB0", "#FF4A1C"] }, bleu: { label: "Bleu et jaune", c: ["#2B4089", "#AFBDDF", "#FFC21A"] }, terre: { label: "Terre et bleu", c: ["#8A4040", "#E6B99A", "#1238D6"] } } },
-  cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", free: "encre",
+  cahier:    { label: "Écrit à pied", desc: "Une page de cahier : sur chaque ligne, le vrai tracé de la journée.", trait: true, free: "encre",
     colors: { bleu: { label: "Encre bleue, titre rouge", c: ["#1B2C8A", "#D92B45"] }, noir: { label: "Encre noire, titre rouge", c: ["#1B1D22", "#D92B45"] }, vert: { label: "Encre verte", c: ["#0B6B4A"] }, violet: { label: "Encre violette", c: ["#5B2E9E"] }, brique: { label: "Encre brique", c: ["#B0401F"] } } },
   pixel:     { label: "Pixel", desc: "La carte d'un jeu d'aventure : le vrai relief en terrasses, une maison par étape, le profil comme niveau à parcourir.", names: true, picto: true,
     colors: { ete: { label: "Été", c: ["#77BF55", "#3C8FD9", "#262457"] }, automne: { label: "Automne", c: ["#D69F4B", "#D9542B", "#4A1F33"] }, hiver: { label: "Hiver", c: ["#E6F2FC", "#A3C2E3", "#1C2D55"] }, poche: { label: "Écran de poche", c: ["#12372A", "#3C6E47", "#8DB255", "#DDE8A3"] }, nuit: { label: "Quatre tons, nuit", c: ["#1A1440", "#5A3E9E", "#F07A8C", "#FFE7B8"] } } },

@@ -207,7 +207,7 @@ gpx_faq = [
  ("Et sur Komoot ?", "Dans votre profil, ouvrez l'activité terminée puis choisissez de télécharger le fichier GPX, <a href=\"https://support.komoot.com/hc/en-us/articles/10115477099674-Export-and-import-Routes-and-Activities\" rel=\"noopener\">sur le site ou dans l'application</a>."),
  ("Mon fichier GPX est-il envoyé quelque part ?", "Le fichier est lu dans votre navigateur. Le tracé n'est gardé en ligne que si vous enregistrez l'affiche dans votre compte ou créez un lien de partage. Pour dessiner la carte et trouver le nom des villages, le navigateur interroge des services de cartographie sur la zone parcourue. Le détail est dans la <a href=\"confidentialite.html\">politique de confidentialité</a>."),
  ("Peut-on afficher mon temps ou mon numéro de dossard ?", "Il n'y a pas encore de champ pour cela. Vous pouvez les écrire dans le titre de l'affiche, ou dans le sous-titre du style Carte."),
- ("Et si je n'ai pas de trace GPX ?", "Pour un chemin balisé, donnez votre départ et votre arrivée : le site cherche l'itinéraire. Pour un road trip, saisissez vos étapes, elles sont reliées en ligne droite."),
+ ("Et si je n'ai pas de trace GPX ?", "Pour un chemin balisé, donnez votre départ et votre arrivée : le site cherche l'itinéraire. Pour un autre trajet, saisissez vos étapes : elles sont reliées par la route la plus courte à pied, ou à vol d'oiseau."),
  ("Où faire imprimer l'affiche ?", "Vous téléchargez un fichier PDF, JPG ou PNG, de la carte postale au A1, ou à la taille de votre cadre. Le site indique des imprimeurs adaptés au format choisi."),
  PRIX]
 ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
@@ -254,7 +254,7 @@ ecrire("affiche-trace-gpx.html", "Affiche à partir d'une trace GPX",
 sv_lead = "Une fois les chaussures rangées, que garder du chemin ? Cinq idées pour une grande marche, un voyage à vélo ou une course, avec ce que chacune raconte et le temps qu'elle demande."
 sv_faq = [
  ("Comment garder un souvenir de Compostelle ?", "Beaucoup de choses se complètent : la credencial et ses tampons pour les lieux de passage, un carnet pour les rencontres, une affiche pour voir le chemin entier. <a href=\"affiche-chemin-de-compostelle.html\">Voir l'affiche du chemin de Compostelle</a>."),
- ("Je n'ai pas enregistré ma trace. Est-ce trop tard ?", "Non. Si vous avez suivi un chemin balisé, votre départ, votre arrivée et vos dates suffisent : le site cherche le tracé et vous corrigez les étapes. Sinon, notez vos étapes, elles seront reliées en ligne droite."),
+ ("Je n'ai pas enregistré ma trace. Est-ce trop tard ?", "Non. Si vous avez suivi un chemin balisé, votre départ, votre arrivée et vos dates suffisent : le site cherche le tracé et vous corrigez les étapes. Sinon, notez vos étapes : elles seront reliées par la route la plus courte à pied, ou à vol d'oiseau."),
  ("Peut-on mettre une photo sur l'affiche ?", "Oui. Vous pouvez en ajouter une petite, ou choisir un style construit autour de vos photos."),
  PRIX]
 ecrire("souvenir-de-randonnee.html", "Garder un souvenir de sa rando : cinq idées",

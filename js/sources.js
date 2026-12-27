@@ -1,6 +1,7 @@
 // Données en ligne (gratuites, sans clé) :
 //  - Waymarked Trails (OpenStreetMap) : recherche d'un GR, tracé ordonné, altitudes
 //  - Nominatim (OpenStreetMap) : position des villes d'étape
+//  - OSRM à pied (serveur FOSSGIS, OpenStreetMap) : route entre deux étapes, quand aucun chemin balisé ne les relie
 //  - Open-Meteo, puis Open-Elevation : altitudes de secours (tracé importé sans altitude)
 
 const WMT = "https://hiking.waymarkedtrails.org/api/v1";
@@ -238,6 +239,35 @@ export function interpolateElevation(points) {
   const first = points.findIndex(p => p[2] != null);
   if (first > 0) for (let k = 0; k < first; k++) points[k][2] = points[first][2];
   if (prev >= 0) for (let k = prev + 1; k < points.length; k++) points[k][2] = points[prev][2];
+}
+
+// --------------------------------------------------------------- route entre des lieux, à pied
+// Conditions du serveur (lues le 27/12/2026, https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) : une requête par
+// seconde au plus, 10 par minute en moyenne pour tout le site, OpenStreetMap cité avec un lien vers openstreetmap.org/fixthemap.
+const ROUTE = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/";
+let lastRoute = Promise.resolve();
+// `pts` : [[lat, lon], …]. Renvoie { line: [[lat, lon], …], legs: [km de chaque étape], off: [km entre chaque lieu et la route] },
+// ou null s'il n'y a pas de route (île, mer…). Une panne du service lève une erreur.
+export function footRoute(pts) {
+  const url = ROUTE + pts.map(p => `${(+p[1]).toFixed(5)},${(+p[0]).toFixed(5)}`).join(";") + "?overview=full&geometries=polyline&steps=false";
+  return cached(url, async () => {
+    const turn = lastRoute; let free; lastRoute = new Promise(ok => { free = ok; });
+    await turn;
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(20000) }), j = await r.json().catch(() => null);
+      if (j?.code === "NoRoute" || j?.code === "NoSegment") return null;
+      if (!r.ok || j?.code !== "Ok") throw new Error("Le calcul de route ne répond pas pour l'instant.");
+      const w = j.routes[0];
+      return { line: polyline(w.geometry), legs: w.legs.map(l => l.distance / 1000), off: j.waypoints.map(p => p.distance / 1000) };
+    } finally { setTimeout(free, 1100); }
+  });
+}
+// format « polyline » : écarts successifs, en 1e-5 degré
+function polyline(s) {
+  const out = []; let i = 0, la = 0, lo = 0;
+  const next = () => { let b, v = 0, k = 0; do { b = s.charCodeAt(i++) - 63; v |= (b & 31) << k; k += 5; } while (b >= 32); return v & 1 ? ~(v >> 1) : v >> 1; };
+  while (i < s.length) { la += next(); lo += next(); out.push([la / 1e5, lo / 1e5]); }
+  return out;
 }
 
 // --------------------------------------------------------------- villes d'étape
