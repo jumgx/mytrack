@@ -2,6 +2,7 @@
 // Vrai : le relief (exagéré), le tracé, les étapes. Décor : arbres, maisons, minerais, nuages, personnages.
 
 import { pixelFonts } from "./pixel.js";
+import { onWheels } from "./config.js";
 
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -19,7 +20,7 @@ const OBJ = [
 const OC = { v: "#4FA341", n: "#5B3A22", r: "#D93A32", R: "#FF8A7A", j: "#FFCF4A", o: "#E8962E", O: "#FFF3B0", g: "#8A8A92", t: "#C98A4B", T: "#E8B26E", b: "#3C7FD1", B: "#A9D2FF" };
 
 export async function blocs(c, d, choix, { fit, picto }) {
-  const A = TEMPS[choix] || TEMPS.jour, { W, H, WF, lg } = d, ane = picto === "ane";
+  const A = TEMPS[choix] || TEMPS.jour, { W, H, WF, lg } = d, ane = picto === "ane" && !onWheels(d.mode);
   await pixelFonts([d.title, d.names, d.dates, ...d.stops.map(s => s.name + s.date), d.start.name, "ÉÈÀÇŒ"].join(""));
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), ton = (h, k) => `rgb(${rgb(h).map(v => Math.round(clamp(v * k, 0, 255))).join(",")})`;
   // ---- textures de 8 × 8 pixels, en trois éclairages : dessus, face sud, face est
@@ -125,9 +126,20 @@ export async function blocs(c, d, choix, { fit, picto }) {
   }
   // ---- marcheurs cubiques, sur leur îlot
   { const bx = (X, Y, u, x, y, z, w, p, t, col, vis) => { const q = (a, b, e) => [X + (a * cs - b * sn) * u, Y + ((a * sn + b * cs) * ti - e * up) * u], F = (P, k) => { c.fillStyle = ton(col, k); c.strokeStyle = c.fillStyle; c.lineWidth = .6; c.beginPath(); P.forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.closePath(); c.fill(); c.stroke(); }; F([q(x, y + p, z), q(x + w, y + p, z), q(x + w, y + p, z + t), q(x, y + p, z + t)], .86); F([q(x + w, y + p, z), q(x + w, y, z), q(x + w, y, z + t), q(x + w, y + p, z + t)], .66); F([q(x, y, z + t), q(x + w, y, z + t), q(x + w, y + p, z + t), q(x, y + p, z + t)], 1); if (vis) for (const [a, e, w2, h2, k] of vis) { c.fillStyle = k; const P = [q(x + a, y + p, z + e), q(x + a + w2, y + p, z + e), q(x + a + w2, y + p, z + e + h2), q(x + a, y + p, z + e + h2)]; c.beginPath(); P.forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.fill(); } };
-    const gens = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean), nb = clamp(gens.length - (ane && gens.length > 1 ? 1 : 0), 1, 4), u = 4.6, X0 = M + 34, Y0 = yX - 58, CH = ["#2FA39A", "#D9483B", "#8656C9", "#E8A32E"], CV = ["#4A2E1C", "#22202A", "#B5652B", "#6B3F22"], tot = nb * 11 + (ane ? 20 : 0);
-    const S0 = [X0, Y0]; for (let i = 0; i < Math.ceil(tot / 8); i++) { bx(...S0, u, i * 8 - 1, -3, -8, 8, 9, 6.2, "#8A5F3C"); bx(...S0, u, i * 8 - 1, -3, -1.8, 8, 9, 1.8, A.herbe[0]); }
-    for (let i = 0; i < nb; i++) { const x = i * 11; bx(...S0, u, x + 1, 1, 0, 2.8, 3, 6, "#3A4A8C"); bx(...S0, u, x + 4.2, 1, 0, 2.8, 3, 6, "#34427E"); bx(...S0, u, x + 1, -1.6, 6, 6, 2.6, 6.5, "#B5803F"); bx(...S0, u, x - 1.2, 1, 6, 2.2, 3, 7, CH[i]); bx(...S0, u, x + 1, 1, 6, 6, 3, 7, CH[i]); bx(...S0, u, x + 7, 1, 6, 2.2, 3, 7, CH[i]); bx(...S0, u, x + .8, -.4, 13, 6.4, 6, 6, "#EDB98F", [[1, 2.6, 1.4, 1.2, "#2A2430"], [4, 2.6, 1.4, 1.2, "#2A2430"], [2, .9, 2.4, .8, "#B0705A"]]); bx(...S0, u, x + .5, -.7, 17.2, 7, 6.6, 2.4, CV[i]); }
+    const gens = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean), nb = clamp(gens.length - (ane && gens.length > 1 ? 1 : 0), 1, 4), u = 4.6, X0 = M + 34, Y0 = yX - 58, CH = ["#2FA39A", "#D9483B", "#8656C9", "#E8A32E"], CV = ["#4A2E1C", "#22202A", "#B5652B", "#6B3F22"], velo = d.mode === "velo", auto = d.mode === "road", tot = auto ? 32 : velo ? nb * 19 : nb * 11 + (ane ? 20 : 0);
+    const S0 = [X0, Y0 - Math.max(0, tot - 44) * sn * ti * u];   // l'îlot descend vers la droite : plus haut s'il est long
+    for (let i = 0; i < Math.ceil(tot / 8); i++) { bx(...S0, u, i * 8 - 1, -3, -8, 8, 9, 6.2, "#8A5F3C"); bx(...S0, u, i * 8 - 1, -3, -1.8, 8, 9, 1.8, A.herbe[0]); }
+    const tete = (x, z, i, casque) => { bx(...S0, u, x, -.4, z, 6.4, 6, 6, "#EDB98F", [[1, 2.6, 1.4, 1.2, "#2A2430"], [4, 2.6, 1.4, 1.2, "#2A2430"], [2, .9, 2.4, .8, "#B0705A"]]); bx(...S0, u, x - .3, -.7, z + 4.2, 7, 6.6, 2.4, casque ? CH[(i + 1) % 4] : CV[i]); };
+    // vélos : deux roues carrées, un cadre, une sacoche ; la personne regarde vers nous
+    if (velo) for (let i = 0; i < nb; i++) { const x = i * 19, K = "#26242C", C = CH[(i + 2) % 4], roue = a => { bx(...S0, u, a + 1, 2, 0, 4.4, 1.2, 1.3, K); bx(...S0, u, a, 2, 1, 1.3, 1.2, 4.4, K); bx(...S0, u, a + 5.1, 2, 1, 1.3, 1.2, 4.4, K); bx(...S0, u, a + 1, 2, 5.1, 4.4, 1.2, 1.3, K); bx(...S0, u, a + 2.5, 2, 2.5, 1.4, 1.2, 1.4, "#C9C9CC"); };
+      roue(x); roue(x + 11); bx(...S0, u, x + 3, 2, 3, 6, 1.2, 1.2, C); bx(...S0, u, x + 5.4, 2, 3, 1.2, 1.2, 5, C); bx(...S0, u, x + 6, 2, 6.6, 8, 1.2, 1.2, C); bx(...S0, u, x + 13.4, 2, 5, 1.2, 1.2, 6, C); bx(...S0, u, x - .6, 1.2, 6.6, 4.6, 3, 3.6, "#B5803F");
+      bx(...S0, u, x + 4, 1, 8.2, 5.4, 3, 6.6, CH[i]); bx(...S0, u, x + 13, .2, 10.8, 1.6, 5, 1.2, K); bx(...S0, u, x + 6, 3.2, 6.6, 4.6, 2, 2.4, "#3A4A8C"); bx(...S0, u, x + 8.4, 3.2, 2.2, 2.2, 2, 4.6, "#3A4A8C"); bx(...S0, u, x + 7.4, 3.6, 11.4, 6.4, 1.8, 2, CH[i]); tete(x + 3.6, 14.8, i, true); }
+    // voiture : carrosserie, habitacle vitré avec les voyageurs, valises sur le toit
+    if (auto) { const R = CH[1], K = "#26242C", V = "#BFE6F7", n = clamp(gens.length, 1, 4), vis = [[1.2, .8, 6.6, 4.2, V], [9, .8, 6.6, 4.2, V]]; for (const [i, a] of [12.4, 4.4, 9.4, 1.6].slice(0, n).entries()) vis.push([a, .8, 2.6, 2.8, "#EDB98F"], [a, 3, 2.6, 1.1, CV[i]]);
+      for (const a of [3.4, 18.6]) bx(...S0, u, a, -2.4, 0, 5, 2, 5, K); bx(...S0, u, 0, -2, 2, 28, 7.4, 6, R, [[13.6, 1, .5, 4.6, "#8E2A22"], [15, 3.8, 2, .7, "#F3EFE6"], [0, 2.6, 1, 1.6, "#FFB23E"]]); bx(...S0, u, 27.6, -1.2, 4, 1, 1.6, 1.8, "#FFF3B0"); bx(...S0, u, 27.6, 3, 4, 1, 1.6, 1.8, "#FFF3B0"); bx(...S0, u, 27.8, -2.2, 1.6, 1, 7.8, 1.2, "#D9D9DE");
+      bx(...S0, u, 4, -1.6, 8, 16.8, 6.6, 6, R, vis); bx(...S0, u, 20.6, -1, 8.8, .4, 5.4, 4.2, V); bx(...S0, u, 5.6, -1, 14, 7, 5, 3.4, "#B5803F", [[3, 1.4, 1, 1.2, "#FFE14D"]]); bx(...S0, u, 13.4, -.6, 14, 5, 4.4, 4.6, CH[0]);
+      for (const a of [3.4, 18.6]) { bx(...S0, u, a, 4.4, 0, 5, 1.6, 5, K, [[1.6, 1.6, 1.8, 1.8, "#D9D9DE"]]); } }
+    if (!velo && !auto) for (let i = 0; i < nb; i++) { const x = i * 11; bx(...S0, u, x + 1, 1, 0, 2.8, 3, 6, "#3A4A8C"); bx(...S0, u, x + 4.2, 1, 0, 2.8, 3, 6, "#34427E"); if (d.mode !== "run") bx(...S0, u, x + 1, -1.6, 6, 6, 2.6, 6.5, "#B5803F"); bx(...S0, u, x - 1.2, 1, 6, 2.2, 3, 7, CH[i]); bx(...S0, u, x + 1, 1, 6, 6, 3, 7, CH[i]); bx(...S0, u, x + 7, 1, 6, 2.2, 3, 7, CH[i]); bx(...S0, u, x + .8, -.4, 13, 6.4, 6, 6, "#EDB98F", [[1, 2.6, 1.4, 1.2, "#2A2430"], [4, 2.6, 1.4, 1.2, "#2A2430"], [2, .9, 2.4, .8, "#B0705A"]]); bx(...S0, u, x + .5, -.7, 17.2, 7, 6.6, 2.4, CV[i]); }
     if (ane) { const x = nb * 11 + 1, G = "#8E8798"; for (const [a, b] of [[0, 0], [9, 0], [0, 3.4], [9, 3.4]]) bx(...S0, u, x + a, b - .6, 0, 2, 2, 5, "#6F687A"); bx(...S0, u, x - .5, -1, 5, 12, 6.4, 6, G); bx(...S0, u, x + 2, -1.8, 8, 6, 8, 4, "#C9402F"); bx(...S0, u, x + 10, .4, 9, 3, 3.6, 6, G); bx(...S0, u, x + 10, -.2, 13, 7, 4.8, 4.6, G, [[2.6, 2.4, 1.2, 1.2, "#22202A"]]); bx(...S0, u, x + 15.4, -.4, 12.8, 2.6, 5.2, 3, "#E9E3EE"); bx(...S0, u, x + 10.6, 0, 17.6, 1.4, 1.2, 4, G); bx(...S0, u, x + 10.6, 3, 17.6, 1.4, 1.2, 4, G); } }
 
   // ---- titre : des lettres en blocs d'herbe et de terre

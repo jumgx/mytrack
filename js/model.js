@@ -156,10 +156,12 @@ export function buildModel(state) {
 
   // ---- étapes
   const start = parseDate(state.startDate);
+  // hors chemin balisé, le dernier jour saisi donne la date d'arrivée ; le même jour que le départ : une seule journée (27/12)
+  const last = (state.stages || []).length - 1, fin = start && state.route.source !== "wmt" ? parseDate(state.input?.endDate) : null, end0 = fin && fin >= start ? fin : null;
   const stops = [];
   let prevKm = 0, dayIdx = 0;
   (state.stages || []).forEach((s, k) => {
-    const date = s.date ? parseDate(s.date) : start ? addDays(start, dayIdx) : null;
+    const auto = start && addDays(start, dayIdx), date = s.date ? parseDate(s.date) : end0 && (k === last || auto > end0) ? end0 : auto;
     if (start && !s.date) dayIdx++;
     else if (s.date && start) dayIdx = Math.round((parseDate(s.date) - start) / 864e5) + 1;
     if (s.restAfter) dayIdx++;   // jour de repos après cette étape
@@ -214,7 +216,7 @@ export function buildModel(state) {
   // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (22/12)
   const day = stops.length === 1 && !stops[0].restAfter;
   // deux étapes le même jour (deux sorties assemblées) : un seul jour
-  const nDays = stops.length + stops.filter(s => s.restAfter).length - stops.filter((s, i) => i && s.date && stops[i - 1].date && +s.date === +stops[i - 1].date).length;
+  const nDays = end0 ? Math.round((end0 - start) / 864e5) + 1 : stops.length + stops.filter(s => s.restAfter).length - stops.filter((s, i) => i && s.date && stops[i - 1].date && +s.date === +stops[i - 1].date).length;
   const stagesTxt = (ov.days || T.stagesLabel).replace("{n}", nDays);
 
   let startName = state.start?.name || "";
@@ -247,9 +249,9 @@ export function buildModel(state) {
   const joined = { frontiere: "La frontière", recit: "Le récit", partir: "Partir, arriver" }[styleOf(state.style)];
   if (joined && track.some(p => p[4])) warnings.push(`Vous avez laissé un vide entre deux traces. « ${joined} » a besoin d'une ligne continue : le vide y est relié en ligne droite, sans compter dans les km.`);
 
-  const lastDate = stops.at(-1)?.date || start;
+  const lastDate = end0 || stops.at(-1)?.date || start;
   const model = {
-    day, direct, flat: !prof.length && !enAttente.has(raw), noLine: state.trait === false && !STYLES[styleOf(state.style)].trait, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
+    mode: modeOf(state.mode), day, nDays, direct, flat: !prof.length && !enAttente.has(raw), noLine: state.trait === false && !STYLES[styleOf(state.style)].trait, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops, offsetKm,
     start: { name: startName, label: startLabel, coords, gps, ...mark },
@@ -261,7 +263,7 @@ export function buildModel(state) {
     datesText: state.datesText || datesText(start, lastDate),
     stats: [
       { k: crow ? T.crow : T.stats[0], v: distanceTxt }, { k: T.stats[1], v: dplusTxt },
-      { k: T.stats[2], v: day ? "" : stagesTxt }, { k: T.stats[3], v: topTxt },
+      { k: T.stats[2], v: nDays > 1 || !day && ov.days ? stagesTxt : "" }, { k: T.stats[3], v: topTxt },
     ],
     palette: pal,
     map: state.map || {},
