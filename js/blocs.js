@@ -66,7 +66,9 @@ export async function blocs(c, d, choix, { fit, picto }) {
   const route = new Set(); let av = null;
   for (const p of P0.map(f).concat(d.loop ? [f(P0[0])] : [])) { if (p[4]) av = null; const q = [Math.floor(p[0]), Math.floor(p[1])]; if (av && (q[0] !== av[0] || q[1] !== av[1])) { if (q[0] !== av[0] && q[1] !== av[1]) route.add(av[1] * nx + q[0]); } route.add(q[1] * nx + q[0]); av = q; }
   for (const k of [...route]) if (k % nx < nx - 1) route.add(k + 1);   // deux cubes de large, pour bien le voir
+  if (d.sansTrait) { route.clear(); for (const q of [d.zero, ...d.shown]) { const p = f(d.at(q.km)); route.add(clamp(Math.floor(p[1]), 2, ny - 3) * nx + clamp(Math.floor(p[0]), 2, nx - 3)); } }   // les maisons restent sur la terre ferme
   for (const k of route) if (mer[k]) { mer[k] = 0; Z[k] = 1; }
+  if (d.sansTrait) route.clear();
   // faces : carré de la grille transformé en parallélogramme
   const J = .35 / s, face = (img, x, y, z, ax, ay) => { c.save(); const p = pr(x, y, z), a = pr(...ax), b = pr(...ay); c.transform((a[0] - p[0]) / 8, (a[1] - p[1]) / 8, (b[0] - p[0]) / 8, (b[1] - p[1]) / 8, p[0], p[1]); c.drawImage(img, 0, 0, 8, 8, -J * 8, -J * 8, 8 + J * 16, 8 + J * 16); c.restore(); };
   const cube = (x, y, z, t, w = 1, { sud = t, est = t, dessus = true } = {}) => { if (sud) face(T[sud][1], x, y + w, z + w, [x + w, y + w, z + w], [x, y + w, z]); if (est) face(T[est][2], x + w, y + w, z + w, [x + w, y, z + w], [x + w, y + w, z]); if (dessus) face(T[t][0], x, y, z + w, [x + w, y, z + w], [x, y + w, z + w]); };

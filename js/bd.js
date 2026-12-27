@@ -54,7 +54,7 @@ async function outils(c, d, { fit }) {
     k.pt = s => f(d.at(s.km)); k.its = [d.zero, ...d.shown].slice(d.loop ? 1 : 0).map(s => ({ s, p: k.pt(s).slice(0, 2) })); k.pris = [];
     // étapes très proches : les repères s'écartent de quelques millimètres pour que tous les numéros se lisent
     for (let t = 0; t < 80; t++) for (let i = 0; i < k.its.length; i++) for (let j = 0; j < i; j++) { const a = k.its[i].p, b = k.its[j].p, D = Math.hypot(a[0] - b[0], a[1] - b[1]) || .01; if (D < ecart) { const m = (ecart - D) / 4 / D, u = (a[0] - b[0]) * m, v = (a[1] - b[1]) * m; a[0] += u; a[1] += v; b[0] -= u; b[1] -= v; } }
-    const T = P.filter((_, i) => i % 4 === 0); k.T = T;
+    const T = d.sansTrait ? [] : P.filter((_, i) => i % 4 === 0); k.T = T; if (d.sansTrait) k.P = [];
     k.sur = (b, m = 14) => T.some(t => t[0] > b[0] - m && t[0] < b[2] + m && t[1] > b[1] - m && t[1] < b[3] + m);
     k.pose = (b, m = 6) => b[0] > Math.max(X + 8, d.cote) && b[1] > Y + 8 + haut && b[2] < Math.min(X + w - 8, d.W - d.cote) && b[3] < Y + h - 8 && !k.pris.some(r => b[0] < r[2] + m && b[2] > r[0] - m && b[1] < r[3] + m && b[3] > r[1] - m);
     // noms : boîte (largeur, hauteur) donnée par mesure(s), à la place libre la plus proche du repère
@@ -97,7 +97,7 @@ export async function manga(c, d, choix, aide) {
   const gd = d.large, X0 = M, X1 = gd ? W * .4 : W - M, L1 = X1 - X0, mil = (X0 + X1) / 2;
   c.fillStyle = BL; c.fillRect(0, d.y0, WF, H - d.y0);
   // logo : dans la dernière case en portrait ; en paysage, dans un cartouche au coin de la carte
-  const e = gd ? o.colonne(X0 + 26, X1 - 26, '"Comic Neue"', 700, 38) : o.etapes(X0 + 26, X1 - 26, d.small ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38, undefined, [lg.w, lg.h - 24]), LH = e.z * 2.35, hD = e.n * LH + 56, hC = 150, yD = H - M - hD, xL = W - M - 18 - lg.w; lg.a(xL, H - M - 14 - lg.h); const yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
+  const e = gd ? o.colonne(X0 + 26, X1 - 26, '"Comic Neue"', 700, 38) : o.etapes(X0 + 26, X1 - 26, d.small ? 2 : 3, d.small ? 25 : 20, '"Comic Neue"', 700, 38, undefined, [lg.w, lg.h - 24]), LH = e.z * 2.35, hD = e.n * LH + 56, hC = d.plat ? -G : 150, yD = H - M - hD, xL = W - M - 18 - lg.w; lg.a(xL, H - M - 14 - lg.h); const yC = yD - G - hC, hA = gd ? yC - M - 2 : H * .205, yB = M + hA + G;
   const cadre = (P, dessin) => { c.save(); o.poly(P); c.clip(); dessin(); c.restore(); o.poly(P); c.strokeStyle = N; c.lineWidth = 6; c.lineJoin = "miter"; c.stroke(); };
   // ---- case 1 : le titre, sur des lignes de vitesse
   const st = d.y0 < 0, HA = st ? d.y0 - 12 : M, A = [[X0, HA], [X1, HA], [X1, M + hA - (gd ? 22 : 34)], [X0, M + hA + 8]], cx = mil, cy = M + hA * .46;
@@ -111,7 +111,7 @@ export async function manga(c, d, choix, aide) {
     if (d.rest) { const t = d.rest.toUpperCase(), z2 = o.taille(t, 40, 14, z => `${z}px ${TI}`, L1 * .75), w = o.larg(t, `${z2}px ${TI}`); c.fillStyle = N; c.fillRect(-w / 2 - 22, z * .2, w + 44, z2 * 1.45); o.t(t, 0, z * .2 + z2 * 1.08, `${z2}px ${TI}`, BL, { al: "center" }); } c.restore();
   });
   // ---- case 2 : la carte, à l'encre et à la trame
-  const hB = yC - G - yB, B = gd ? [[X1 + G, M], [W - M, M], [W - M, H - M], [X1 + G, H - M]] : [[M, yB + 10], [W - M, yB - 32], [W - M, yC - G - 22], [M, yC - G + 8]], k = await o.carte(...(gd ? [X1 + G, M, W - M - X1 - G, H - 2 * M] : [M, yB - 32, W - 2 * M, hB + 42]), [.17, 78], 2, 31);
+  const hB = yC - G - yB, B = gd ? [[X1 + G, M], [W - M, M], [W - M, H - M], [X1 + G, H - M]] : [[M, yB + 10], [W - M, yB - 32], [W - M, yC - G - (d.plat ? 0 : 22)], [M, yC - G + (d.plat ? 0 : 8)]], k = await o.carte(...(gd ? [X1 + G, M, W - M - X1 - G, H - 2 * M] : [M, yB - 32, W - 2 * M, hB + 42]), [.17, 78], 2, 31);
   if (gd) k.pris.push(lg.b);
   cadre(B, () => {
     c.fillStyle = BL; c.fillRect(0, 0, W, H); k.aplats(["#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF"], "#FFFFFF", [N, 1.3]);
@@ -136,7 +136,8 @@ export async function manga(c, d, choix, aide) {
     for (const s of d.many ? d.stops.filter(s => s.onMap === false) : []) { const p = k.pt(s); o.disc(...p, 6, N); o.disc(...p, 3, BL); }
     for (const { s, p } of k.its) { o.disc(...p, 16, BL); o.disc(...p, 13.5, s.n ? R : N); if (s.n && !d.day) o.t(String(s.n), p[0], p[1] + 5.5, `15px ${TI}`, BL, { al: "center" }); else o.disc(...p, 5, BL); }
   });
-  // ---- case 3 : le regard ; case 4 : la marche, sur le vrai profil
+  // ---- case 3 : le regard ; case 4 : la marche, sur le vrai profil. Sans altitudes, la carte prend leur place.
+  if (!d.plat) {
   const xs = X0 + L1 * .39, zo = Math.min(1, L1 / 1047 * 1.12), C1 = [[M, yC + 2 + 18], [xs + 12, yC], [xs - 32, yC + hC], [M, yC + hC]], C2 = [[xs + 12 + G, yC - 1], [X1, yC - 9], [X1, yC + hC], [xs - 32 + G, yC + hC]];
   cadre(C1, () => {
     c.fillStyle = BL; c.fillRect(0, 0, W, H); o.trame(M, yC, xs + 20, yC + 60, 7, N, (x, y) => clamp(.5 - (y - yC) / 110, 0, .6));
@@ -154,6 +155,7 @@ export async function manga(c, d, choix, aide) {
     if (ane) { silAne(c, x, sol(x) + 3, 1.05, N, BL); x += 64; } for (let i = 0; i < nb; i++) { silMarche(c, x, sol(x) + 4, 1.05 - (i % 2) * .1, N, BL); x += 44; }
     c.save(); c.translate(X1 - 142, yC + 50); c.rotate(-.12); o.t("ザッ", 0, 0, `44px ${TI}`, R, { bords: [[BL, 12]] }); o.t("ザッ", 62, 26, `30px ${TI}`, R, { bords: [[BL, 10]] }); c.restore();   // bruit de pas sur les cailloux
   });
+  }
   // ---- case 5 : les étapes
   cadre([[X0, yD], [X1, yD], [X1, yD + hD], [X0, yD + hD]], () => {
     c.fillStyle = BL; c.fillRect(0, 0, W, H);
@@ -191,7 +193,7 @@ export async function kawaii(c, d, choix, aide) {
   // fond vichy
   c.fillStyle = "#FFFFFF"; c.fillRect(0, d.y0, WF, HF - d.y0); const v = 26, v0 = -Math.ceil(-d.y0 / v / 2) * v * 2; c.fillStyle = A.fond2; c.globalAlpha = .5; for (let x = 0; x < WF; x += v * 2) c.fillRect(x, d.y0, v, HF - d.y0); for (let y = v0; y < HF; y += v * 2) c.fillRect(0, y, WF, v); c.globalAlpha = 1;
   if (d.y0) for (const [x, y, z, f] of [[.2, .62, 1.7, 1], [.72, .4, 1.3], [.9, .8, .9]]) { nuage(W * x, d.y0 * y, z, f); }   // Story : nuages dans la bande du haut
-  const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = gd ? o.colonne(X0 + 30, X1 - 30, "Fredoka", 500, 42) : o.etapes(X0 + 30, X1 - 30, d.small ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42, undefined, [lg.w - 10, lg.h + 4]), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 34 - hL, hP = 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
+  const M = 44, gd = d.large, X0 = M, X1 = gd ? W * .41 : W - M, mil = (X0 + X1) / 2, e = gd ? o.colonne(X0 + 30, X1 - 30, "Fredoka", 500, 42) : o.etapes(X0 + 30, X1 - 30, d.small ? 2 : 3, d.small ? 25 : 20, "Fredoka", 500, 42, undefined, [lg.w - 10, lg.h + 4]), LH = e.z * 2.4, hL = e.n * LH + 34, yL = H - 34 - hL, hP = d.plat ? 40 : 118, T = d.rest ? d.ref : d.title, z = o.taille(T, d.rest ? 118 : 84, 26, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : d.rest ? 150 : 40)), y = (d.rest ? 34 + z * .86 : 40 + z) + (gd ? 20 : 0),
     z2 = d.rest ? o.taille(d.rest, d.small ? 32 : 38, 14, z => `${z}px ${TI}`, X1 - X0 - (gd ? 30 : 250)) : 0, yM = gd ? M : Math.max(H * .15, y + z2 * 1.5 + 44), hM = gd ? H - 2 * M : yL - hP + 14 - yM, xM = gd ? X1 + 34 : M, wM = W - M - xM;
   let yP = yM;   // hauteur du bandeau des marcheurs
   // ---- titre
@@ -218,7 +220,7 @@ export async function kawaii(c, d, choix, aide) {
   c.restore(); d.pilule();
   // ---- profil : une chaîne de collines, et les marcheurs
   c.save(); c.beginPath(); c.rect(0, 0, gd ? xM - 17 : WF, H); c.clip();
-  { const { v: V } = o.profil(200), xa = 0, LH2 = gd ? xM - 17 : WF, xb = LH2, yb = yL + 60, Y = i => yL - 18 - V[clamp(Math.round(i), 0, V.length - 1)] * (hP - 52), L = V.map((_, i) => [xa + (xb - xa) * i / (V.length - 1), Y(i)]); o.poly([[xa, yb], ...L, [xb, yb]]); c.strokeStyle = "#FFFFFF"; c.lineWidth = 16; c.lineJoin = "round"; c.stroke(); c.fillStyle = A.arbre; c.fill();
+  if (!d.plat) { const { v: V } = o.profil(200), xa = 0, LH2 = gd ? xM - 17 : WF, xb = LH2, yb = yL + 60, Y = i => yL - 18 - V[clamp(Math.round(i), 0, V.length - 1)] * (hP - 52), L = V.map((_, i) => [xa + (xb - xa) * i / (V.length - 1), Y(i)]); o.poly([[xa, yb], ...L, [xb, yb]]); c.strokeStyle = "#FFFFFF"; c.lineWidth = 16; c.lineJoin = "round"; c.stroke(); c.fillStyle = A.arbre; c.fill();
     const sol = x => Y(x / LH2 * (V.length - 1)); let x = 82; const nb = clamp(o.gens.length - (ane && o.gens.length > 1 ? 1 : 0), 1, 5);
     for (let i = 0; i < nb; i++) { mimi(c, x, sol(x) + 4, 1.12, A.pastilles[i], A.texte, visage, o); x += 66; } if (ane) mimiAne(c, x + 14, sol(x + 14) + 4, 1.12, A.texte, visage, o);
     for (const s of d.shown) { const x = s.km / d.totalKm * (LH2 - 64) + 24; if (x < 82 + (nb + ane) * 66 + 20) continue; c.strokeStyle = "#FFFFFF"; c.lineWidth = 4; c.beginPath(); c.moveTo(x, sol(x)); c.lineTo(x, sol(x) - 26); c.stroke(); coeur(x, sol(x) - 32, 8, past(s)); } }

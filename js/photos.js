@@ -82,13 +82,13 @@ export async function partir(c, d, { fit, line, fitTxt, poserNoms, nord }) {
   fond(c, d, "arrivee", Math.max(0, xg - 1), WF, "La photo de l'arrivée");
   c.save(); line(c, [[-2, d.y0 - 2], ...all, [-2, HF + 2]]); c.closePath(); c.clip(); fond(c, d, "depart", 0, Math.min(WF, xd + 1), "La photo du départ"); c.restore();
   bas(c, d, H * .68);   // le trait s'arrête au-dessus des mentions
-  trait(c, line, [...all.slice(0, -1), [n.at(-1)[0], H - 6]], 6); if (d.loop) trait(c, line, P, 6);
+  if (!d.sansTrait) { trait(c, line, [...all.slice(0, -1), [n.at(-1)[0], H - 6]], 6); if (d.loop) trait(c, line, P, 6); }
   // noms : les deux bouts sont écrits en bas
   const pos = s => f(R(d.at(s.km))), der = d.stops.length;
   if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => rond(c, pos(s), 3.5));
   const it = d.shown.filter(s => s.n < der).map(s => ({ s, p: pos(s) })); it.forEach(o => rond(c, o.p, 7));
   rond(c, P[0], 11); rond(c, P.at(-1), 11);
-  poserNoms(c, d, it, [...all.filter((_, i) => i % 3 === 0), ...(d.loop ? P.filter((_, i) => i % 3 === 0) : [])], { S: it.length > 11 ? 16 : 18, F, INK: "#fff", halo: HALO, bas: haut, r: 7, gras: 400 });
+  poserNoms(c, d, it, d.sansTrait ? [] : [...all.filter((_, i) => i % 3 === 0), ...(d.loop ? P.filter((_, i) => i % 3 === 0) : [])], { S: it.length > 11 ? 16 : 18, F, INK: "#fff", halo: HALO, bas: haut, r: 7, gras: 400 });
   if (rot) nord(c, 72, 84, rot, "#fff", F);
   // bas de l'affiche : départ à gauche, arrivée à droite, de part et d'autre du chemin
   const fin = d.stops.at(-1), g = Math.max(150, xe - M - 26), dr = Math.max(150, W - M - xe - 26), leg = k => d.photos?.[k]?.leg === false ? "" : d.photos?.[k]?.text || legende(k, d, d.photos?.[k]);
@@ -113,11 +113,11 @@ export async function pleine(c, d, { fit, line, txt, fitTxt, fitSize, poserNoms,
   // chemin, nord en haut
   const P0 = d.samp(0, d.totalKm, .08, 3), X = P0.map(p => p[0]), Y = P0.map(p => p[1]), ext = a => a.reduce((m, v) => Math.max(m, v), -9) - a.reduce((m, v) => Math.min(m, v), 9), debout = ext(Y) > ext(X) * .8;
   const y0 = yT + 62, y1 = Math.min(y, lg.y) - 46, h = Math.min((y1 - y0), H * (d.large ? .5 : debout ? .4 : .27)), yy = y0 + Math.max(0, y1 - h - y0) * Math.min(1, Math.max(0, +s.pos || 0));   // pos : hauteur du chemin, 0 en haut, 1 en bas
-  const f = fit(P0, W * .14, yy, W * .72, h), P = P0.map(f), it = [d.zero, d.stops.at(-1)].slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
+  const f = fit(P0, W * .14, yy, W * .72, h), P = P0.map(f), it = (d.sansTrait ? [d.zero, ...d.shown] : [d.zero, d.stops.at(-1)]).slice(d.loop ? 1 : 0).map(s => ({ s, p: f(d.at(s.km)) }));
   const ici = s.id && s.show !== false && s.km != null && s.km >= 0 && s.km <= d.totalKm ? f(d.at(s.km)) : null;
-  trait(c, line, P, 7, () => { if (d.loop) boucler(c, P); });
+  if (d.sansTrait) { P.length = 0; if (d.many) d.stops.filter(s => s.onMap === false).forEach(s => rond(c, f(d.at(s.km)), 4)); } else trait(c, line, P, 7, () => { if (d.loop) boucler(c, P); });
   for (const o of it) rond(c, o.p, 10);
   if (ici) rond(c, ici, 11);
-  poserNoms(c, d, it, P.filter((_, i) => i % 3 === 0), { S: 27, F, INK: "#fff", halo: "rgba(12,10,8,.32)", bas: y1 + 40, r: 10, gras: 700, evite: ici ? [[ici[0] - 14, ici[1] - 14, ici[0] + 14, ici[1] + 14]] : [] });
+  poserNoms(c, d, it, P.filter((_, i) => i % 3 === 0), { S: it.length > 8 ? 20 : it.length > 4 ? 23 : 27, F, INK: "#fff", halo: "rgba(12,10,8,.32)", bas: y1 + 40, r: 10, gras: 700, evite: ici ? [[ici[0] - 14, ici[1] - 14, ici[0] + 14, ici[1] + 14]] : [] });
   return { logo: { blanc: true } };
 }

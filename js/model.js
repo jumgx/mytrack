@@ -1,6 +1,6 @@
 // Transforme les données saisies (state) en tout ce qu'il faut pour dessiner l'affiche.
 
-import { PALETTES, DEFAULTS, paletteFor, styleOf, textSizeOf } from "./config.js";
+import { PALETTES, DEFAULTS, paletteFor, styleOf, textSizeOf, STYLES } from "./config.js";
 import { withKm, distKm, profile, elevationGain, maxElevation, hasElevation, rawPoint } from "./gpx.js";
 import { storyText } from "./recit.js";
 
@@ -103,6 +103,8 @@ function nearestIndex(track, lat, lon, from = 0) {
 }
 
 export const NO_ELEVATION = "Pas d'altitudes sur ce tracé : profil, dénivelé et point culminant indisponibles.";
+// Tracés dont les altitudes (ou la route) sont en train d'arriver : la mise en page garde la place du profil, pour ne pas sauter deux fois
+export const enAttente = new WeakSet();
 const fullCache = new WeakMap();
 export function buildModel(state) {
   T = LANGS[state.lang] || LANGS.fr;
@@ -192,19 +194,23 @@ export function buildModel(state) {
   // ---- chiffres
   const prof = hasElevation(track) ? profile(track, 0.25) : [];
   // étapes reliées en ligne droite : ni profil ni dénivelé, et des km à vol d'oiseau, sauf ceux que la personne a saisis
-  const direct = state.route.source === "direct", typedKm = s => s.km !== "" && s.km != null;
-  const crow = direct && !state.overrides?.distance && !(state.stages || []).every(typedKm);
+  const main = state.route.source === "direct", route = main && state.route.by === "route", direct = main && !route, typedKm = s => s.km !== "" && s.km != null;
+  const calc = state.route.calc, crow = (direct || route && (!!calc?.err || calc?.gaps?.length >= Math.max(1, (state.stages || []).length))) && !state.overrides?.distance && !(state.stages || []).every(typedKm);
   if (direct) warnings.push(`Étapes reliées en ligne droite${crow ? " : les km sont à vol d'oiseau. Tapez vos vrais km dans chaque étape, ou la distance totale dans les réglages." : "."}`);
-  else if (!prof.length) warnings.push(NO_ELEVATION);
+  else if (route && !enAttente.has(raw)) {
+    const g = state.route.calc?.gaps || [];
+    warnings.push(state.route.calc?.err ? "Le calcul de route ne répond pas pour l'instant : vos étapes sont reliées en ligne droite. Pour réessayer, touchez « Par la route » dans Réglages." : g.length ? `Pas de route trouvée pour ${g.join(", ")} : relié en ligne droite, donc sans courbe d'altitude.` : "Tracé calculé à pied par les routes et les chemins d'OpenStreetMap : ce n'est pas forcément celui que vous avez suivi.");
+  }
+  if (!direct && !prof.length && !state.route.calc?.gaps?.length && !state.route.calc?.err) warnings.push(NO_ELEVATION);
   for (const st of stops) st.dplus = prof.length ? elevationGain(prof.filter(p => p[0] >= st.prevKm && p[0] <= st.km)) : null;
   const trackKm = track.at(-1)[3];
   const sumKm = stops.reduce((a, s) => a + s.dist, 0);
   const totalKm = stops.length ? sumKm : trackKm;
   const ov = state.overrides || {};
   const distanceTxt = ov.distance || `${nf(totalKm)} km`;
-  const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : direct ? "" : "—");
+  const dplusTxt = ov.dplus || (prof.length ? `≈ ${nf(Math.round(elevationGain(prof) / 100) * 100)} m` : enAttente.has(raw) ? "—" : "");
   const topEle = maxElevation(track);
-  const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : direct ? "" : "—");
+  const topTxt = ov.top || (topEle != null ? `${nf(topEle)} m` : enAttente.has(raw) ? "—" : "");
   // rando à la journée : pas de compte ni de frise des étapes, mais départ et arrivée avec leurs coordonnées (22/12)
   const day = stops.length === 1 && !stops[0].restAfter;
   // deux étapes le même jour (deux sorties assemblées) : un seul jour
@@ -243,7 +249,7 @@ export function buildModel(state) {
 
   const lastDate = stops.at(-1)?.date || start;
   const model = {
-    day, direct, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
+    day, direct, flat: !prof.length && !enAttente.has(raw), noLine: state.trait === false && !STYLES[styleOf(state.style)].trait, crow: crow ? T.crow.charAt(0).toLowerCase() + T.crow.slice(1) : "", textScale: textSizeOf(state.textSize?.[styleOf(state.style)]),
     warnings, lang: state.lang || "fr",
     track, profile: prof, totalKm: trackKm, stops, offsetKm,
     start: { name: startName, label: startLabel, coords, gps, ...mark },

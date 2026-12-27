@@ -80,7 +80,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
 
   // ---------------------------------------------------------------- composition
   const l = d.bouts || d.shown, cols = Math.max(1, Math.floor((W - RD - 30) / (l.length > 12 && !d.small ? 84 : 108))), rows = Math.ceil(l.length / cols);
-  const ref = d.rest ? d.ref : "", nom = d.rest || d.title, PH = 66 + rows * 17 + (d.names ? 9 : 0), SH = d.large ? 48 : 62, MH = H - PH - SH;
+  const ref = d.rest ? d.ref : "", nom = d.rest || d.title, PH = 66 + rows * 17 + (d.names ? 9 : 0), SH = d.plat ? 0 : d.large ? 48 : 62, MH = H - PH - SH;
 
   // ---------------------------------------------------------------- terrain
   const P0 = d.samp(0, d.totalKm, .05, 1.5, 9000), lg = d.lg.b.map(v => L(v / z)), f = cadrer(P0, (W - RD) * (d.large ? .22 : .2), 22, (W - RD) * (d.large ? .56 : .6), MH - 38, lg, 8), P = P0.map(f);
@@ -105,6 +105,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
   // ---------------------------------------------------------------- chemin
   const pres = new Uint8Array(W * MH), tr = [];
   for (let i = 1; i < P.length; i++) { if (P[i][4]) continue; const [a, b] = [P[i - 1], P[i]], k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1; for (let t = 0; t < k; t++) { const p = [L(a[0] + (b[0] - a[0]) * t / k), L(a[1] + (b[1] - a[1]) * t / k)], e = tr.at(-1); if (!e || e[0] !== p[0] || e[1] !== p[1]) tr.push(p); } }
+  if (d.sansTrait) tr.length = 0;
   for (const [x, y] of tr) for (let j = -7; j <= 9; j++) for (let i = -6; i <= 6; i++) if (x + i >= 0 && x + i < W && y + j >= 0 && y + j < MH) pres[(y + j) * W + x + i] = 1;
   for (const [x, y] of tr) for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j <= 9) px(x + i, y + j, A.cheminB, 0);
   for (const [x, y] of tr) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) px(x + i, y + j, A.chemin, 1);
@@ -144,6 +145,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
   // ---------------------------------------------------------------- profil : le niveau à parcourir
   const Y0 = MH, base = Y0 + SH; for (let y = Y0; y < base; y++) for (let x = 0; x < W; x++) { const t = (y - Y0) / SH; px(x, y, A.ciel[t < .3 ? 0 : t < .6 ? 1 : 2], .72 + t * .28, true); }
   rect(0, Y0 - 1, W, 1, A.encre, 0);
+  if (SH) {
   const noms = d.names.split(/\s*(?:,|&|\+|\bet\b|\band\b|\by\b)\s*/i).filter(Boolean), ane = picto === "ane", nbM = clamp(noms.length - (ane && noms.length > 1 ? 1 : 0), 1, 6), xa = 12 + nbM * 12 + (ane ? 18 : 0), xb = W - RD - 26, K = 6;
   const prof = d.samp(0, d.totalKm, d.totalKm / (xb - xa)), alt = prof.map(p => p[2] ?? 0), mi = Math.min(...alt), ma = Math.max(...alt), sommet = alt.indexOf(ma);
   const hx = x => { const i = clamp(L((x - xa) / (xb - xa) * (alt.length - 1)), 0, alt.length - 1); return L(K + (alt[i] - mi) / Math.max(ma - mi, 150) * (SH - 30)); };
@@ -154,6 +156,7 @@ export async function pixel(c, d, choix, { fit, contraste, picto, cadrer }) {
   for (let i = 0; i < nbM; i++) { const x = 9 + (ane ? 18 : 0) + i * 12; sprite("marcheur", x, base - hx(x), { o: { 1: A.quatre ? A.quatre[i % 2 ? 2 : 3] : CHEMISES[i], 2: "#3A4A8C", E: CHAPEAUX[i], G: "#F5C79A", S: "#7A4326" } }); }
   if (ane) sprite("ane", 10, base - hx(10));
   { const x = clamp(xk(prof[sommet][3]), 40, W - 60), t = `${d.num(L(ma))} m`; if (d.hasEle) ecrire(t, x, base - hx(x) - 13, A.encre, { al: "c" }); }
+  }
   // ---------------------------------------------------------------- panneau
   rect(0, base, W, PH, A.fond, .02); rect(0, base, W, 1, A.encre, 0);
   const B = [8, base + 6, W - RD - 16, PH - 13]; for (const [e, ep] of [[0, 2], [3, 1]]) { const [x, y, w, h] = [B[0] + e, B[1] + e, B[2] - 2 * e, B[3] - 2 * e]; rect(x + 1, y, w - 2, ep, A.cadre, 1); rect(x + 1, y + h - ep, w - 2, ep, A.cadre, 1); rect(x, y + 1, ep, h - 2, A.cadre, 1); rect(x + w - ep, y + 1, ep, h - 2, A.cadre, 1); }

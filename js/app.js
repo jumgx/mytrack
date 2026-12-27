@@ -6,8 +6,8 @@ import { loadSalon, drawSalon } from "./salon.js";
 import { createZoom } from "./zoom.js";
 import { parseGpx, distKm, withKm, rawPoint, sift, thin } from "./gpx.js";
 import { geocode, fillElevationOpenMeteo, suggestPlaces, placesAround } from "./sources.js";
-import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, findStep, straightLine, autoRegions, properName, grRefFor } from "./generate.js";
-import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION } from "./model.js";
+import { nearest, goesToEnd, spotsBetween, isLoop, findPlace, commonRoutes, chainedRoutes, loadChain, loadOrientedRoute, placesForTrack, splitStages, findStep, straightLine, roadLine, autoRegions, properName, grRefFor } from "./generate.js";
+import { buildModel, parseDate, LANGS, maxNamed, NO_ELEVATION, enAttente } from "./model.js";
 import { renderPoster, designToLatLon, posterFonts, drawIcon, photoBox } from "./poster.js";
 import { legende } from "./photos.js";
 import { lireExif } from "./exif.js";
@@ -41,6 +41,7 @@ const blank = () => ({
   story: "", storySeed: 0,   // texte du récit : vide = texte proposé (js/recit.js) ; storySeed : tirage des blagues
   textSize: {},   // taille des textes, par style (1 = normale)
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
+  trait: true,   // false : l'affiche ne montre que les points, sans le tracé (27/12)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
   photos: { depart: newSlot(), arrivee: newSlot(), pleine: newSlot() },   // photos des styles « Partir, arriver » et « Pleine page »
@@ -62,7 +63,7 @@ function save() {
 // (villages, altitudes du tracé) ni l'ordre des clés, que « Annuler » modifie.
 function stamp(p = state) {
   const { places, ...rest } = p;
-  if (rest.route) rest.route = { ...rest.route, points: undefined };
+  if (rest.route) rest.route = { ...rest.route, points: undefined, calc: undefined };
   return JSON.stringify(rest, (k, v) => v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
 }
 let saveTimer;
@@ -72,13 +73,50 @@ function changed({ preview = true } = {}) {
   if (preview) schedulePreview();
 }
 
-// Étapes saisies à la main, hors chemin balisé (23/12) : le tracé est refait dès qu'un lieu change
+// Étapes saisies à la main, hors chemin balisé (23/12) : le tracé est refait dès qu'un lieu change.
+// route.by === "route" (27/12) : elles sont reliées par la route la plus courte à pied, sinon à vol d'oiseau
 const isDirect = () => state.route?.source === "direct";
 function syncDirect() {
   if (!isDirect()) return;
+  if (byRoad()) return syncRoad();
+  delete state.route.calc;
   const pts = straightLine([state.start, ...state.stages]), old = state.route.points || [];
   if (pts.length < 2 || pts.length === old.length && pts.every((p, i) => p[0] === old[i][0] && p[1] === old[i][1])) return;
   state.route.points = pts;
+}
+
+const byRoad = () => isDirect() && state.route.by === "route";
+// Route et altitudes arrivent après coup ; en attendant, les étapes sont reliées en ligne droite.
+// route.calc : { key : lieux reliés, gaps : étapes sans route, err : service en panne, done : altitudes comprises }
+const roadKey = s => [s.start, ...s.stages].filter(p => p?.lat != null).map(p => (+p.lat).toFixed(5) + "," + (+p.lon).toFixed(5)).join(";");
+let roadTried = "";   // déjà demandé depuis l'ouverture de la page : pas de nouvel essai à chaque lettre tapée
+function syncRoad() {
+  const key = roadKey(state), old = state.route.calc;
+  if (old?.key === key && (old.done || roadTried === key)) return;
+  const places = [state.start, ...state.stages].map(p => ({ name: p.name, lat: p.lat, lon: p.lon })), pts = straightLine(places);
+  if (pts.length < 2) return;
+  if (old?.key !== key) state.route.points = pts;
+  state.route.calc = { key }; roadTried = key;
+  const job = elevJob = { points: state.route.points, road: true }; enAttente.add(job.points);
+  const poser = (points, calc) => {
+    enAttente.delete(job.points);
+    if (state.route?.points !== job.points) return false;
+    job.points = state.route.points = points; state.route.calc = { key, ...calc }; schedulePreview();
+    return true;
+  };
+  job.done = (async () => {
+    try {
+      const { points, gaps } = await roadLine(places);
+      if (!gaps.length) enAttente.add(points);
+      if (!poser(points, { gaps, done: gaps.length > 0 }) || gaps.length) return;
+      job.road = false;
+      const full = structuredClone(points);
+      await fillElevationOpenMeteo(full);
+      full.forEach(p => { if (p[2] != null) p[2] = Math.round(p[2]); });
+      poser(full, { gaps, done: full.some(p => p[2] != null) });
+    } catch (e) { console.warn("Route non calculée :", e); poser(straightLine(places), { err: true }); }
+    finally { if (elevJob === job) elevJob = null; if (state.route?.calc?.key === key) save(); telecharger.render(); }
+  })();
 }
 
 // Altitudes : elles arrivent après le tracé (voir loadOrientedRoute). L'affiche est déjà modifiable ;
@@ -87,8 +125,9 @@ let elevJob = null;
 const elevPending = () => !!elevJob && state.route?.points === elevJob.points;
 function followElevation(r) {
   if (!r.elevation) return;
-  const job = elevJob = { points: r.points };
+  const job = elevJob = { points: r.points }; enAttente.add(r.points);
   job.done = r.elevation.then(pts => {
+    enAttente.delete(job.points);
     if (state.route?.points === job.points) { state.route.points = pts; schedulePreview(); }
     if (elevJob === job) elevJob = null;
     telecharger.render();
@@ -324,7 +363,7 @@ let sameTrip = false;   // « Modifier les quatre infos » : même rando, on gar
 function fillInfos(keep) {
   sameTrip = keep;
   if (!keep) tried = "";
-  manual.on = keep && isDirect();
+  manual.on = keep && isDirect(); if (manual.on) manual.by = byRoad() ? "route" : "vol";
   $("manual-list").innerHTML = "";
   if (keep) picked = { style: styleOf(state.style), colors: { ...state.styleColors } };
   renderPick();
@@ -359,10 +398,10 @@ function foundState(st) {
   $("form-infos").dataset.st = st; genLabel();
   box.classList.toggle("none", st === "none");
   box.querySelector(".found-fix").hidden = st !== "none";
-  $("btn-manual").hidden = !detect.a || !detect.b;   // lieux introuvables : rien à relier
+  for (const id of ["btn-road", "btn-crow"]) $(id).hidden = !detect.a || !detect.b;   // lieux introuvables : rien à relier
   $("manual").hidden = st !== "direct";
   $("btn-generate").disabled = st === "none";
-  $("btn-generate").title = st === "none" ? "Il faut d'abord un chemin : saisissez vos étapes, changez le départ ou l'arrivée, ou importez vos GPX" : "";
+  $("btn-generate").title = st === "none" ? "Il faut d'abord un tracé : choisissez comment relier vos lieux, changez le départ ou l'arrivée, ou importez vos GPX" : "";
   if (st !== "ok") drawMinimap(null);
   updateDays();
 }
@@ -424,7 +463,7 @@ function detectRoute(ev) {
       if (!routes.length) {
         const abroad = !inFrance(a) || !inFrance(b);
         $("found-name").textContent = abroad ? NOT_YET.title : "Aucun chemin balisé commun";
-        $("found-sub").textContent = abroad ? NOT_YET.sub : "Saisissez vos étapes, on les relie en ligne droite. Vous pouvez aussi vérifier l'orthographe des deux lieux, ou importer vos traces GPX.";
+        $("found-sub").textContent = abroad ? NOT_YET.sub : "Comment relier vos lieux ? Vous pourrez ajouter vos étapes. Vérifiez aussi l'orthographe des deux noms, ou importez vos traces GPX.";
         if (manual.on) openManual(false); else foundState("none");
         return;
       }
@@ -448,11 +487,11 @@ function detectRoute(ev) {
 // Hors de France, seules les grandes voies vers Compostelle sont connues pour l'instant
 const NOT_YET = {
   title: "Cette voie n'est pas encore référencée… mais c'est pour bientôt !",
-  sub: "Nos baliseurs ont lacé leurs chaussures et sont partis la reconnaître, crédenciale en poche. Pour l'instant, on connaît les chemins de France, le Camino Francés depuis Saint-Jean-Pied-de-Port et le Camino del Norte depuis Irun. En attendant, saisissez vos étapes, on les relie en ligne droite. Ou importez vos GPX.",
+  sub: "Nos baliseurs ont lacé leurs chaussures et sont partis la reconnaître, crédenciale en poche. Pour l'instant, on connaît les chemins de France, le Camino Francés depuis Saint-Jean-Pied-de-Port et le Camino del Norte depuis Irun. En attendant, on peut relier vos lieux par la route ou à vol d'oiseau. Ou importez vos GPX.",
 };
 
-// ---------------------------------------------------------------- étapes saisies à la main, reliées en ligne droite
-const manual = { on: false };
+// ---------------------------------------------------------------- étapes saisies à la main, reliées par la route ou à vol d'oiseau
+const manual = { on: false, by: "route", n: 0 };
 const stepInputs = () => [...$("manual-list").querySelectorAll("input")];
 function addStep(name = "", after = null) {
   const li = document.createElement("li"), n = "step-" + (addStep.n = (addStep.n || 0) + 1);
@@ -478,16 +517,32 @@ function addStep(name = "", after = null) {
 function labelSteps() { stepInputs().forEach((el, i) => el.setAttribute("aria-label", `Étape ${i + 1}`)); }
 function openManual(focus = true) {
   manual.on = true;
-  $("found-name").textContent = "Vos étapes, reliées en ligne droite";
-  $("found-sub").textContent = `Ajoutez vos étapes entre ${$("in-from").value.trim()} et ${$("in-to").value.trim()}, dans l'ordre de la marche.`;
+  $("found-sub").textContent = `Si vous voulez, ajoutez vos étapes entre ${$("in-from").value.trim()} et ${$("in-to").value.trim()}, dans l'ordre de la marche.`;
   $("found-choice").hidden = true;
   if (!stepInputs().length) addStep();
   foundState("direct"); manualMap();
-  if (focus) (stepInputs().find(el => !el.value) || stepInputs()[0]).focus();
+  if (focus) $("manual-by").querySelector("[aria-checked=true]").focus();
 }
+function chooseManual(by) { manual.by = by; manualMap(); }
 function manualMap() {
-  const pts = straightLine([$("in-from")._pick || detect.a, ...stepInputs().map(el => el._pick), $("in-to")._pick || detect.b]);
+  const road = manual.by === "route", places = [$("in-from")._pick || detect.a, ...stepInputs().map(el => el._pick), $("in-to")._pick || detect.b], pts = straightLine(places), n = ++manual.n;
+  $("found-name").textContent = road ? "Vos étapes, reliées par la route" : "Vos étapes, reliées à vol d'oiseau";
+  for (const b of $("manual-by").children) b.setAttribute("aria-checked", b.dataset.by === manual.by);
+  radioKeys($("manual-by"));
   drawMinimap(pts.length > 1 ? pts : null);
+  const note = t => { $("manual-note").textContent = t; }, km = p => Math.round(withKm(p).at(-1)[3]).toLocaleString("fr-FR");
+  if (pts.length < 2) return note("");
+  if (!road) return note(`${km(pts)} km à vol d'oiseau, sans courbe d'altitude. Vous pourrez ensuite taper vos vrais km.`);
+  note("Calcul de la route…");
+  clearTimeout(manual.t);
+  manual.t = setTimeout(async () => {
+    let t; try {
+      const r = await roadLine(places); if (n !== manual.n) return;
+      drawMinimap(r.points);
+      t = r.gaps.length ? `Pas de route trouvée pour ${r.gaps.join(", ")} : ce sera une ligne droite, sans courbe d'altitude.` : `${km(r.points)} km à pied, par les routes et les chemins. Le trajet est calculé : ce n'est pas forcément le vôtre.`;
+    } catch { t = "Le calcul de route ne répond pas pour l'instant. Réessayez dans un instant, ou choisissez « À vol d'oiseau »."; }
+    if (n === manual.n) note(t);
+  }, 500);
 }
 // Affiche à partir des étapes saisies : chaque lieu est retrouvé dans OpenStreetMap
 async function buildDirect(input, say) {
@@ -502,8 +557,14 @@ async function buildDirect(input, say) {
   };
   const a = await find($("in-from"), []), b = await find($("in-to"), []), mid = [];
   for (const el of stepInputs().filter(el => el.value.trim())) mid.push(await find(el, [a, ...mid, b]));
-  const stops = [...mid, b], pts = straightLine([a, ...stops]);
+  const stops = [...mid, b]; let pts = straightLine([a, ...stops]);
   if (pts.length < 2) throw new Error("Le départ et l'arrivée sont au même endroit : ajoutez au moins une étape.");
+  let calc = null, by = manual.by === "route" ? "route" : "";
+  if (by) {
+    say("Calcul de la route…");
+    try { const r = await roadLine([a, ...stops].map(p => ({ ...p, name: properName(p.typed, p) }))); pts = r.points; calc = { gaps: r.gaps, done: r.gaps.length > 0 }; }
+    catch { throw new Error("Le calcul de route ne répond pas pour l'instant. Réessayez dans un instant, ou choisissez « À vol d'oiseau »."); }
+  }
   say("Recherche des régions traversées…");
   const regions = await Promise.race([autoRegions(pts, null, null).catch(() => []), new Promise(ok => setTimeout(ok, 15000, []))]);
   const keep = state, from = properName(a.typed, a), to = properName(b.typed, b);
@@ -511,12 +572,13 @@ async function buildDirect(input, say) {
   Object.assign(state, { palette: "noir", mono: false, format: keep.format, sized: keep.sized, output: keep.output, dpi: keep.dpi, participants: sameTrip ? keep.participants : "", ...pickedStyle() });
   state.input = { ...input, endDate: "" };
   state.title = from === to ? `Autour ${deFr(to)}` : `${cap(deFr(from))} ${aFr(to)}`;
-  state.route = { source: "direct", name: state.title, points: pts };
+  state.route = { source: "direct", ...(by && { by }), name: state.title, points: pts };
   state.start = { ...state.start, name: from, lat: a.lat, lon: a.lon };
   state.startDate = input.startDate;
   state.stages = stops.map(p => ({ ...newStage(), name: properName(p.typed, p), lat: p.lat, lon: p.lon, type: p.type || "" }));
   state.quote = suggestedQuote(currentVoie());
   state.regions = structuredClone(regions);
+  if (calc) { state.route.calc = { key: roadKey(state), ...calc }; roadTried = ""; syncRoad(); }   // la route est là ; restent les altitudes
 }
 const inFrance = p => /France\s*$/i.test(p?.display || "") || (!p?.display && p?.lat > 41.3 && p?.lat < 51.1 && p?.lon > -5.2 && p?.lon < 9.6);
 // « GR 65 · GR 65 puis Camiño Francés » → « GR 65 puis Camiño Francés »
@@ -955,6 +1017,21 @@ function selectTab(t) {
 // Style de l'affiche : vignettes à côté de l'aperçu, couleurs juste au-dessus de l'aperçu
 let own = null;   // vignettes calculées avec le chemin de la personne (voir openCompare)
 function chooseStyle(k) { if (styleOf(state.style) === k) return; state.style = k; renderStyles(); changed(); }
+// Réglages du tracé : le montrer ou non ; étapes saisies à la main : par la route ou à vol d'oiseau
+function renderTrait() {
+  const s = STYLES[styleOf(state.style)];
+  $("trait").checked = state.trait !== false || !!s.trait; $("trait").disabled = !!s.trait;
+  $("trait-note").textContent = s.trait ? `Dans le style « ${s.label} », le chemin fait le dessin : il ne peut pas être retiré.` : "";
+  $("trait-note").hidden = !s.trait;
+  $("link-by").hidden = !isDirect();
+  for (const b of $("link-seg").children) b.setAttribute("aria-checked", b.dataset.by === (byRoad() ? "route" : "vol"));
+  radioKeys($("link-seg"));
+}
+function linkBy(by) {
+  if (by === "route") state.route.by = by; else delete state.route.by;
+  delete state.route.calc; roadTried = "";
+  renderTrait(); changed();
+}
 function renderStyles() {
   const cur = styleOf(state.style), s = STYLES[cur];
   styleCards($("styles"), cur, chooseStyle, k => own?.start === ownKey() && own.urls[k] || `assets/styles/${k}.jpg${V}`);
@@ -964,7 +1041,7 @@ function renderStyles() {
   for (const e of document.querySelectorAll(".not-carte")) e.hidden = cur === "carte";
   for (const e of document.querySelectorAll(".only-story")) e.hidden = !s.story;
   $("style-notes").hidden = cur === "carte"; $("style-notes").textContent = `Le style « ${s.label} » n'affiche pas ${[!s.quote && "la citation", !s.picto && "le pictogramme", "le sous-titre", "la mention au départ"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " ni $1")}.`;
-  renderTextSize();
+  renderTextSize(); renderTrait();
   $("style-photo-note").hidden = !!(s.photo || s.photos); $("photo-corner").hidden = !!s.photos; $("photo-slots").hidden = !s.photos; renderSlots();
   $("style-colors-box").hidden = !s.colors;
   renderPair();
@@ -1036,7 +1113,7 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.trait, state.route?.by, state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {
@@ -1620,7 +1697,7 @@ function toIsoDate(t) {
 // Instantanés de l'affiche (sans le tracé ni les villages, qui ne changent pas dans l'éditeur)
 const undo = { past: [], future: [], last: null, owner: null };
 function snapshot() {
-  const c = structuredClone({ ...state, route: state.route ? { ...state.route, points: undefined } : null, places: undefined });
+  const c = structuredClone({ ...state, route: state.route ? { ...state.route, points: undefined, calc: undefined } : null, places: undefined });
   return JSON.stringify(c);
 }
 function recordUndo() {
@@ -1631,9 +1708,9 @@ function recordUndo() {
   undo.last = snap; undo.future = []; updUndo();
 }
 function restoreSnap(snap) {
-  const pts = state.route?.points, places = state.places, before = state.start, same = (a, b) => a?.lat === b?.lat && a?.lon === b?.lon;
+  const pts = state.route?.points, calc = state.route?.calc, places = state.places, before = state.start, same = (a, b) => a?.lat === b?.lat && a?.lon === b?.lon;
   state = JSON.parse(snap);
-  if (state.route && pts) state.route.points = pts;
+  if (state.route && pts) { state.route.points = pts; if (calc) state.route.calc = calc; }
   syncDirect();
   state.places = places && same(before, state.start) ? places : null;   // leurs km sont comptés depuis le départ
   undo.last = snap; undo.owner = state; stageMsg = { i: -1, t: "" };
@@ -1658,6 +1735,7 @@ function sharedProject() {
   delete c.places;
   c.photo = { ...blank().photo, style: c.photo?.style || "polaroid" }; c.photos = blank().photos;
   if (state.start.showCoords === false) hideStart(c);
+  if (c.route?.calc) c.route.calc.key = roadKey(c);   // jamais la position d'un départ caché
   if (c.route?.points?.length > 1500) {   // tracé GPX : allégé
     c.route.points = thin(c.route.points, Math.ceil(c.route.points.length / 1500), c.stages);
   }
@@ -2105,7 +2183,7 @@ async function renderPreview() {
   const model = await withPhoto(buildModel(state)); if (id !== renderId) return;
   slotPlaceholders(model); renderPickPhoto(model);
   lastModel = model.empty ? null : model;
-  $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
+  $("warnings").innerHTML = [state.notice, ...model.warnings.map(w => w === NO_ELEVATION && elevPending() ? elevJob.road ? "Calcul de la route entre vos étapes…" : "Les altitudes arrivent : le profil, le dénivelé et le point culminant vont se compléter tout seuls." : w)].filter(Boolean).map(w => `<div>${esc(w)}</div>`).join("");
   renderStages(); updatePlaceholders(model); renderStory();
   $("ov-days-f").hidden = !!model.day;   // rando à la journée : pas de nombre d'étapes
   if (!model.empty) { updateSummary(model); renderPair(); }
@@ -2258,6 +2336,7 @@ async function applyProject(p) {
     state.route.points = r.points;
     followElevation(r);
   }
+  if (byRoad()) syncRoad();   // enregistrée avant l'arrivée de la route ou des altitudes
   save();
   Object.assign(undo, { past: [], future: [], last: snapshot(), owner: state }); updUndo();
 }
@@ -2550,7 +2629,9 @@ function setup() {
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("input", () => { if (tried) { tried = ""; renderHome(); } genStatus(""); });
   // quatre infos
   $("form-infos").addEventListener("submit", generate);
-  $("btn-manual").addEventListener("click", () => openManual());
+  $("btn-road").addEventListener("click", () => { manual.by = "route"; openManual(); });
+  $("btn-crow").addEventListener("click", () => { manual.by = "vol"; openManual(); });
+  for (const b of $("manual-by").children) b.addEventListener("click", () => { chooseManual(b.dataset.by); b.focus(); });
   $("manual-add").addEventListener("click", () => addStep().focus());
   for (const id of ["in-start", "in-end"]) $(id).addEventListener("change", updateDays);
   for (const id of ["in-from", "in-to"]) $(id).addEventListener("change", detectRoute);
@@ -2593,6 +2674,8 @@ function setup() {
   $("compare-close").addEventListener("click", closeCompare);
   $("compare").addEventListener("click", e => { if (e.target.id === "compare") closeCompare(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeCompare(); });
+  $("trait").addEventListener("change", e => { state.trait = e.target.checked; changed(); });
+  for (const b of $("link-seg").children) b.addEventListener("click", () => { linkBy(b.dataset.by); b.focus(); });
   $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); renderStyles(); changed(); });
   for (const b of $("tabs").children) b.addEventListener("click", () => selectTab(b.dataset.tab));
   setupDownload();
