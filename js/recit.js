@@ -2,7 +2,7 @@
 // avec les données de la rando. La personne peut le remplacer en entier (state.story).
 // Ton validé le 22/12/2026. Les blagues sont des blagues ; les faits historiques ont une source.
 
-import { sizeOf, textSizeOf } from "./config.js";
+import { sizeOf, textSizeOf, onWheels } from "./config.js";
 import { detectVoie } from "./voies.js";
 
 // Phrases d'attente pendant qu'on va chercher la carte (js/app.js) ; elles servent aussi dans le récit (22/12)
@@ -79,6 +79,15 @@ const TEXTES = {
       "Nos atamos las botas.", "Desplegamos el mapa, del derecho.", "Llenamos la cantimplora.", "Buscamos la próxima señal.", "Preguntamos el camino a un pastor.", "Una cuestecita más.", "Contamos las ampollas."],
   },
 };
+// À vélo, en voiture ou à moto : début adapté, et sans les phrases qui parlent de marche (27/12)
+const ROUES = {
+  fr: { anon: "On roule.", velo: "Les sacoches sont trop lourdes, mais tout est indispensable, paraît-il.", road: "Le coffre est trop plein, mais tout est indispensable, paraît-il.",
+    sauf: /march|pied|\bpas\b.*autre|chauss|lace|ampoule|\bsac\b|bâton|balise|topo|crédenciale|gourde|gîte|escargot|colline|raccourci/i, auto: /vent était|montée|il ne pleuvait/i },
+  en: { anon: "Off we go.", velo: "The panniers are too heavy, but everything in them is essential, or so we are told.", road: "The boot is too full, but everything in it is essential, or so we are told.",
+    sauf: /walk|\bfoot\b|feet|boots|blister|\bpack\b|waymark|guidebook|bottle|snail|shortcut/i, auto: /headwind|climb|hill|raining/i },
+  es: { anon: "En marcha.", velo: "Las alforjas pesan demasiado, pero dicen que todo es imprescindible.", road: "El maletero va demasiado lleno, pero dicen que todo es imprescindible.",
+    sauf: /camin(ar|es)|\bpies?\b|botas|ampolla|mochila|señal|la guía|cantimplora|caracol|atajo/i, auto: /viento|subida|cuestecita|llovía/i },
+};
 const de = n => /^Le /.test(n) ? "du " + n.slice(3) : /^Les /.test(n) ? "des " + n.slice(4) : /^[AEIOUYÉÈÊÀÂÎÔÛŒ]/i.test(n) ? "d'" + n : "de " + n;
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -98,20 +107,23 @@ function storyBudget(state) {
 }
 
 export function storyText(m, state) {
-  const T = TEXTES[m.lang] || TEXTES.fr, lang = TEXTES[m.lang] ? m.lang : "fr", seed = +state.storySeed || 0, stops = m.stops, n = stops.length;
+  let T = TEXTES[m.lang] || TEXTES.fr; const lang = TEXTES[m.lang] ? m.lang : "fr", seed = +state.storySeed || 0, stops = m.stops, n = stops.length;
   if (!n) return "";
+  const roues = onWheels(state.mode) && ROUES[lang], reste = l => roues ? l.filter(t => !roues.sauf.test(t) && !(state.mode === "road" && roues.auto.test(t))) : l;
+  if (roues) T = { ...T, anon: roues.anon, go: roues[state.mode], long: reste(T.long), short: reste(T.short), any: reste(T.any), plus: reste(T.plus) };
+  const attente = lang === "fr" ? reste(WAIT_LINES) : [];
   const num = (v, k = 0) => v.toLocaleString(T.locale, { maximumFractionDigits: k, minimumFractionDigits: k }).replace(/[\u202f\u00a0]/g, " ");
   const date = d => d ? cap(d.toLocaleDateString(T.locale, { day: "numeric", month: "long", year: "numeric" })) : "";
   const budget = storyBudget(state), voie = detectVoie(state.route?.name, state.title, state.input?.from, state.input?.to)?.id;
   const who = (m.participants || "").trim(), first = stops[0].date, last = stops[n - 1];
-  const start = [who ? T.walk(who) : T.anon, HISTOIRE[lang][voie], m.start.name && !m.day && T.start(date(first), m.start.name), T.go].filter(Boolean);
+  const start = [who ? T.walk(who) : T.anon, !roues && HISTOIRE[lang][voie], m.start.name && !m.day && T.start(date(first), m.start.name), T.go].filter(Boolean);
   // le dénivelé calculé d'après OpenStreetMap paraît surestimé (GR 70 : 7 800 m au lieu de 5 800) : on ne l'écrit que s'il vient
   // de la trace de la personne ou de sa propre saisie
   const ok = v => v && v !== "—" ? v : "", up = state.route?.source === "gpx" || state.overrides?.dplus ? ok(m.stats[1].v).replace("≈ ", "") : "";
   const days = n + stops.filter(s => s.restAfter).length;
   const end = [!m.day && T.end(date(last.date), last.name), T.sum(ok(m.stats[0].v).replace(/\s*km$/, ""), days, up, ok(m.stats[3].v)).replace(" km", m.crow ? ` km ${m.crow}` : " km"), T.out].filter(Boolean);
   const len = a => a.join(" ").length, any = pioche(T.any, seed), long = pioche(T.long, seed + 1), short = pioche(T.short, seed + 2);
-  const plus = pioche([...T.plus, ...(lang === "fr" ? WAIT_LINES.map(t => t.replace("…", ".")) : [])], seed + 3);
+  const plus = pioche([...T.plus, ...attente.map(t => t.replace("…", "."))], seed + 3);
   // étapes : une blague chacune s'il y a la place, sinon seulement pour quelques-unes
   const mean = stops.reduce((s, x) => s + x.dist, 0) / n, room = budget - len(start) - len(end), every = Math.max(1, Math.ceil(n * 48 / Math.max(300, room - n * 26)));
   const mid = m.day ? [] : stops.map((s, i) => {
@@ -121,7 +133,7 @@ export function storyText(m, state) {
   });
   if (lang !== "fr") mid.forEach((t, i) => { mid[i] = t.replace(" km : ", " km: "); });
   // il reste de la place : d'autres phrases, réparties entre les étapes
-  const extra = []; let left = room - len(mid); const max = T.plus.length + (lang === "fr" ? WAIT_LINES.length : 0) + (m.day ? T.any.length : 0);
+  const extra = []; let left = room - len(mid); const max = T.plus.length + attente.length + (m.day ? T.any.length : 0);
   while (left > 40 && extra.length < max) { const t = m.day && extra.length % 3 === 1 ? cap(any()) + "." : plus(); extra.push(t); left -= t.length + 1; }
   const body = []; let e = 0;
   if (!mid.length) body.push(...extra);
