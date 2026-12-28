@@ -37,6 +37,15 @@ Le même code sert aux deux : l'adresse demandée décide (`.htaccess`, `js/fire
 6. **Firebase.** Projet actuel : ajouter `mytrackeditions.com` aux domaines autorisés (Authentication → Paramètres). Projet de préprod : le créer comme décrit dans le README principal, autoriser `preprod.mytrackeditions.com`, publier `firestore.rules`, puis remplir `preprod` dans `js/firebase-config.js`.
 7. **Bascule.** Seulement quand https://mytrackeditions.com affiche le site : adresse officielle, plan du site, `robots.txt` et renvoi depuis l'ancienne adresse GitHub.
 
+## Flux Instagram de l'accueil
+
+`instagram.php` lit les 4 dernières publications de @mytrackeditions au plus une fois par heure, quand quelqu'un visite l'accueil, et garde une copie réduite des images. Le navigateur des visiteurs ne contacte jamais Meta. Tant qu'aucune clé n'est en place, l'accueil montre les publications écrites dans `index.html`.
+
+- **Clé d'accès.** Elle se colle sur `https://preprod.mytrackeditions.com/instagram.php?reglage` (404 en prod). Elle est gardée, avec les copies, dans `~/mytrack-instagram/`, hors du site et commun à la prod et à la préprod. Jamais dans ce dépôt.
+- **D'où elle vient.** Application Meta en mode Développement, sans portefeuille d'entreprise, cas d'utilisation « Manage messaging & content on Instagram », « API setup with Instagram login », « Generate access tokens ». Pas d'examen par Meta : l'application ne lit que le compte de sa propriétaire ([doc](https://developers.facebook.com/documentation/instagram-platform/overview), lue le 28/12/2026).
+- **Durée.** 60 jours, prolongée automatiquement chaque semaine s'il y a des visites. Si la lecture échoue pendant plus de deux jours, un e-mail part à hello@ et le site garde les dernières publications connues. Il faut alors refaire une clé.
+- **Retirer une publication du site** : l'archiver ou la supprimer sur Instagram ; elle disparaît à la lecture suivante.
+
 ## Publier une nouveauté
 
 Pull request vers `preprod` → essai sur la préprod → pull request de `preprod` vers `main`.

@@ -20,6 +20,7 @@ import { countVisit, countStart, countDownload, countSave, countShare, countLink
 import { setupMail } from "./connexion.js";
 import { renderReviews } from "./avis-recus.js";
 import { ICONS, DEFAULT_ICON, detectVoie, quotesFor, suggestedQuote } from "./voies.js";
+import "./instagram.js";
 
 const $ = id => document.getElementById(id);
 const STORE = "mytrack:projet";
