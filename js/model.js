@@ -267,7 +267,7 @@ export function buildModel(state) {
     ],
     palette: pal,
     map: state.map || {},
-    landscape: state.orient === "paysage", north: state.north !== false,
+    vue3d: !!state.vue3d && styleOf(state.style) === "carte", landscape: state.orient === "paysage", north: state.north !== false,
     style: styleOf(state.style), styleColor: state.styleColors?.[styleOf(state.style)] || "",
     credit: { custom: state.attribution || "", osm: direct || state.route?.source !== "gpx" },
   };

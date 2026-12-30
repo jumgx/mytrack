@@ -93,10 +93,10 @@ async function loadAll(urls, onProgress) {
 }
 
 // ------------------------------------------------------------------ géométrie de la carte
-// Vue en relief : le même terrain à plat, à la même échelle, élargi vers le sud ; sert à y lire l'eau
-function cadreEau(f, RL) {
-  const [, h] = f.fromPx(0, 0), [, b] = f.fromPx(0, L.map.h), y0 = h / RL.S, y1 = (b - (RL.hi - RL.lo) * RL.C * 1.4) / RL.S, q = (y0 - y1) / L.map.h;
-  return { mpp: Math.max(q, f.mpp), sol: y0, q, toPx: (x, y) => [f.toX(x), (y0 - y) / q], fromPx: (px, py) => [f.fromPx(px, 0)[0], y0 - py * q] };
+// Vue en relief : le même terrain à plat, à la même largeur, assez loin vers le sud pour les sommets du bas ; sert à y lire l'eau
+function cadreEau(f, RL, [, v, , h]) {
+  const [y0, y1] = RL.nordSud(f.fromPx(0, v)[1], f.fromPx(0, v + h)[1]), q = (y0 - y1) / h;
+  return { mpp: Math.max(q, f.mpp), toPx: (x, y) => [f.toX(x), v + (y0 - y) / q], fromPx: (px, py) => [f.fromPx(px, 0)[0], y0 - (py - v) * q] };
 }
 function mapFrame(model, proj) {
   mettreEnPage(model);
@@ -136,8 +136,9 @@ function eviterCoin(pts, f, [bx, by], M) {
 }
 // Conversion d'un point de la carte (px de maquette) en lat/lon : pour placer les libellés au clic
 export function designToLatLon(model, px, py) {
-  const f = mapFrame(model);
-  const [x, y] = f.fromPx(px - L.map.x, py - L.map.y);
+  const f = mapFrame(model, model.sol?.proj);
+  let [x, y] = f.fromPx(px - L.map.x, py - L.map.y);
+  if (model.sol) y = model.sol.auSol(x, y);
   return [(2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, x / R * 180 / Math.PI];
 }
 
@@ -145,7 +146,7 @@ function tileJobs(frame, k, mapOut, layer, V = [0, 0, L.map.w, L.map.h], fin = 0
   // V : partie de la carte à couvrir, en px de maquette depuis son coin
   // mapOut : rectangle de la carte en pixels de sortie ; k : px de sortie par px de maquette
   const mppOut = frame.mpp / k;
-  const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut)) + fin));
+  const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut) + fin)));
   const ts = 2 * HALF / 2 ** z;
   const [wx0, wy0] = frame.fromPx(V[0], V[1]), [wx1, wy1] = frame.fromPx(V[0] + V[2], V[1] + V[3]);
   const x0 = Math.floor((wx0 + HALF) / ts), x1 = Math.floor((wx1 + HALF) / ts);
@@ -212,20 +213,43 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // ---------------- carte
+  const plein0 = page.plein ? [-(OX + L.map.x * k) / k, -(OY + L.map.y * k) / k, page.wPx / k, page.hPx / k] : [0, 0, L.map.w, L.map.h];
   let frame = mapFrame(model), RL = null, CR = null, cache = null;
-  if (model.enRelief) {   // prototype : { incl, exag }
+  if (model.vue3d) {   // terrain en relief, vu de biais (30/12)
     CR = await import("./carte-relief.js");
-    RL = await CR.preparer(frame.pts, frame.mpp / k, model.enRelief);
+    RL = await CR.preparer(frame.pts, plein0);
     frame = mapFrame(model, RL.proj);
+    await RL.affiner(frame, k, plein0);
+    frame = mapFrame(model, RL.proj);
+    model.sol = RL;   // pour situer un clic sur l'aperçu (designToLatLon)
   }
   const coin = { x: OX + L.map.x * k, y: OY + L.map.y * k }, plein = !!page.plein;
   // Instagram : le fond de carte couvre toute l'image, et un voile blanc porte les textes
   const mapOut = plein ? { x: 0, y: 0, w: page.wPx, h: page.hPx } : { ...coin, w: L.map.w * k, h: L.map.h * k }, V = plein ? [-coin.x / k, -coin.y / k, page.wPx / k, page.hPx / k] : undefined;
-  const plat = RL ? cadreEau(frame, RL) : frame;
-  const base = tileJobs(plat, k, coin, TILES.base, V, RL ? 1 : 0), relief = RL ? { jobs: [] } : tileJobs(frame, k, coin, TILES.relief, V);
+  // En relief, le fond Esri ne sert qu'à reconnaître l'eau : une image réduite du même terrain à plat suffit
+  const plat = RL && cadreEau(frame, RL, plein0), ke = RL && Math.min(k, 1600 / plein0[2]);
+  const base = RL ? tileJobs(plat, ke, { x: -plein0[0] * ke, y: -plein0[1] * ke }, TILES.base, plein0, 1) : tileJobs(frame, k, coin, TILES.base, V);
+  const relief = RL ? { jobs: [] } : tileJobs(frame, k, coin, TILES.relief, V);
   const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
   const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
   const missing = imgs.filter(i => !i).length;
+  let terrain = null;
+  if (RL) {
+    const we = plein0[2] * ke, he = plein0[3] * ke, blur = "filter" in ctx;
+    let m = waterLayer(base.jobs, baseImgs, { x: 0, y: 0, w: we, h: he }, "#000000"), a = null;
+    if (m) {   // lacs et mer sans marches d'escalier, petits points isolés effacés
+      const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+      c.width = m.width; c.height = m.height; if (blur) g.filter = `blur(${(ke * 2.6).toFixed(1)}px)`; g.drawImage(m, 0, 0);
+      a = g.getImageData(0, 0, c.width, c.height).data; m = c.width;
+    }
+    const eau = a && ((x, y) => {
+      const [u, v] = plat.toPx(x, y), i = Math.round((u - plein0[0]) * ke), j = Math.round((v - plein0[1]) * ke), n = (j * m + i) * 4 + 3;
+      const t = i < 0 || j < 0 || i >= m || n >= a.length ? 0 : a[n] / 255; return blur ? Math.max(0, Math.min(1, (t - .45) * 5)) : t;
+    });
+    terrain = await CR.peindre(RL, { x: Math.round(mapOut.x), y: Math.round(mapOut.y), w: Math.ceil(mapOut.w), h: Math.floor(mapOut.h) - (plein ? 0 : 1) }, k,
+      (X, Y) => frame.fromPx((X - coin.x) / k, (Y - coin.y) / k), eau, { mono: !!model.mono, bleu: model.mono ? COLORS.monoWater : COLORS.water });
+    cache = terrain.cache;
+  }
   mettreEnPage(model);
   ISSUES = [];   // contrôle qualité : rempli pendant le dessin (tout ce qui suit est synchrone)
 
@@ -249,13 +273,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   };
   if (RL) {
     rl.width = rl.height = 0;
-    let m = waterLayer(base.jobs, baseImgs, mapOut, "#000000");
-    if (m && hasFilter) {   // lacs et mer sans marches d'escalier, petits points isolés effacés
-      const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = m.width; c.height = m.height; g.filter = `blur(${(k * 2.6).toFixed(1)}px)`; g.drawImage(m, 0, 0); m = c;
-    }
-    const mw = m?.width, a = m?.getContext("2d").getImageData(0, 0, m.width, m.height).data;
-    const eau = m && ((x, y) => { const [u, v] = plat.toPx(x, y), i = Math.round(coin.x + u * k - rx), j = Math.round(coin.y + v * k - ry); return i < 0 || j < 0 || i >= mw || j >= m.height ? 0 : Math.max(0, Math.min(1, (a[(j * mw + i) * 4 + 3] / 255 - .45) * 5)); });
-    cache = CR.peindre(ctx, RL, { x: rx, y: ry, w: Math.ceil(mapOut.w), h: Math.floor(mapOut.h) - 1 }, (X, Y) => frame.fromPx((X - coin.x) / k, (Y - coin.y) / k), eau, { mono, bleu: mono ? COLORS.monoWater : COLORS.water });
+    ctx.drawImage(terrain.image, rx, ry); terrain.image.width = terrain.image.height = 0;
   } else {
   layer(base.jobs, baseImgs, TILES.base.filter);
   ctx.globalCompositeOperation = "multiply";

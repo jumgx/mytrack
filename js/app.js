@@ -43,6 +43,7 @@ const blank = () => ({
   textSize: {},   // taille des textes, par style (1 = normale)
   style: "carte", styleColors: {},   // style de l'affiche, et couleurs choisies pour chacun (STYLES dans config.js)
   mode: "marche",   // marche, run, velo, road : voir MODES dans config.js (27/12)
+  vue3d: false,   // style Carte : terrain en relief, vu de biais (30/12)
   trait: true,   // false : l'affiche ne montre que les points, sans le tracé (27/12)
   palette: "noir", mono: false, map: { zoom: 1, dx: 0, dy: 0 }, north: true, regions: [], attribution: "",   // north : nord en haut (22/12)
   photo: { on: false, style: "polaroid", caption: "", size: 1, x: null, y: null },
@@ -1073,6 +1074,8 @@ function renderTrait() {
   $("trait").checked = state.trait !== false || !!s.trait; $("trait").disabled = !!s.trait;
   $("trait-note").textContent = s.trait ? `Dans le style « ${s.label} », le chemin fait le dessin : il ne peut pas être retiré.` : "";
   $("trait-note").hidden = !s.trait;
+  for (const b of $("vue-seg").children) b.setAttribute("aria-checked", (b.dataset.vue === "3d") === !!state.vue3d);
+  radioKeys($("vue-seg"));
   $("mode-by").hidden = state.route?.source === "wmt";   // chemin de rando balisé : toujours à pied
   for (const b of $("mode-seg").children) b.setAttribute("aria-checked", b.dataset.mode === modeOf(state.mode));
   radioKeys($("mode-seg"));
@@ -1172,7 +1175,7 @@ function choosePair(a, b) {
   renderPair(); changed();
 }
 // Tous les styles avec le chemin en cours, en petit format, calculés un par un dans le navigateur
-const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.mode, state.trait, state.route?.by, state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
+const ownKey = () => [state.route?.id, state.route?.name, state.route?.points?.length, state.title, state.format, state.orient, state.north, JSON.stringify([state.mode, state.vue3d, state.trait, state.route?.by, state.textSize, state.styleColors, state.story, state.photos]), state.stages.map(s => s.name + s.km + s.lat).join()].join("|");
 let compareId = 0;
 function closeCompare() { if ($("compare").hidden) return; compareId++; $("compare").hidden = true; $("btn-compare").focus(); }
 async function openCompare() {
@@ -2272,7 +2275,7 @@ async function renderPreview() {
     if (WATERMARK) await watermark(c);
     lastPage = page; zoom.refresh(c);
     renderTurn(info);
-    if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
+    if (!placing) $("preview-info").textContent = `Aperçu rapide · ${f.label} · le fichier haute définition est calculé au téléchargement` + (info.exag > 1 ? ` · relief 3D : hauteurs × ${String(info.exag).replace(".", ",")}` : "") + (info.missingTiles ? ` · ${info.missingTiles} morceau(x) de carte non chargé(s)` : "");
   } catch (e) { if (id === renderId) $("preview-info").textContent = "Erreur d'aperçu : " + e.message; }
   finally { if (id === renderId) { busy.hidden = true; waiting(busy, false); firstDraw?.ok(); } }
 }
@@ -2747,6 +2750,7 @@ function setup() {
   $("compare").addEventListener("click", e => { if (e.target.id === "compare") closeCompare(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeCompare(); });
   $("trait").addEventListener("change", e => { state.trait = e.target.checked; changed(); });
+  for (const b of $("vue-seg").children) b.addEventListener("click", () => { state.vue3d = b.dataset.vue === "3d"; renderTrait(); changed(); b.focus(); });
   for (const b of $("mode-seg").children) b.addEventListener("click", () => { changeMode(b.dataset.mode); b.focus(); });
   for (const b of $("link-seg").children) b.addEventListener("click", () => { linkBy(b.dataset.by); b.focus(); });
   $("mono").addEventListener("change", e => { state.mono = e.target.checked; renderSwatches(); renderStyles(); changed(); });

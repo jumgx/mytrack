@@ -16,6 +16,7 @@ export const creditPt = (w, h) => w * h <= 148 * 210 ? 5 : 6;
 // relief : citer les sources du relief ; sans précision, dès que le style peut en dessiner un
 const NO_RELIEF = ["carte", "recit", "frontiere", "cahier", "partir", "pleine"];
 export function creditText(model, relief = !NO_RELIEF.includes(styleOf(model.style))) {
+  relief ||= !!model.vue3d;
   const own = String(model.credit.custom || "").trim(), carte = styleOf(model.style) === "carte";
   const text = own || [carte && TILES.credit, (carte || model.credit.osm) && "© OpenStreetMap", relief && RELIEF.credit].filter(Boolean).join(", ");
   const osm = text.includes(OSM) ? text : text.replace(/OpenStreetMap( contributors)?/, `$& (${OSM})`);
