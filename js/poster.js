@@ -93,10 +93,16 @@ async function loadAll(urls, onProgress) {
 }
 
 // ------------------------------------------------------------------ géométrie de la carte
-function mapFrame(model) {
+// Vue en relief : le même terrain à plat, à la même échelle, élargi vers le sud ; sert à y lire l'eau
+function cadreEau(f, RL) {
+  const [, h] = f.fromPx(0, 0), [, b] = f.fromPx(0, L.map.h), y0 = h / RL.S, y1 = (b - (RL.hi - RL.lo) * RL.C * 1.4) / RL.S, q = (y0 - y1) / L.map.h;
+  return { mpp: Math.max(q, f.mpp), sol: y0, q, toPx: (x, y) => [f.toX(x), (y0 - y) / q], fromPx: (px, py) => [f.fromPx(px, 0)[0], y0 - py * q] };
+}
+function mapFrame(model, proj) {
   mettreEnPage(model);
   const M = L.map;
-  const pts = model.track.map(p => p[4] ? [...merc(p[0], p[1]), true] : merc(p[0], p[1]));   // true : la trace reprend après un vide
+  let pts = model.track.map(p => p[4] ? [...merc(p[0], p[1]), true] : merc(p[0], p[1])), brut = pts;   // true : la trace reprend après un vide
+  if (proj) pts = pts.map(p => proj(p[0], p[1]));
   let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
   for (const [x, y] of pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
   const availH = M.h - M.padTop - M.padBottom, availW = M.w - 2 * M.padSide;
@@ -104,7 +110,8 @@ function mapFrame(model) {
   const mpp = Math.max((maxy - miny) / availH, (maxx - minx) / availW, 1) / zoom;
   const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
   const ox = M.w / 2 + (model.map?.dx || 0), oy = M.padTop + availH / 2 + (model.map?.dy || 0);
-  return cadre(model, { pts, cx, cy, mpp, ox, oy, availH, bas: maxy - miny, large: maxx - minx, zoom });
+  const f = cadre(model, { pts, cx, cy, mpp, ox, oy, availH, bas: maxy - miny, large: maxx - minx, zoom });
+  return proj ? { ...f, pts: brut, toX: x => f.toPx(x, 0)[0], toPx: (x, y) => f.toPx(...proj(x, y)) } : f;
 }
 function cadre(model, { pts, cx, cy, mpp, ox, oy, availH, bas, large, zoom }) {
   const M = L.map, libre = !(zoom !== 1 || model.map?.dx || model.map?.dy);   // cadrage choisi à la main : on n'y touche pas
@@ -134,11 +141,11 @@ export function designToLatLon(model, px, py) {
   return [(2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, x / R * 180 / Math.PI];
 }
 
-function tileJobs(frame, k, mapOut, layer, V = [0, 0, L.map.w, L.map.h]) {
+function tileJobs(frame, k, mapOut, layer, V = [0, 0, L.map.w, L.map.h], fin = 0) {
   // V : partie de la carte à couvrir, en px de maquette depuis son coin
   // mapOut : rectangle de la carte en pixels de sortie ; k : px de sortie par px de maquette
   const mppOut = frame.mpp / k;
-  const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut))));
+  const z = Math.max(0, Math.min(layer.maxZoom, Math.round(Math.log2(2 * HALF / 256 / mppOut)) + fin));
   const ts = 2 * HALF / 2 ** z;
   const [wx0, wy0] = frame.fromPx(V[0], V[1]), [wx1, wy1] = frame.fromPx(V[0] + V[2], V[1] + V[3]);
   const x0 = Math.floor((wx0 + HALF) / ts), x1 = Math.floor((wx1 + HALF) / ts);
@@ -205,11 +212,17 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   const device = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // ---------------- carte
-  const frame = mapFrame(model);
+  let frame = mapFrame(model), RL = null, CR = null, cache = null;
+  if (model.enRelief) {   // prototype : { incl, exag }
+    CR = await import("./carte-relief.js");
+    RL = await CR.preparer(frame.pts, frame.mpp / k, model.enRelief);
+    frame = mapFrame(model, RL.proj);
+  }
   const coin = { x: OX + L.map.x * k, y: OY + L.map.y * k }, plein = !!page.plein;
   // Instagram : le fond de carte couvre toute l'image, et un voile blanc porte les textes
   const mapOut = plein ? { x: 0, y: 0, w: page.wPx, h: page.hPx } : { ...coin, w: L.map.w * k, h: L.map.h * k }, V = plein ? [-coin.x / k, -coin.y / k, page.wPx / k, page.hPx / k] : undefined;
-  const base = tileJobs(frame, k, coin, TILES.base, V), relief = tileJobs(frame, k, coin, TILES.relief, V);
+  const plat = RL ? cadreEau(frame, RL) : frame;
+  const base = tileJobs(plat, k, coin, TILES.base, V, RL ? 1 : 0), relief = RL ? { jobs: [] } : tileJobs(frame, k, coin, TILES.relief, V);
   const imgs = await loadAll([...base.jobs, ...relief.jobs].map(j => j.url), onProgress);
   const baseImgs = imgs.slice(0, base.jobs.length), reliefImgs = imgs.slice(base.jobs.length);
   const missing = imgs.filter(i => !i).length;
@@ -234,6 +247,16 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
     ctx.drawImage(rl, rx, ry);
     if (hasFilter) ctx.filter = "none";
   };
+  if (RL) {
+    rl.width = rl.height = 0;
+    let m = waterLayer(base.jobs, baseImgs, mapOut, "#000000");
+    if (m && hasFilter) {   // lacs et mer sans marches d'escalier, petits points isolés effacés
+      const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = m.width; c.height = m.height; g.filter = `blur(${(k * 2.6).toFixed(1)}px)`; g.drawImage(m, 0, 0); m = c;
+    }
+    const mw = m?.width, a = m?.getContext("2d").getImageData(0, 0, m.width, m.height).data;
+    const eau = m && ((x, y) => { const [u, v] = plat.toPx(x, y), i = Math.round(coin.x + u * k - rx), j = Math.round(coin.y + v * k - ry); return i < 0 || j < 0 || i >= mw || j >= m.height ? 0 : Math.max(0, Math.min(1, (a[(j * mw + i) * 4 + 3] / 255 - .45) * 5)); });
+    cache = CR.peindre(ctx, RL, { x: rx, y: ry, w: Math.ceil(mapOut.w), h: Math.floor(mapOut.h) - 1 }, (X, Y) => frame.fromPx((X - coin.x) / k, (Y - coin.y) / k), eau, { mono, bleu: mono ? COLORS.monoWater : COLORS.water });
+  } else {
   layer(base.jobs, baseImgs, TILES.base.filter);
   ctx.globalCompositeOperation = "multiply";
   ctx.fillStyle = mono ? COLORS.monoTint : COLORS.mapTint; ctx.fillRect(mapOut.x, mapOut.y, mapOut.w, mapOut.h);
@@ -248,6 +271,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
     if (hasFilter) ctx.filter = `blur(${Math.max(0.6, k * 0.9).toFixed(2)}px)`;
     ctx.drawImage(water, Math.round(mapOut.x), Math.round(mapOut.y));
     if (hasFilter) ctx.filter = "none";
+  }
   }
   ctx.restore();
   if (plein) {   // blanc sous la carte, d'un bord à l'autre
@@ -267,6 +291,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   frame.pts.forEach((p, i) => {
     const q = frame.toPx(p[0], p[1]), last = P[P.length - 1];
     if (p[2]) q[2] = true;
+    if (cache) q[3] = cache(p[0], p[1], coin.x + q[0] * k, coin.y + q[1] * k);
     if (!last || i === frame.pts.length - 1 || p[2] || Math.abs(q[0] - last[0]) + Math.abs(q[1] - last[1]) > 0.33) P.push(q);
   });
 
@@ -276,8 +301,17 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   P.forEach(([x, y, gap], i) => i && !gap ? path.lineTo(x, y) : path.moveTo(x, y));
   ctx.lineJoin = "round"; ctx.lineCap = "round";
   if (!model.noLine) {
-    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(path);
-    ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(path);
+    const trait = p => {
+      ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = L.track.halo; ctx.stroke(p);
+      ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(p);
+    };
+    if (!cache) trait(path);
+    else {   // en relief : pointillé quand le chemin passe derrière une montagne
+      const vus = new Path2D(), caches = new Path2D();
+      P.forEach((q, i) => { if (!i || q[2]) return; const a = P[i - 1], t = q[3] && a[3] ? caches : vus; t.moveTo(a[0], a[1]); t.lineTo(q[0], q[1]); });
+      ctx.save(); ctx.setLineDash([1, 7]); ctx.strokeStyle = accent; ctx.lineWidth = L.track.width; ctx.stroke(caches); ctx.restore();
+      trait(vus);
+    }
   }
   const vu = model.noLine ? P.slice(0, 1) : P;   // trait retiré : noms et photo n'ont plus à l'éviter
 
@@ -315,6 +349,10 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
       if (best.cost >= 300) continue;   // aucune place libre : mieux vaut ne pas l'afficher
       ({ x, y } = best); free.taken.push(best.box);
     } else free.taken.push([x - w / 2 - 6, y - 18, x + w / 2 + 6, y + 6]);
+    if (RL) {
+      ctx.fillStyle = "rgba(22,38,28,.78)"; ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 4;
+      drawSpaced(ctx, text, x, y, 19 * 0.45, "center", "stroke");
+    }
     drawSpaced(ctx, text, x, y, 19 * 0.45, "center");
   }
   ctx.restore();
@@ -421,7 +459,7 @@ async function renderCarte(canvas, model, page, { onProgress } = {}) {
   if (L.stages) drawStages(ctx, model, accent);
 
   device();
-  return { missingTiles: missing, totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES, logo: lg && { x: OX + (L.map.x + lg[0]) * k, y: OY + (L.map.y + lg[1]) * k, w: model.coin[0] * k, fondu: true } };
+  return { relief: !!RL, exag: RL?.exag, missingTiles: missing + (RL?.manque || 0), totalTiles: imgs.length, zoom: base.z, photo: photoInfo, issues: ISSUES, logo: lg && { x: OX + (L.map.x + lg[0]) * k, y: OY + (L.map.y + lg[1]) * k, w: model.coin[0] * k, fondu: true } };
 }
 
 // Placement des étiquettes : jamais sur le tracé, ni sur une autre étiquette ou un repère.
