@@ -221,7 +221,7 @@ export const BLEED_MM = 3, MARKS_MM = 10;
 // turn : la carte peut être tournée pour que le chemin descende la feuille (state.north = false) ; par défaut, nord en haut
 // L'ordre est celui de l'affichage partout sur le site (classement du 26/12).
 export const STYLES = {
-  carte:     { label: "Carte", desc: "La carte en relief, le profil et la frise des étapes.", photo: true, names: true, quote: true, picto: true },
+  carte:     { label: "Carte", desc: "La carte, à plat ou en relief 3D, le profil et la frise des étapes.", photo: true, names: true, quote: true, picto: true },
   recit:     { label: "Le récit", desc: "Le voyage raconté en texte ; le blanc entre les mots, c'est le chemin. Le texte se modifie dans l'onglet Textes.", story: true, quote: true, picto: true, free: "titre, points et villes d'étape",
     colors: { ...Object.fromEntries([["Orange", "#E8590C"], ["Bleu", "#2447E0"], ["Vert", "#0B7A43"], ["Framboise", "#C81E78"], ["Violet", "#7C33C4"], ["Noir", "#14150F"]].map(([label, c]) => [c, { label, c: [c] }])), villes: { label: "Une couleur par ville", c: ["#2447E0", "#E8590C", "#0B8A4B", "#C81E78"] }, etapes: { label: "Tout le texte, une couleur par étape", c: ["#C81E78", "#0B8A4B", "#2447E0", "#7C33C4"], text: true } } },
   frontiere: { label: "La frontière", desc: "Le chemin partage la feuille en deux couleurs, les vôtres si vous voulez.", pair: true, names: true, mono: true, trait: true,
